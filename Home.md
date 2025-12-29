@@ -18,16 +18,16 @@
 <br>
 
 ## 프로젝트 소개
-- **이름**: 프로젝트 이름
-- **목표**: (서비스가 해결하고자 하는 문제 또는 목적)
+- **이름**: 테이스팀
+- **목표**: 팀, 조직 단위에서 축적된 음식점 리뷰 데이터를 기반으로 신뢰 가능한 음식점을 추천해 메뉴 결정 피로도를 줄이자!
 
 <br>
 
 ## 주요 기능
-- 기능 1 (예: 모임 개설 / 참여 / 삭제)
-- 기능 2
-- 기능 3
-- 기능 4
+- 기능 1: 리뷰 작성
+- 기능 2: 팀, 조직 단위의 리뷰 열람
+- 기능 3: 음식점 AI 한 줄 평가
+- 기능 4: AI 한 줄 리뷰
 
 <br>
 
@@ -35,8 +35,13 @@
 
 | 이름 | 역할 | 주요 업무 |
 |------------------|------|------------|
-| 이름 (예: void.yeon) | 백엔드 | - |
-| 이름 | 프론트엔드 | - |
+| sei.jang(장윤서) | 풀스택 | 대표자, BE, FE |
+| devon.woo(우승화) | 풀스택 | BE, FE |
+| jian.lee(이가연) | 풀스택 | BE, FE |
+| clay.kim(김선준) | 클라우드 | Cloud |
+| marcus.chae(채범수) | 클라우드 | Cloud |
+| jayvi.oh(오진수) | AI | AI |
+
 
 <br>
 
@@ -44,9 +49,10 @@
 
 | 분류 | 기술 |
 |------|------|
-| Frontend | Ex) React, TypeScript |
-| Backend | Ex) Spring Boot |
-| DevOps | Ex) GitHub Actions, Docker, Nginx, AWS |
+| Frontend | React, TypeScript |
+| Backend | Spring Boot |
+| DevOps | GitHub Actions, Docker, Nginx, AWS |
+| AI | - |
 
 <br>
 
@@ -54,9 +60,9 @@
 
 | 기간 | 주요 작업 |
 |------|-----------|
-| MM/DD ~ MM/DD | 기획 |
-| MM/DD ~ MM/DD | 디자인 |
-| MM/DD ~ MM/DD | 개발 |
+| 12/22 ~ 01/04 | 기획 |
+| 01/05 ~ MM/DD | 디자인 |
+| 01/05 ~ MM/DD | 개발 |
 | MM/DD ~ MM/DD | 테스팅 및 배포 |
 
 <br>
