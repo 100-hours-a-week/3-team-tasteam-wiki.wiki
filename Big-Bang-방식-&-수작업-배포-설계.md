@@ -192,7 +192,7 @@ Big Bang 배포는 **여러 기능이나 변경사항을 한꺼번에 운영 환
 4. SSH 보안 강화
     1. root 계정 사용하지 않기
     2. 인증 시도 제한
-5. MVP 배포 이후 빠른 Private Subnet 이전 작업 진행
+5. MVP 배포 이후 Private Subnet 이전 작업 진행
 
 ### 3.3 Nginx 사용 이유
 
