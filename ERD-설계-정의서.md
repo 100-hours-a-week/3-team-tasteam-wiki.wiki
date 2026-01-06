@@ -11,11 +11,12 @@
 
 
 
-## 📌 목차
+## 목차
 
-- [🧩 ERD](#-erd)
-- [📘 테이블 정의서](#-테이블-정의서)
-- [📝 변경 이력](#-변경-이력)
+- [ERD](#erd)
+- [테이블 정의서](#테이블-정의서)
+- [참고 자료](#참고-자료)
+- [변경 이력](#변경-이력)
 
 
 
@@ -23,27 +24,27 @@
 
 
 
-## 🧩 ERD
+## ERD
 
 Tasteam 서비스의 전체 데이터 모델과 도메인 간 관계를 표현한다.  
 ERD는 도메인 단위로 구성되며, 테이블 간 관계 및 구조를 시각적으로 확인하는 용도로 사용한다.
 
 
 
-### 📐 ERD 설계 규약 및 작성 가이드
+### ERD 설계 규약 및 작성 가이드
 
 - ERD 설계 컨벤션 / 도메인 설계 가이드: (링크 예정)
 
 
 
-### 🔗 ERD 링크
+### ERD 링크
 
 - Tasteam ERD (ERDCloud):  
   https://www.erdcloud.com/d/TXZ3CApePpKwEyacT
 
 
 
-### 🗺️ ERD 이미지
+### ERD 이미지
 
 <img width="2560" alt="Tasteam ERD" src="https://github.com/user-attachments/assets/b1c61e8e-ae8f-45c0-8953-ef6ff13ba173" />
 
@@ -56,7 +57,7 @@ ERD는 도메인 단위로 구성되며, 테이블 간 관계 및 구조를 시�
 
 
 
-## 📘 테이블 정의서
+## 테이블 정의서
 
 각 테이블과 컬럼에 대한 상세 정의를 관리한다.  
 컬럼 의미, 타입, 제약 조건 등 ERD에서 표현되지 않는 내용을 포함한다.
@@ -65,7 +66,7 @@ ERD는 도메인 단위로 구성되며, 테이블 간 관계 및 구조를 시�
 
 
 
-### 🔗 테이블 정의서 링크
+### 테이블 정의서 링크
 
 - Tasteam 테이블 정의서 (Google Spreadsheet):  
   https://docs.google.com/spreadsheets/d/1ysVAzBOOAIGTN1qK5Evwi6h7l-KY8D_PEENQY1JEAQ0/edit?gid=0#gid=0
@@ -78,7 +79,7 @@ ERD는 도메인 단위로 구성되며, 테이블 간 관계 및 구조를 시�
 
 
 
-## 📎 참고 자료
+## 참고 자료
 
 - ERDCloud 공식 문서  
   https://support.erdcloud.com/
@@ -101,7 +102,7 @@ ERD는 도메인 단위로 구성되며, 테이블 간 관계 및 구조를 시�
 
 
 
-## 📝 변경 이력
+## 변경 이력
 
 | 버전 | 일자 | 작성자 | 비고 |
 |---|---|---|---|
