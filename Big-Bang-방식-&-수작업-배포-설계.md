@@ -265,7 +265,7 @@ FastAPI 별도 구성이 가장 효율적인 선택이라고 판단했습니다.
 | FE 배포 | devon.woo (우승화) / 풀스택 | React 빌드 및 Nginx 재시작 |
 | BE 배포 | jian.lee (이가연) / 풀스택 | JAR 빌드 및 Spring 서버 실행 |
 | AI 배포 | jayvi.oh (오진수) / AI | FastAPI 서버 재시작 |
-| 인프라 관리 | clay.kim (김선준) / 클라우드marcus.chae (채범수) / 클라우드 | 배포 스크립트 검증 및 인프라 모니터링 |
+| 인프라 관리 | clay.kim (김선준) / 클라우드, marcus.chae (채범수) / 클라우드 | 배포 스크립트 검증 및 인프라 모니터링 |
 
 ### **4.2 배포 절차 플로우차트**
 
