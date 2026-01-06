@@ -118,10 +118,8 @@ deploy |
 <br />
 
 ## ERD
-> [ERDCloud](https://www.erdcloud.com/d/TXZ3CApePpKwEyacT)
 
-## 테이블 정의서
-> [테이블 정의서 스프레드시트](https://docs.google.com/spreadsheets/d/1ysVAzBOOAIGTN1qK5Evwi6h7l-KY8D_PEENQY1JEAQ0/edit?gid=0#gid=0)
+[ERD 설계 문서](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/ERD-%EC%84%A4%EA%B3%84%EC%84%9C)
 
 <br />
 
