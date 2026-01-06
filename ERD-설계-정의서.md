@@ -61,7 +61,7 @@ https://www.erdcloud.com/d/TXZ3CApePpKwEyacT
 링크
 
 
-### 테이블 정의서 링크
+### 테이블 정의서 링크 (엑셀)
 
 https://docs.google.com/spreadsheets/d/1ysVAzBOOAIGTN1qK5Evwi6h7l-KY8D_PEENQY1JEAQ0/edit?gid=0#gid=0
 
