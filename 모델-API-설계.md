@@ -448,7 +448,7 @@
         │                    │                    │
         ▼                    ▼                    ▼
 ┌──────────────┐    ┌──────────────┐    ┌──────────────┐
-│  Transformers│    │ Sentence     │    │  Qwen2.5-14B │
+│  Transformers│    │ Sentence     │    │  Qwen2.5-7B │
 │  Pipeline    │    │ Transformer  │    │  Instruct    │
 │  (Sentiment) │    │ (Embedding)  │    │  (Local LLM) │
 └──────────────┘    └──────┬───────┘    └──────────────┘
@@ -475,7 +475,7 @@
     └─ 확신도 낮음 또는 특정 키워드 포함
         │
         ▼
-    [Qwen2.5-14B-Instruct] → 2차 재분류 (로컬 LLM)
+    [Qwen2.5-7B-Instruct] → 2차 재분류 (로컬 LLM)
         │
         ▼
     최종 결과 (positive_ratio, negative_ratio)
@@ -492,7 +492,7 @@
     검색된 리뷰 메타데이터
         │
         ▼
-    [Qwen2.5-14B-Instruct] → 긍정/부정/전체 요약 생성 (로컬 LLM)
+    [Qwen2.5-7B-Instruct] → 긍정/부정/전체 요약 생성 (로컬 LLM)
         │
         ▼
     응답 (요약 + 메타데이터)
@@ -509,7 +509,7 @@
     검색된 리뷰 메타데이터
         │
         ▼
-    [Qwen2.5-14B-Instruct] → 강점 추출 (로컬 LLM)
+    [Qwen2.5-7B-Instruct] → 강점 추출 (로컬 LLM)
         │
         ▼
     응답 (강점 요약 + 메타데이터)
@@ -534,11 +534,11 @@
 | **FastAPI Application** | REST API 서버, 라우팅, 의존성 주입 | FastAPI, Uvicorn |
 | **SentimentAnalyzer** | 감성 분석 (인코더 + LLM 하이브리드) | Transformers, Qwen |
 | **VectorSearch** | 벡터 검색, 리뷰 관리 (CRUD) | SentenceTransformer, Qdrant |
-| **LLMUtils** | LLM 기반 요약 및 강점 추출 | Qwen2.5-14B-Instruct (로컬) |
+| **LLMUtils** | LLM 기반 요약 및 강점 추출 | Qwen2.5-7B-Instruct (로컬) |
 | **Qdrant** | 벡터 데이터베이스 | Qdrant (in-memory or remote) |
 | **SentenceTransformer** | 텍스트 임베딩 생성 | jhgan/ko-sbert-multitask |
 | **Transformers Pipeline** | 1차 감성 분석 | Dilwolf/Kakao_app-kr_sentiment |
-| **Qwen2.5-14B-Instruct** | 로컬 LLM 모델 | Hugging Face Transformers, PyTorch |
+| **Qwen2.5-7B-Instruct** | 로컬 LLM 모델 | Hugging Face Transformers, PyTorch |
 
 ### 서비스 연동 관계
 
@@ -554,7 +554,7 @@
 │         │                    │                   │          │
 │    ┌────▼────┐          ┌────▼────┐        ┌────▼────┐      │
 │    │Transform│          │Sentence │        │  Qwen   │      │
-│    │Pipeline │          │Transform│        │2.5-14B  │      │
+│    │Pipeline │          │Transform│        │2.5-7B  │      │
 │    └─────────┘          └────┬────┘        │Instruct │      │
 │                              │             └─────────┘      │
 │                              │                              │
@@ -573,7 +573,7 @@
 - **서버**: FastAPI (Uvicorn)
 - **포트**: 8000
 - **Qdrant**: In-memory mode (`:memory:`)
-- **LLM 모델**: Qwen/Qwen2.5-14B-Instruct (로컬)
+- **LLM 모델**: Qwen/Qwen2.5-7B-Instruct (로컬)
 - **테스트 파일**: `test_api.ipynb`
 
 ### 1. 감성 분석 테스트
