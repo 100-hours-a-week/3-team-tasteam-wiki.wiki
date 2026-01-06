@@ -1,5 +1,5 @@
 # 프로젝트 이름 Backend Wiki
-a
+
 ### [서비스 바로가기](여기에_서비스_URL_삽입)
 [Backend Repository](여기에_백엔드_레포_URL_삽입)
 
@@ -118,7 +118,10 @@ deploy |
 <br />
 
 ## ERD
-> ERD 이미지 또는 링크 삽입
+> [ERDCloud](https://www.erdcloud.com/d/TXZ3CApePpKwEyacT)
+
+## 테이블 정의서
+> [테이블 정의서 스프레드시트](https://docs.google.com/spreadsheets/d/1ysVAzBOOAIGTN1qK5Evwi6h7l-KY8D_PEENQY1JEAQ0/edit?gid=0#gid=0)
 
 <br />
 
