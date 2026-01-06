@@ -59,6 +59,9 @@ ERD는 도메인 단위로 구성되며, 테이블 간 관계 및 구조를 시�
 
 테이블 구조 변경 시 ERD와 함께 반드시 갱신한다.
 
+### 테이블 정의서 설계 규약 및 작성 가이드
+
+- https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%ED%85%8C%EC%9D%B4%EB%B8%94-%EC%A0%95%EC%9D%98%EC%84%9C-%EC%84%A4%EA%B3%84-%EA%B7%9C%EC%95%BD-%EB%B0%8F-%EC%9E%91%EC%84%B1-%EA%B0%80%EC%9D%B4%EB%93%9C
 
 ### 테이블 정의서 링크
 
