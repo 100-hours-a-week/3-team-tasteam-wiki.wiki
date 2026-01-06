@@ -2,9 +2,14 @@
 
 
 - 작성 및 관리: Backend / Platform Team
-- 최초 작성일: 2026-01-06
-- 최종 수정일: 2026-01-06
-- 문서 버전: v1.0
+- 최초 작성일: 2024-XX-XX
+- 최종 수정일: 2024-XX-XX
+- 문서 버전: v0.1
+
+
+
+<br>
+
 
 
 ## 목차
@@ -25,13 +30,16 @@ Tasteam 서비스의 전체 데이터 모델과 도메인 간 관계를 표현�
 ERD는 도메인 단위로 구성되며, 테이블 간 관계 및 구조를 시각적으로 확인하는 용도로 사용한다.
 
 
-### 설계 규약/정의서
 
-링크
+### ERD 설계 규약 및 작성 가이드
+
+- ERD 설계 컨벤션 / 도메인 설계 가이드: (링크 예정)
+
+
 
 ### ERD 링크
 
-https://www.erdcloud.com/d/TXZ3CApePpKwEyacT
+- Tasteam ERD (ERDCloud): https://www.erdcloud.com/d/TXZ3CApePpKwEyacT
 
 
 
@@ -56,14 +64,11 @@ https://www.erdcloud.com/d/TXZ3CApePpKwEyacT
 테이블 구조 변경 시 ERD와 함께 반드시 갱신한다.
 
 
-### 설계 규약/정의서
 
-링크
+### 테이블 정의서 링크
 
-
-### 테이블 정의서 링크 (엑셀)
-
-https://docs.google.com/spreadsheets/d/1ysVAzBOOAIGTN1qK5Evwi6h7l-KY8D_PEENQY1JEAQ0/edit?gid=0#gid=0
+- Tasteam 테이블 정의서 (Google Spreadsheet):  
+  https://docs.google.com/spreadsheets/d/1ysVAzBOOAIGTN1qK5Evwi6h7l-KY8D_PEENQY1JEAQ0/edit?gid=0#gid=0
 
 테이블 정의서는 단일 기준 문서로 관리한다.
 
@@ -77,7 +82,7 @@ https://docs.google.com/spreadsheets/d/1ysVAzBOOAIGTN1qK5Evwi6h7l-KY8D_PEENQY1JE
 
 | 버전 | 일자 | 변경 내용 | 작성자 |
 |---|---|---|---|
-| v1.0 | 2026-01-06 | ERD 설계 정의서 초안 작성 | Devon(우승화) - Backend |
+| v0.1 | 2024-XX-XX | ERD 설계 정의서 초안 작성 | Backend / Platform Team |
 
 
 
