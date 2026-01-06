@@ -273,14 +273,12 @@ FastAPI 별도 구성이 가장 효율적인 선택이라고 판단했습니다.
 | --- | --- | --- |
 | 1 | SSH 접속 | `ssh ec2-user@<IP>` |
 | 2 | 배포 스크립트 실행 | `bash <실행 파일>.sh` |
-| 3 | Git pull | `git checkout main`
-`git pull origin main` |
+| 3 | Git pull | `git checkout main`, `git pull origin main` |
 | 4 | BE/FE/AI 빌드 | `./gradlew clean build -x test` 등 |
 | 5 | BE/AI 서버 중단 | `kill -15 "$PID"`  |
 | 6 | FE nginx 재시작 | `sudo systemctl restart nginx` |
 | 7 | 서버 상태 확인 | `lsof -ti :"$APP_PORT"` |
-| 8 | 서버 문제 발생 시
-log 확인 | `tail -n -f 50 ~/logs/backend.log` 등 |
+| 8 | 서버 문제 발생 시 log 확인 | `tail -n -f 50 ~/logs/backend.log` 등 |
 
 ### 4.3 단계별 상세 명령어
 
