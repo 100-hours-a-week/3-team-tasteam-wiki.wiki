@@ -260,7 +260,7 @@ Big Bang 배포는 **여러 기능이나 변경사항을 한꺼번에 운영 환
 
 ### 3.1 BigBang 배포 아키텍처 다이어그램
 
-<img width="953" height="888" alt="스크린샷 2026-01-06 10 11 42" src="https://github.com/user-attachments/assets/12c47ee9-c377-467d-9769-bc3485a44940" />
+<img width="553" height="488" alt="스크린샷 2026-01-06 10 11 42" src="https://github.com/user-attachments/assets/12c47ee9-c377-467d-9769-bc3485a44940" />
 
 
 **3.1.1** **서비스별 역할**
