@@ -1,5 +1,3 @@
-# Big Bang 방식 수작업 배포 설계
-
 <br>
 
 ## 1. 서비스 개요 및 인프라 선택
@@ -28,8 +26,8 @@
 | --- | --- |
 | **목표 DAU** | 약 50명 (카테부 1/3 인원 + 디스콰이엇 유입 예상치) |
 | **피크 타임** | **점심(11:30 ~ 13:30)** / **저녁(17:30 ~ 19:30)** |
-| **예상 트래픽** | 피크 시간대(약 2시간) 동안 전체 사용자 80% 이상 접속, 식사가 끝나는 13시, 19시 알림 서비스 발송 시간에 집중 접속 |
-| **사용자 행동** | 메뉴 검색 → 그룹 리뷰 확인 → 결정, 리뷰 작성 알림 → 리뷰 작성 |
+| **예상 트래픽** | 피크 시간대(약 2시간) 동안 전체 사용자 80% 이상 접속, <br>식사가 끝나는 13시, 19시 알림 서비스 발송 시간에 집중 접속 |
+| **사용자 행동** | 메뉴 검색 → 그룹 리뷰 확인 → 결정 <br>리뷰 작성 알림 → 리뷰 작성 |
 
 결론:
 
@@ -65,29 +63,23 @@
     | AWS | 180일 | $200 |
     | Azure | 30일 | $200 |
     | GCP | 90일 | $300 |
-    | NCloud | 90일, 1년 | 10만원(기본제공), 20만원(학교 이메일 인증) |
+    | NCloud | 90일 <br>1년 | 10만원(기본제공) <br>20만원(학교 이메일 인증) |
 
 ### 1.4 인스턴스 선택 및 구성
 
 **1.4.1 사용량 예상 시나리오**
 
-DAU 50명을 기준으로 산정했고, 한번에 50명의 요청을 수용할 수 있는 Thread Pool, Buffer Pool로 메모리 사용량을 조정했습니다.
-
 | 작업 | 메모리 요구량 | 비고 |
 | --- | --- | --- |
-| Spring Boot (운영) | ~1GB | JVM Heap + Metaspace |
-| FastAPI (운영) | ~200MB | Python 프로세스(간헐적) |
+| Spring Boot (운영) | ~768MB | JVM Heap + Metaspace |
+| FastAPI (운영) | ~300MB | Python 프로세스(간헐적) |
 | Nginx | ~50MB | 정적 파일 서빙 |
-| MySQL | ~500MB | MySQL 데몬 |
+| MySQL | ~400MB | MySQL 데몬 |
 | 시스템 예약 | ~500MB | OS, SSH 등 |
-| **운영 총 필요 메모리** | **~2.2GB** | **여유분 고려 시 3GB 필수** |
+| **운영 총 필요 메모리** | **~2GB** | **여유분 고려 시 3GB 필수** |
 | 빌드 작업 | 메모리 요구량 | 비고 |
 | Gradle 빌드 등 | ~1.2GB | 컴파일, 테스트, JAR 생성 |
-| 빌드 진행 시 필요 메모리 | **~3.4GB** | 여유분 고려 시 4GB 필수 |
-
-물론 SpringBoot와 FastAPI 프로세스를 종료 후 build를 하는 방법도 있지만 다운타임을 최소화하기 위해서는
-
-프로세스를 종료하지않고 build 해야된다고 판단했고, 최소 3.4GB 이상의 메모리가 필요하다고 생각했습니다.
+| 빌드 진행 시 필요 메모리 | **~3.2GB** |  |
 
 **1.4.2 크레딧 활용**
 
@@ -127,100 +119,84 @@ c7i-flex.large를 사용하게 된다면 2대의 t3.small 인스턴스보다 약
 
 위와 같은 근거에 따라서 단일 c7i-flex.large 인스턴스를 선택했습니다.
 
-**1.4.3 향후 인스턴스 전환 계획**
+**1.4.3 c7i-flex.large의 수용인원**
 
-하지만 현재 c7i-flex.large를 선택한 핵심 이유는 **서버 내 빌드 시 필요한 메모리 확보** 때문입니다. Gradle 빌드 과정에서 약 1.2GB의 추가 메모리가 필요하며, 다운타임 최소화를 위해 애플리케이션 프로세스를 유지한 채 빌드해야 하므로 최소 3.4GB 이상의 RAM이 필요했습니다.
+**부하 테스트 개요**
+
+인스턴스 수용 능력을 사전 검증하기 위해 **유사 환경 시뮬레이션 테스트**를 진행했습니다.
+
+| 항목 | 값 |
+| --- | --- |
+| 도구 | k6 |
+| 테스트 환경 | Docker 컨테이너 (3.5GB 메모리 제한) |
+| 구성 | Spring Boot + Nginx + MySQL + FastAPI |
+| 읽기:쓰기 비율 | 8:2 (리뷰 서비스 예상 패턴 반영) |
+| 쓰기 요청 페이로드 | 1.5MB (평균 음식 사진 용량 기준) |
+| 테스트 시간 | 6분 |
+| 최대 VUs | 1,200명 |
+
+<br>
+
+<details>
+<summary>테스트 결과</summary>
+<div markdown="1">
+
+
+<img width="1012" height="545" alt="스크린샷_2026-01-08_16 37 00" src="https://github.com/user-attachments/assets/f840513d-9873-45df-b80a-4290c41bff56" />
+
+    
+<img width="810" height="798" alt="스크린샷_2026-01-08_17 38 25" src="https://github.com/user-attachments/assets/6bed85bf-d6a4-46d1-8eea-1be5508ea891" />
+
+    **동시 접속자 수**
+    
+    | 동시 접속자 | p95 응답 시간 | 실패율 | 서비스 상태 |
+    | --- | --- | --- | --- |
+    | ~500명 | < 3초 | 0% | ✅ 안정 |
+    | ~720명 | < 5초 | 0% | ⚠️ 경계 |
+    | 900명+ | 7~10초 | 0% | ⚠️ 지연 발생 |
+    
+    **메모리 사용량 측정**
+    
+    | 항목 | 측정값 |
+    | --- | --- |
+    | 부하 테스트 중 최대 메모리 | 2.0GB |
+    | FastAPI 추가 시 예상 | ~2.2GB |
+    | 가용 메모리 대비 여유 | ~1.3GB (37%) |
+
+</div>
+</details>
+
+<br>
+
+**결론**
+
+c7i-flex.large(3.5GB 가용 메모리) 기준, 안정적인 서비스(p95 < 3초)가 가능한 동시 접속자 수는 **약 500명입니다.**
+
+DAU 50명 기준, 피크 타임에 80% 동시 접속(40명)을 가정하면 안정 구간 대비 **약 12배**의 여유가 존재합니다.
+
+**1.4.4 향후 인스턴스 전환 계획**
+
+하지만 현재 c7i-flex.large를 선택한 핵심 이유는 **서버 내 빌드 시 필요한 메모리 확보** 때문입니다. Gradle 빌드 과정에서 약 1.2GB의 추가 메모리가 필요하며, 다운타임 최소화를 위해 애플리케이션 프로세스를 유지한 채 빌드해야 하므로 최소 3.2GB 이상의 RAM이 필요했습니다.
 
 그러나 **CD(Continuous Deployment) 파이프라인이 구축되면 상황이 달라집니다:**
 
 | 구분 | Big Bang (현재) | CD 도입 후 |
 | --- | --- | --- |
 | 빌드 위치 | EC2 서버 내 | CI/CD 툴 |
-| 서버 메모리 요구량 | ~3.4GB (빌드 포함) | ~1.5GB (SpringBoot) |
+| 서버 메모리 요구량 | ~3.2GB (빌드 포함) | ~1.5GB (SpringBoot) |
 | 적합 인스턴스 | c7i-flex.large (4GB) | t3.small (2GB) |
 
-CD 환경에서는 빌드가 외부(GitHub Actions 등)에서 수행되고, 서버는 빌드된 JAR 파일만 받아서 실행하면 됩니다. 따라서 운영에 필요한 약 1.5GB 메모리만 확보하면 되므로 **t3.small 인스턴스로 전환이 가능**해집니다.
+CD 환경에서는 빌드가 외부(GitHub Actions 등)에서 수행되고, 서버는 빌드된 JAR 파일만 받아서 실행하면 됩니다. 따라서 운영에 필요한 약 1.5GB 메모리만 확보하면 되므로 t3.small 인스턴스와 같은 가격이 저렴한 인스턴스로 전환이 가능해집니다.
 
 **전환 계획:**
 
 1. 현재: 팀원 계정의 $200 크레딧으로 c7i-flex.large MVP 운영 (1~2주)
 2. CD 구축 완료 후: 100만원 AWS 지원금 계정으로 마이그레이션
-3. 인스턴스 변경: t3.small로 다운사이징 → **월 $31.51 절감**
+3. 인스턴스 변경
 
 이를 통해 크레딧을 효율적으로 분산 활용하면서, 장기적으로는 더 저렴한 인스턴스로 안정적인 운영이 가능합니다.
 
-## 부하테스트
-<br>
-
-<h3>테스트 환경</h3>
-
-항목 | 설정
--- | --
-테스트 도구 | k6 v1.4.2
-호스트 | M1 MacBook (Local)
-컨테이너 메모리 | 2GB 제한
-컨테이너 구성 | Spring Boot + Caddy + MySQL (All-in-One)
-JVM 설정 | -XX:MaxRAMPercentage=70 (≈ 1.4GB Heap)
-
-
-<h3>로그 상세</h3>
-<pre><code>level: error
-status: 504
-msg: &quot;write tcp [::1]:46464-&gt;[::1]:8080: connection timed out&quot;
-duration: 949초 (~16분)
-</code></pre>
-<ul>
-<li>Caddy → Spring Boot 프록시 과정에서 타임아웃 발생</li>
-<li>요청 대기 시간 최대 <strong>950초 (약 16분)</strong></li>
-<li>메모리 2GB 포화 시 GC가 과도하게 동작하며 요청 처리 지연</li>
-<li><strong>OOM Kill은 발생하지 않았으나</strong>, GC 오버헤드로 인해 사실상 서비스 불가 상태</li>
-</ul>
-<!-- notionvc: 2af201b4-b387-4cf9-98f9-b1323c7f8713 -->
-<img width="1169" height="950" alt="스크린샷 2026-01-08 13 15 09" src="https://github.com/user-attachments/assets/59be3960-360a-425b-8251-b250eb6550ce" />
-<img width="1224" height="97" alt="스크린샷 2026-01-08 12 29 26" src="https://github.com/user-attachments/assets/28b85add-de0a-4f97-8388-65074450be20" />
-
-
-
-**1.4.4 c7i-flex.large의 수용인원**
-
-사용자 패턴 정의
-
-- 사용자 당 10분 세션 유지 (리뷰 확인 시간)
-- 약 8페이지 이동 × 3개 요청 = 24개 요청
-- 24 / 600초 = **0.04 req/초/사용자**
-
-서버 처리량
-
-1. c7i-flex.large의 CPU 자원
-    - 2 vCPU = 초당 2000ms의 CPU 시간 사용 가능
-2. 목표 사용률 70% 적용 (안정 운영 기준)
-    - 2000ms × 70% = 1400ms/초 활용 가능
-3. 요청당 CPU 점유 시간: 90ms
-    - 총 응답 시간 200ms 중 실제 CPU 사용 시간
-    - (DB I/O 대기 중에는 CPU 미사용)
-4. 초당 처리량
-    - 1400ms ÷ 90ms = 약 15.5 req/초
-5. 결과
-    - c7i-flex.large (2 vCPU): 약 15 req/초 처리 가능
-
-수용 인원 계산
-
-- 15 ÷ 0.04 = 약 375명 (이론상)
-- 실제 권장: **40~50명 동시 접속** (burst 패턴, 안전 마진 고려)
-
-**한계점**
-
-| 동시 접속 | 응답 시간 | 상태 |
-| --- | --- | --- |
-| 40~50명 | < 500ms | 안정 |
-| 60~70명 | < 1초 | 주의 |
-| 80명 이상 | 3초+ | 위험 |
-
-**결론**
-
-DAU 50명, 피크 타임 동시 접속 80% 가정 시 약 40명 동시 접속 시 c7i-flex.large 1대로 충분하지만
-
-추후 카카오 테크 부트캠프 인원과 디스콰이엇의 추가 인원이 들어오게되면 인스턴스를 변경하거나, 역할별 인스턴스로 분리가 이루어져야합니다.
+---
 
 ## 2. Big Bang 배포 도입 배경 및 분석
 
@@ -288,12 +264,13 @@ Big Bang 배포는 **여러 기능이나 변경사항을 한꺼번에 운영 환
 - 배포당 평균 소요 시간: 5~10분
 - 배포당 다운타임: 약 2~3분
 
+---
+
 ## 3. 현재 시스템 아키텍처
 
 ### 3.1 BigBang 배포 아키텍처 다이어그램
 
-<img width="553" height="488" alt="스크린샷 2026-01-06 10 11 42" src="https://github.com/user-attachments/assets/12c47ee9-c377-467d-9769-bc3485a44940" />
-
+![스크린샷 2026-01-06 10.11.42.png](1%EC%A3%BC%EC%B0%A8%20-%20Big%20Bang%20%EB%B0%A9%EC%8B%9D%20%EC%88%98%EC%9E%91%EC%97%85%20%EB%B0%B0%ED%8F%AC%20%EC%84%A4%EA%B3%84/%E1%84%89%E1%85%B3%E1%84%8F%E1%85%B3%E1%84%85%E1%85%B5%E1%86%AB%E1%84%89%E1%85%A3%E1%86%BA_2026-01-06_10.11.42.png)
 
 **3.1.1** **서비스별 역할**
 
@@ -301,7 +278,7 @@ Big Bang 배포는 **여러 기능이나 변경사항을 한꺼번에 운영 환
 | --- | --- | --- | --- |
 | **Nginx** | 80, 443 | SSL 종료, 정적 파일 서빙, 리버스 프록시 | ~50MB |
 | **Spring Boot** | 8080 | 핵심 비즈니스 로직, REST API | ~1GB |
-| **FastAPI** | 8000 | AI 리뷰 요약 API (Gemini 연동), 새벽 배치 작업진행 | ~200MB |
+| **FastAPI** | 8000 | AI 리뷰 요약 API (Gemini 연동) <br>새벽 배치 작업진행 | ~200MB |
 | **MySQL** | 3306 | 데이터 저장소 | ~500MB |
 
 ### 3.2 Public subnet 배치 이유
@@ -331,7 +308,7 @@ Big Bang 배포는 **여러 기능이나 변경사항을 한꺼번에 운영 환
 | 로그인 정보 | OAuth 제공자 | 낮음 | Kakao OAuth 사용 |
 | 사용자 개인정보 | MySQL | **높음** | 이메일 |
 
-현재 민감정보는 OAuth가 제공하는 이메일만 존재합니다.
+MVP 기준 현재 민감정보는 OAuth가 제공하는 이메일만 존재합니다.
 
 **3.2.3 적용 중인 보안 조치**
 
@@ -340,7 +317,7 @@ Big Bang 배포는 **여러 기능이나 변경사항을 한꺼번에 운영 환
         - 팀원 고정 IP만 허용
     - HTTP/HTTPS (80, 443):
         - 전체 허용
-    - 애플리케이션, 데이터베이스 포트 (8080, 8000, 3306):
+    - 애플리케이션 (8080, 8000):
         - VPC 내부 애플리케이션만 SecurityGroup에 등록
 2. SSH 보안 강화
     - root 로그인 금지
@@ -359,33 +336,106 @@ Big Bang 배포는 **여러 기능이나 변경사항을 한꺼번에 운영 환
     2. 인증 시도 제한
 5. MVP 배포 이후 빠른 Private Subnet 이전 작업 진행
 
-### 3.3 Nginx 사용 이유
+### 3.3 웹 서버 선택
 
-**1. SSL/TLS 인증서 관리**
+**3.3.1 웹 서버 사용 이유**
 
-- Big Bang 배포 단계에서도 HTTPS 통신 필요
-- Let's Encrypt와의 통합 용이
+MVP 단계에서 웹 서버가 갖는 기능을 사용해야 합니다.
 
-**2. React 정적 파일 서빙**
+- 간단한 라우팅 (Spring Boot, FastAPI로 리버스 프록시)
+- React 정적 파일 서빙
+- HTTPS 지원 (OAuth 로그인 필수 요건)
 
-- 프로덕션 환경에 최적화된 정적 파일 제공
-- 효율적인 캐싱 정책 설정 가능
+**3.3.2 대안 도구 비교**
 
-**3. 리버스 프록시 기능**
+| **소프트웨어** | **성능(체감 포인트)** | **기능(라우팅/정적/HTTPS 등)** | **적합한 워크로드** | **세팅 난이도** | 한 줄 요약 강점 |
+| --- | --- | --- | --- | --- | --- |
+| NGINX | 정적 컨텐츠 서빙과 웹서버 설정(경로 매핑 등)을 공식 문서로 상세히 지원합니다.  리버스 프록시 설정 예시가 널리 알려져 있고, 운영 사례/레퍼런스가 많아 “무난하게 빠른” 선택이 되기 쉽습니다.  | 정적 파일 서빙을 문서에서 직접 다룹니다.  리버스 프록시 구성(예: **`proxy_pass`**)이 일반적 패턴으로 굳어져 있습니다.  | “정적+API 라우팅”을 한 프로세스에서 같이 처리하는 전형적인 프런트 웹서버(VM/컨테이너/온프렘) 구성이 잘 맞습니다.  | 설정 파일 문법/개념을 한 번 익히면 예측 가능하게 운영되지만, 처음엔 옵션이 많아 약간 학습이 필요합니다.  | 대부분의 경우 가장 무난 |
+| Caddy | 자동 HTTPS가 기본 동작이라(인증서 발급/갱신 자동화) 운영 부담을 크게 줄이는 쪽으로 체감 성능(운영 효율)이 좋습니다.  리버스 프록시를 빠르게 시작할 수 있게 문서/커맨드가 준비돼 있습니다.  | “자동 HTTPS + 기본 리다이렉트”를 강조합니다.  리버스 프록시 Quick-start가 공식 문서로 제공됩니다.  | 외부 노출 도메인이 있고 TLS까지 바로 끝내야 하는 소규모 서비스/개발환경(간단 라우팅+정적)에서 특히 편합니다.  | 설정이 비교적 간단한 편(목표가 ‘쉽게 TLS/프록시’)인 대신, 세밀한 튜닝/특수 기능은 추가 학습이 필요할 수 있습니다.  | 낮은 관리 부담 |
+| Lighttpd | “가볍고 빠르게”를 지향하는 오래된 경량 웹서버 계열로, 작은 시스템에서 빠른 셋업을 장점으로 소개됩니다.  표준/보안/가벼움을 목표로 한다는 요약도 있습니다.  | 설정 예시에서 정적 처리(**`static;`**)와 프록시(**`proxy "127.0.0.1:8080";`**) 같은 분기를 구성할 수 있습니다.  HTTP/2 지원(버전 조건 포함)도 언급됩니다.  | CPU/RAM이 작은 서버에서 “정적 위주 + 약간의 라우팅”이 필요할 때, 또는 단순한 웹 프런트가 필요할 때 잘 맞습니다.  | “빠르게 설정 가능, 파일이 비교적 읽기 쉽다”는 식의 평가가 많아 입문 난이도는 낮은 편입니다.  다만 주류(NGINX/Caddy) 대비 자료/사례는 상대적으로 적을 수 있습니다.  | 경량 |
+| H2O | HTTP/2 성능/효율을 강점으로 내세우는 서버로 소개되며, 일부 벤치마크 사이트에서 HTTP/2 기준 비교 결과를 제공합니다(다만 벤치마크는 환경/연도 영향이 큼).  “HTTP/2/3에 강점” 같은 요약도 있습니다.  | 설정 예시에서 경로별로 **`proxy.reverse.url`**(리버스 프록시)과 **`file.dir`**(정적 디렉터리 서빙)을 함께 둘 수 있습니다.  리버스 프록시/정적 서빙 자체는 지원된다고 설명됩니다.  | HTTP/2 기반 트래픽 비중이 높고(브라우저 자산이 많거나), “정적+프록시”를 고성능으로 밀고 싶을 때 후보가 됩니다.  | 커뮤니티/문서가 주류 제품보다 작다는 지적이 있어, 운영 중 문제 해결은 더 어려울 수 있습니다.  설정 자체는 가능하지만(프록시/정적), 팀 내 러닝커브를 감안하는 편이 안전합니다.  | 고성능 |
 
-- 한 인스턴스에서 Spring(8080), FastAPI(8000) 동시 운영
-- 도메인 기반 라우팅 (`/api` → Spring, `/ai` → FastAPI)
+**3.3.3 Caddy 선택 이유**
 
-**대안 도구 비교**
+1. **자동 HTTPS**
+    - OAuth 로그인 구현을 위해 HTTPS가 필수
+    - Let's Encrypt 인증서 자동 발급/갱신으로 운영 부담 최소화
+    - Nginx는 Certbot 별도 설정 필요
+2. **낮은 설정 복잡도**
+    - MVP 단계에서 빠른 배포가 우선
+    - Caddyfile 3줄로 리버스 프록시 + 정적 파일 서빙 완료
+3. **MVP 요구사항 충족**
+    - 리버스 프록시: `/api` → Spring Boot(8080), `/ai` → FastAPI(8000)
+    - 정적 파일 서빙: React 빌드 결과물 제공
 
-| 기능 | serve | Nginx | Caddy |
-| --- | --- | --- | --- |
-| 캐싱 제어 | 제한적 | 상세 설정 | 기본 제공 |
-| TLS 관리 | 어려움 | 수동 설정 | 자동 |
-| 리버스 프록시 | 불가 | 가능 | 가능 |
-| 학습 곡선 | 낮음 | 중간 | 낮음 |
+**3.3.4 Caddy 단점 및 서비스 영향도 분석**
 
-**결론:** Nginx는 리버스 프록시와 세밀한 설정이 필요한 환경에서 가장 적합합니다.
+1. **GC로 인한 STW**
+    
+    특징 : Go 언어 특성상 GC 발생 시 순간 지연 가능합니다.
+    
+    설명 : 
+    
+    - Go 1.8 이후 GC는 지속적으로 개선되었으며, 일반적인 worst-case STW 시간은 **100 microseconds (0.1ms) 미만** 수준입니다.
+    - 또한 대규모 실서비스에서도 GC로 인한 지연이 사실상 문제가 되지 않는 사례가 다수 보고되었습니다.
+        - Twitch 채팅 서버
+            - 최대 **50만 동시 연결**
+            - Go 1.7 기준 평균 pause time 약 **1ms**
+            - Go 1.5 (200ms) → Go 1.6 (10ms) → Go 1.7 (1ms)로 지속적 개선
+        - Pusher (Pub/Sub 메시징 서비스)
+            - 매우 큰 힙 환경에서도 pause time **1ms 미만** 유지
+    
+    결론 : 테이스팀의 MVP 환경에서는 체감 가능한 지연이 발생하지 않음.
+    
+2. 대규모 트래픽 환경에서의 성능 한계
+    
+    특징 : 초고트래픽 환경에서는 Nginx, H2O 대비 성능이 열위하다는 평가가 있습니다.
+    
+    설명 : 
+    
+    - 현재 서비스는 MVP 단계이며, 대규모 트래픽을 전제로 하지 않습니다.
+    
+    결론 : 대규모 트래픽이 지원되는 웹 서버는 오버엔지니어링
+    
+3. 로드밸런싱 기능 제한
+    
+    특징 : Caddy는 TCP 로드밸런싱, 세션 퍼시스턴스(sticky session) 등 고급 로드밸런싱 기능이 제한적이다.
+    
+    설명 : 
+    
+    - 현재 서비스는 단일 인스턴스 기반으로 운영 중이며, 로드밸런싱이 요구되지 않습니다.
+    
+    결론 : 로드밸런싱 기능은 요구되지않습니다.
+    
+4. 레퍼런스 및 생태계 규모
+    
+    특징 : 웹 서버 시장 점유율 기준 1위인 Nginx 대비 레퍼런스가 상대적으로 적을 가능성이 높다.
+    
+    설명 : 
+    
+    - Nginx: 약 **500만 사이트**
+    - Caddy: 약 **13만 사이트 (약 2.7%)**
+    
+    결론 : 단순한 리버스 프록시 및 HTTPS 설정 위주의 사용 시 공식 문서만으로 충분히 대응 가능합니다.
+    
+
+> 참고: 
+- 웹 서버 시장 점유율 통계 - https://www.monitor.us/web-servers-market-share/
+- Twitch pause time 수준 보고 StakOverflow - [https://stackoverflow.com/questions/31684862/how-fast-is-the-go-1-5-gc-with-terabytes-of-ram?utm_source=chatgpt.com](https://stackoverflow.com/questions/31684862/how-fast-is-the-go-1-5-gc-with-terabytes-of-ram?utm_source=chatgpt.com)
+- Twitch blog - [https://blog.twitch.tv/en/2016/07/05/gos-march-to-low-latency-gc-a6fa96f06eb7/?utm_source=chatgpt.com](https://blog.twitch.tv/en/2016/07/05/gos-march-to-low-latency-gc-a6fa96f06eb7/?utm_source=chatgpt.com)
+> 
+
+**결론**
+
+Caddy는 대규모 트래픽 처리나 복잡한 네트워크 구성에서는 한계가 존재합니다.
+
+그러나 **MVP 규모의 서비스**에서는 다음과 같은 장점이 단점을 충분히 상쇄가 가능합니다.
+
+- 자동 HTTPS 인증서 발급 및 갱신
+- 직관적인 설정 방식
+- 운영 복잡도 감소
+
+따라서 본 서비스의 규모와 요구사항을 고려할 때, **Caddy 선택은 합리적이며 서비스 안정성에 부정적인 영향을 주지 않다고 판단합니다**.
 
 ### 3.3 FastAPI 사용이유
 
@@ -422,6 +472,8 @@ FastAPI를 별도로 구성하면:
 따라서 현재 팀 구조와 프로젝트 일정을 고려할 때
 FastAPI 별도 구성이 가장 효율적인 선택이라고 판단했습니다.
 
+---
+
 ## 4. 배포 프로세스 설계
 
 ### 4.1 담당자 역할 분담
@@ -432,7 +484,7 @@ FastAPI 별도 구성이 가장 효율적인 선택이라고 판단했습니다.
 | FE 릴리즈 관리 | devon.woo (우승화) / 풀스택 | 프론트엔드 릴리즈 코드 관리 |
 | BE 릴리즈 관리 | jian.lee (이가연) / 풀스택 | 백엔드 릴리즈 코드 관리 |
 | AI 릴리즈 관리 | jayvi.oh (오진수) / AI | 모델 및 AI 파이프라인 관리 |
-| 인프라 관리 | clay.kim (김선준) / 클라우드, marcus.chae (채범수) / 클라우드 | 배포 스크립트 검증 및 인프라 모니터링, React 빌드 및 Nginx 재시작, JAR 빌드 및 Spring 서버 실행, FastAPI 서버 재시작 |
+| 인프라 관리 | clay.kim (김선준) / 클라우드, <br>marcus.chae (채범수) / 클라우드 | 배포 스크립트 검증 및 인프라 모니터링 <br>React 빌드 및 Nginx 재시작 <br>JAR 빌드 및 Spring 서버 실행 <br>FastAPI 서버 재시작 |
 
 ### **4.2 배포 절차 플로우차트**
 
@@ -440,171 +492,179 @@ FastAPI 별도 구성이 가장 효율적인 선택이라고 판단했습니다.
 | --- | --- | --- |
 | 1 | SSH 접속 | `ssh ec2-user@<IP>` |
 | 2 | 배포 스크립트 실행 | `bash <실행 파일>.sh` |
-| 3 | Git pull | `git checkout main`, `git pull origin main` |
+| 3 | Git pull | `git checkout main`  <br>`git pull origin main` |
 | 4 | BE/FE/AI 빌드 | `./gradlew clean build -x test` 등 |
 | 5 | BE/AI 서버 중단 | `kill -15 "$PID"`  |
 | 6 | FE nginx 재시작 | `sudo systemctl restart nginx` |
 | 7 | 서버 상태 확인 | `lsof -ti :"$APP_PORT"` |
-| 8 | 서버 문제 발생 시 log 확인 | `tail -n -f 50 ~/logs/backend.log` 등 |
+| 8 | 서버 문제 발생 시 <br>log 확인 | `tail -n -f 50 ~/logs/backend.log` 등 |
 
 ### 4.3 단계별 상세 명령어
-해당 배포 스크립트는`~/scripts` 에 스크립트가 위치해 있고, BigBang 배포 시 담당인원(인프라 담당자)이 스크립트를 실행해 배포합니다.
 
+아래의 스크립트들은 EC2 인스턴스의 `~/scripts` bash파일 형태로 위치합니다.
+
+4.3.1 프론트엔드 배포 스크립트 파일
 <br>
-4.3.1 프론트엔드 배포 스크립트
-
 <details>
-  <summary>frontend-startup.sh</summary>
-
-```bash
-#!/bin/bash
-set -e
-
-# ===== 설정 =====
-NGINX_CONF="/etc/nginx/sites-available/default"  # 또는 실제 설정 파일 경로
-BUILD_DIR="$HOME/frontend/build"
-DEPLOY_DIR="/var/www/html"  # Nginx가 서빙하는 디렉토리
-
-cd ~/frontend
-
-echo "===== 프론트엔드 배포 시작 ====="
-
-echo "[1/4] git pull"
-git checkout main
-git pull origin main
-
-echo "[2/4] npm install & build"
-npm install
-npm run build
-
-echo "[3/4] 빌드 파일 배포"
-# 새 빌드 파일 복사
-sudo rm -rf "$DEPLOY_DIR"/*
-sudo cp -r "$BUILD_DIR"/* "$DEPLOY_DIR"/
-sudo chown -R www-data:www-data "$DEPLOY_DIR"  # Nginx 유저 권한 설정
-
-echo "[4/4] Nginx 재시작"
-sudo nginx -t  # 설정 파일 문법 검사
-if [ $? -eq 0 ]; then
-    sudo systemctl reload nginx  # 또는 sudo systemctl restart nginx
-    echo "Nginx 재시작 완료"
-else
-    echo "Nginx 설정 오류 발생"
-    exit 1
-fi
-
-echo "===== 배포 완료 ====="
-echo "배포 경로: $DEPLOY_DIR"
-```
-
-</details>
-
-<br>
-
-4.3.2 백엔드 배포 스크립트
-
-<details>
-  <summary>backend-startup.sh</summary>
-
-```bash
-#!/bin/bash
-set -e
-
-# ===== 설정 =====
-APP_PORT="8080"
-LOG_DIR="$HOME/logs"
-
-cd ~/backend
-
-echo "===== 배포 시작 ====="
-
-echo "[1/5] git pull"
-git checkout main
-git pull origin main
-
-echo "[2/5] build"
-./gradlew clean build -x test
-
-echo "[3/5] kill current process"
-PID=$(lsof -ti :"$APP_PORT" || true)
-
-if [ -n "$PID" ]; then
-  kill -15 "$PID"
-
-  for i in {1..30}; do
-    if lsof -ti :"$APP_PORT" >/dev/null 2>&1; then
-      sleep 1
+<summary>frontend-startup.sh</summary>
+<div markdown="1">
+    
+    ```bash
+    #!/bin/bash
+    set -e
+    
+    # ===== 설정 =====
+    NGINX_CONF="/etc/nginx/sites-available/default"  # 또는 실제 설정 파일 경로
+    BUILD_DIR="$HOME/frontend/build"
+    DEPLOY_DIR="/var/www/html"  # Nginx가 서빙하는 디렉토리
+    
+    cd ~/frontend
+    
+    echo "===== 프론트엔드 배포 시작 ====="
+    
+    echo "[1/4] git pull"
+    git checkout main
+    git pull origin main
+    
+    echo "[2/4] npm install & build"
+    npm install
+    npm run build
+    
+    echo "[3/4] 빌드 파일 배포"
+    # 새 빌드 파일 복사
+    sudo rm -rf "$DEPLOY_DIR"/*
+    sudo cp -r "$BUILD_DIR"/* "$DEPLOY_DIR"/
+    sudo chown -R www-data:www-data "$DEPLOY_DIR"  # Nginx 유저 권한 설정
+    
+    echo "[4/4] Nginx 재시작"
+    sudo nginx -t  # 설정 파일 문법 검사
+    if [ $? -eq 0 ]; then
+        sudo systemctl reload nginx  # 또는 sudo systemctl restart nginx
+        echo "Nginx 재시작 완료"
     else
-      break
+        echo "Nginx 설정 오류 발생"
+        exit 1
     fi
-  done
-else
-  echo "실행 중인 프로세스 없음"
-fi
-
-echo "[4/5] run new process"
-mkdir -p "$LOG_DIR"
-
-nohup java -jar build/libs/*-SNAPSHOT.jar \
-  --spring.profiles.active=prod \
-  > "$LOG_DIR/backend.log" 2>&1 &
-  
-echo "[5/5] wait for port $APP_PORT"
-
-for i in {1..30}; do
-  if lsof -ti :"$APP_PORT" >/dev/null 2>&1; then
-    echo "서버 정상 기동 (port $APP_PORT)"
-    exit 0
-  else
-    echo "서버 기동 대기 중... ($i)"
-    sleep 1
-  fi
-done
-
-echo "서버 기동 실패 (port $APP_PORT 열리지 않음)"
-echo "로그 확인: $LOG_DIR/backend.log"
-exit 1
-```
+    
+    echo "===== 배포 완료 ====="
+    echo "배포 경로: $DEPLOY_DIR"
+    ```
+</div>
 </details>
 
 <br>
 
-4.3.3 AI 배포 스크립트
+4.3.2 백엔드 배포 스크립트 파일
 
 <details>
-  <summary>ai-startup.sh</summary>
+<summary>backend-startup.sh</summary>
+<div markdown="1">
 
-```bash
-#!/bin/bash
-set -e
+    ```bash
+    #!/bin/bash
+    set -e
+    
+    # ===== 설정 =====
+    APP_PORT="8080"
+    LOG_DIR="$HOME/logs"
+    
+    cd ~/backend
+    
+    echo "===== 배포 시작 ====="
+    
+    echo "[1/5] git pull"
+    git checkout main
+    git pull origin main
+    
+    echo "[2/5] build"
+    ./gradlew clean build -x test
+    
+    echo "[3/5] kill current process"
+    PID=$(lsof -ti :"$APP_PORT" || true)
+    
+    if [ -n "$PID" ]; then
+      kill -15 "$PID"
+    
+      for i in {1..30}; do
+        if lsof -ti :"$APP_PORT" >/dev/null 2>&1; then
+          sleep 1
+        else
+          break
+        fi
+      done
+    else
+      echo "실행 중인 프로세스 없음"
+    fi
+    
+    echo "[4/5] run new process"
+    mkdir -p "$LOG_DIR"
+    
+    nohup java -jar build/libs/*-SNAPSHOT.jar \
+      --spring.profiles.active=prod \
+      > "$LOG_DIR/backend.log" 2>&1 &
+      
+    echo "[5/5] wait for port $APP_PORT"
+    
+    for i in {1..30}; do
+      if lsof -ti :"$APP_PORT" >/dev/null 2>&1; then
+        echo "서버 정상 기동 (port $APP_PORT)"
+        exit 0
+      else
+        echo "서버 기동 대기 중... ($i)"
+        sleep 1
+      fi
+    done
+    
+    echo "서버 기동 실패 (port $APP_PORT 열리지 않음)"
+    echo "로그 확인: $LOG_DIR/backend.log"
+    exit 1
+    ```
+    
+</div>
+</details>
 
-cd ~/ai-server
+<br>
 
-echo "===== AI 서버 배포 시작 ====="
+4.3.3 AI 배포 스크립트 파일
 
-echo "[1/4] git pull"
-git checkout main
-git pull origin main
+<details>
+<summary>ai-startup.sh</summary>
+<div markdown="1">
 
-echo "[2/4] 가상환경 및 패키지 설치"
-python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
 
-echo "[3/4] 기존 프로세스 종료"
-PID=$(lsof -ti :8000 || true)
-if [ -n "$PID" ]; then
-    kill -15 "$PID"
-    sleep 2
-fi
-
-echo "[4/4] FastAPI 서버 실행"
-nohup python main.py > logs/ai-server.log 2>&1 &
-
-echo "===== 배포 완료 ====="
-echo "AI 서버 실행 중 (port 8000)"
-```
-
+    
+    ```bash
+    #!/bin/bash
+    set -e
+    
+    cd ~/ai-server
+    
+    echo "===== AI 서버 배포 시작 ====="
+    
+    echo "[1/4] git pull"
+    git checkout main
+    git pull origin main
+    
+    echo "[2/4] 가상환경 및 패키지 설치"
+    python3 -m venv venv
+    source venv/bin/activate
+    pip install -r requirements.txt
+    
+    echo "[3/4] 기존 프로세스 종료"
+    PID=$(lsof -ti :8000 || true)
+    if [ -n "$PID" ]; then
+        kill -15 "$PID"
+        sleep 2
+    fi
+    
+    echo "[4/4] FastAPI 서버 실행"
+    nohup python main.py > logs/ai-server.log 2>&1 &
+    
+    echo "===== 배포 완료 ====="
+    echo "AI 서버 실행 중 (port 8000)"
+    ```
+    
+</div>
 </details>
 
 <br>
@@ -668,6 +728,8 @@ git reset --hard origin/main
 bash deploy.sh
 ```
 
+---
+
 ## 6. 수작업 vs 자동화 배포 비교
 
 ### 6.1 수작업 배포 (현재 방식)
@@ -710,6 +772,8 @@ bash deploy.sh
 - 파이프라인이 복잡해질 수 있음
 - 추가 인프라 비용 (Jenkins 서버 등)
 
+---
+
 ## 7. 결론 및 향후 계획
 
 ### 7.1 Big Bang 배포
@@ -748,3 +812,21 @@ bash deploy.sh
 | 1주차 | 배포 스크립트 통합 및 모니터링 | 진행완료 |
 | 1주차 | GitHub Actions CI 도입 (자동 테스트) | 1일 |
 | 2주차 | CD 파이프라인 구축 시작 | 2일 |
+
+---
+
+**GCP 선택 이유 (AI 서버)**
+
+AI 추론용 GPU 서버는 비용 효율성을 고려하여 GCP를 선택했습니다.
+
+| 클라우드 서비스 | 인스턴스 | CPU / 메모리 / GPU | 시간당 요금 | 월 요금 |
+| --- | --- | --- | --- | --- |
+| AWS | g4dn.xlarge | 4vCPU / 16GB / T4 GPU | $0.647 | 672,906원 / $465.84 |
+| GCP | n1-standard-4 / T4 | 4vCPU / 15GB / T4 GPU | $0.38 | 395,215원 / $273.6 |
+
+**GCP 선택 근거:**
+
+- AWS 대비 약 41% 저렴한 비용
+- GPU 인스턴스에 대한 AWS 프리티어 미지원
+- 90일 간 사용 가능한 $300 크레딧 제공 (Azure는 30일 $200)
+- 프로젝트 기간(3월까지)에 적합한 크레딧 정책
