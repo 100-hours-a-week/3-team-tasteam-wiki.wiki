@@ -383,13 +383,16 @@ CI는 배포 도구가 아닌 **사전 검증 게이트**로 동작하며, 코�
 
 ---
 
-## 6. GitHub Actions 워크플로우 예시
+## 6. GitHub Actions 워크플로우 YAML 파일 (예시 아님. FE, BE, AI 별로 다 작성 필요함.)
 
 아래는 본 CI 설계 내용을 실제로 구현한 GitHub Actions 워크플로우 예시입니다. Fail-Fast 원칙에 따라 정적 분석을 가장 먼저 수행하고, 이후 빌드, 테스트, SonarCloud 분석을 순차적으로 진행합니다.
 
 브랜치별 차별화를 위해 두 개의 워크플로우로 분리합니다:
 
 ### 6.1 Feature 브랜치 워크플로우 (빠른 피드백)
+<details>
+
+<summary>Feature CI - Quick Check</summary>
 
 ```yaml
 name: Feature CI - Quick Check
@@ -442,7 +445,13 @@ jobs:
           color: ${{ job.status == 'success' && '0x00ff00' || '0xff0000' }}
 ```
 
+</details>
+
 ### 6.2 Develop 및 Main 브랜치 워크플로우 (철저한 검증)
+
+<details>
+
+<summary>CI - Full Check</summary>
 
 ```yaml
 name: CI - Full Check
@@ -529,6 +538,8 @@ jobs:
             **Failed Step:** ${{ job.status == 'failure' && steps.*.outcome || 'N/A' }}
           color: ${{ job.status == 'success' && '0x00ff00' || '0xff0000' }}
 ```
+
+</details>
 
 ### 워크플로우 구성 설명
 
