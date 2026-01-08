@@ -149,6 +149,36 @@ CD 환경에서는 빌드가 외부(GitHub Actions 등)에서 수행되고, 서�
 
 이를 통해 크레딧을 효율적으로 분산 활용하면서, 장기적으로는 더 저렴한 인스턴스로 안정적인 운영이 가능합니다.
 
+
+<h3>테스트 환경</h3>
+
+항목 | 설정
+-- | --
+테스트 도구 | k6 v1.4.2
+호스트 | M1 MacBook (Local)
+컨테이너 메모리 | 2GB 제한
+컨테이너 구성 | Spring Boot + Caddy + MySQL (All-in-One)
+JVM 설정 | -XX:MaxRAMPercentage=70 (≈ 1.4GB Heap)
+
+
+<h3>로그 상세</h3>
+<pre><code>level: error
+status: 504
+msg: &quot;write tcp [::1]:46464-&gt;[::1]:8080: connection timed out&quot;
+duration: 949초 (~16분)
+</code></pre>
+<ul>
+<li>Caddy → Spring Boot 프록시 과정에서 타임아웃 발생</li>
+<li>요청 대기 시간 최대 <strong>950초 (약 16분)</strong></li>
+<li>메모리 2GB 포화 시 GC가 과도하게 동작하며 요청 처리 지연</li>
+<li><strong>OOM Kill은 발생하지 않았으나</strong>, GC 오버헤드로 인해 사실상 서비스 불가 상태</li>
+</ul>
+<!-- notionvc: 2af201b4-b387-4cf9-98f9-b1323c7f8713 -->
+<img width="1169" height="950" alt="스크린샷 2026-01-08 13 15 09" src="https://github.com/user-attachments/assets/59be3960-360a-425b-8251-b250eb6550ce" />
+<img width="1224" height="97" alt="스크린샷 2026-01-08 12 29 26" src="https://github.com/user-attachments/assets/28b85add-de0a-4f97-8388-65074450be20" />
+
+
+
 **1.4.4 c7i-flex.large의 수용인원**
 
 사용자 패턴 정의
