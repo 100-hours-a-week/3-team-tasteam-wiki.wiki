@@ -1099,9 +1099,9 @@ curl -X DELETE "http://localhost:8000/api/v1/vector/reviews/delete" \
 
 ## 참고 문서
 
-- **상세 사용 가이드**: [API_USAGE.md](API_USAGE.md)
 - **프로젝트 개요**: [README.md](README.md)
 - **리팩토링 사항**: [REFACTORING.md](REFACTORING.md)
+
 ---
 
 ## API 문서 (Swagger/ReDoc)
