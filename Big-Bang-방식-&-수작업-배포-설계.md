@@ -416,8 +416,13 @@ FastAPI 별도 구성이 가장 효율적인 선택이라고 판단했습니다.
 | 8 | 서버 문제 발생 시 log 확인 | `tail -n -f 50 ~/logs/backend.log` 등 |
 
 ### 4.3 단계별 상세 명령어
+해당 배포 스크립트는`~/scripts` 에 스크립트가 위치해 있고, BigBang 배포 시 담당인원(인프라 담당자)이 스크립트를 실행해 배포합니다.
 
+<br>
 4.3.1 프론트엔드 배포 스크립트
+
+<details>
+  <summary>frontend-startup.sh</summary>
 
 ```bash
 #!/bin/bash
@@ -460,7 +465,14 @@ echo "===== 배포 완료 ====="
 echo "배포 경로: $DEPLOY_DIR"
 ```
 
+</details>
+
+<br>
+
 4.3.2 백엔드 배포 스크립트
+
+<details>
+  <summary>backend-startup.sh</summary>
 
 ```bash
 #!/bin/bash
@@ -521,8 +533,14 @@ echo "서버 기동 실패 (port $APP_PORT 열리지 않음)"
 echo "로그 확인: $LOG_DIR/backend.log"
 exit 1
 ```
+</details>
+
+<br>
 
 4.3.3 AI 배포 스크립트
+
+<details>
+  <summary>ai-startup.sh</summary>
 
 ```bash
 #!/bin/bash
@@ -554,6 +572,10 @@ nohup python main.py > logs/ai-server.log 2>&1 &
 echo "===== 배포 완료 ====="
 echo "AI 서버 실행 중 (port 8000)"
 ```
+
+</details>
+
+<br>
 
 ### 4.4 배포 체크리스트
 
