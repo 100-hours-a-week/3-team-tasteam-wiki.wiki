@@ -192,31 +192,9 @@ GET /api/v1/reviews?sort=createdAt,desc
 
 ---
 
-# 6. Idempotency 규약 (우선순위 낮음)
+# 6. 캐시 규약 (GET)
 
-대상(원칙):
-
-- 결제/주문/외부 연동
-- “클릭 중복”이 치명적인 생성형 POST
-- 본 서비스에서는: **리뷰 생성, 그룹 가입, 서브그룹 가입/생성, 이미지 업로드(선택)** 등에 적용 권장
-
-헤더:
-
-```
-Idempotency-Key: {uuid}
-```
-
-규칙:
-
-- 동일 키는 동일 결과 반환
-- TTL 예: 24시간(문서에 명시)
-- 서버에서 결과 캐싱/락 처리
-
----
-
-# 7. 캐시 규약 (GET)
-
-## 7.1 기본
+## 6.1 기본
 
 - 개인화 데이터(예: `/me/**`)는:
 
@@ -224,79 +202,12 @@ Idempotency-Key: {uuid}
 Cache-Control:no-store
 ```
 
-## 7.2 ETag (선택)
-
-- 변경 없으면 `304 Not Modified`
-- 단건 리소스에 우선 적용, 목록은 선택 적용
-
 ---
 
-# 8. 비동기 작업 규약 (필요 시)
-
-장시간 작업:
-
-- 생성 요청: `202 Accepted`
-- 상태 조회: `GET /{jobId}`
-
-예:
-
-```
-POST /api/v1/reports
-202 Accepted
-Location: /api/v1/reports/{jobId}
-```
-
----
-
-# 9. 인증 / 보안 규약
+# 7. 인증 / 보안 규약
 
 - 외부 API: JWT/OAuth2
 - Refresh Token은 DB 저장 (`auth_refresh_token`)
 - 내부/외부 구분:
     - 외부: `/api/v1/**`
     - 내부: `/internal/**` (운영/배치/관리자 등)
-
----
-
-# 10. 기존 설계 문서에 대한 “필수 반영 변경점”
-
-아래는 지금까지 작성된 API들에 대해, 본 명세로 인해 **반드시 통일/수정해야 하는 항목**입니다.
-
-## 10.1 Pagination 응답 통일
-
-- 모든 목록 API 응답은 다음 중 하나로 통일
-    - Cursor: `data + page(nextCursor,size,hasNext)`
-    - Page: `data + page(page,size,totalCount?)`
-- 기존에 `page: { nextCursor }`만 있던 응답은 `size, hasNext`를 포함하도록 정규화
-
-## 10.2 Error 응답 통일
-
-- 모든 에러는 `code, message, detail`(옵션) 형태
-- Validation은 `INVALID_REQUEST + errors[]` 사용
-
-## 10.3 PATCH 규약 적용
-
-- 프로필 수정 등 부분 수정은 `PATCH` 유지하되, **null 삭제 semantics**를 문서에 명시
-
-## 10.4 Idempotency-Key 적용 대상 명시
-
-- 다음 POST에 Idempotency-Key “권장/필수” 정책을 문서에 포함
-    - `POST /restaurants/{id}/reviews` (권장~필수)
-    - `POST /groups/{id}/join/**` (권장)
-    - `POST /groups/{id}/subgroups` (권장)
-    - `POST /subgroups/{id}/members` (권장)
-    - 업로드 API는 선택(중복 업로드 허용 정책에 따라)
-
-## 10.5 Cache-Control 정책 명시
-
-- `/me/**`: `no-store`
-- 공용 조회(예: 식당 상세): ETag 선택 적용 가능
-
----
-
-# 11. (권고) 표준 엔벨로프/필드 네이밍
-
-- 필드 네이밍: `camelCase` 고정
-- boolean: `isXxx`
-- 시간: `createdAt`, `updatedAt`, `deletedAt`, `joinedAt`, `leftAt`
-- 리스트: 복수형 키 사용 (`imageUrls`, `subgroups`)
