@@ -7,7 +7,7 @@
 - [Frontend Wiki](Frontend-Wiki)
 - [Backend Wiki](Backend-Wiki)  
 - [Cloud Wiki](Cloud-Wiki)
-
+- [AI Wiki](AI-Wiki)
 ---
 
 ## 📋 애자일 템플릿
