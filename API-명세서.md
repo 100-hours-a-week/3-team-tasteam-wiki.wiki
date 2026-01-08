@@ -1,4 +1,4 @@
-## 0. 공통 베이스
+## 공통 베이스
 
 - Base URL: `/api/v1`
 - Content-Type: `application/json; charset=utf-8`
@@ -192,19 +192,7 @@ GET /api/v1/reviews?sort=createdAt,desc
 
 ---
 
-# 6. 캐시 규약 (GET)
-
-## 6.1 기본
-
-- 개인화 데이터(예: `/me/**`)는:
-
-```
-Cache-Control:no-store
-```
-
----
-
-# 7. 인증 / 보안 규약
+# 6. 인증 / 보안 규약
 
 - 외부 API: JWT/OAuth2
 - Refresh Token은 DB 저장 (`auth_refresh_token`)
