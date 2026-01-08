@@ -1101,7 +1101,6 @@ curl -X DELETE "http://localhost:8000/api/v1/vector/reviews/delete" \
 
 - **상세 사용 가이드**: [API_USAGE.md](API_USAGE.md)
 - **프로젝트 개요**: [README.md](README.md)
-- **추론 최적화**: [INFERENCE_OPTIMIZATION.md](INFERENCE_OPTIMIZATION.md)
 
 ---
 
