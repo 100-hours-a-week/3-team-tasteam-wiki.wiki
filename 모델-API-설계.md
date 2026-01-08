@@ -647,8 +647,8 @@
 ┌──────────────┐
 │   Qdrant     │
 │  (Vector DB) │
-│  on-disk or  │
-│  Remote URL  │
+│  on-disk.    │
+│              │
 └──────────────┘
 ```
 
