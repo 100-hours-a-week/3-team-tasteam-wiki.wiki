@@ -14,7 +14,7 @@
 
 | 메서드 | 엔드포인트 | 기능 설명 |
 |--------|-----------|----------|
-| POST | `/api/v1/sentiment/analyze` | 리뷰 리스트의 감성 분석을 수행하여 `positive_ratio`, `negative_ratio`를 계산. REVIEW TABLE의 reviews 리스트를 받아 content 필드를 추출하여 content_list로 LLM에 전달합니다. Qwen2.5-7B-Instruct의 긴 컨텍스트 길이를 활용하여 전체 리뷰를 배치단위로 RunPod 서버리스 엔드포인트의 vLLM에 전달하고 최종 결과를 반환. |
+| POST | `/api/v1/sentiment/analyze` | 리뷰 리스트의 감성 분석을 수행하여 `positive_ratio`, `negative_ratio`를 계산. REVIEW TABLE의 reviews 리스트를 받아 content 필드를 추출하여 content_list로 LLM에 전달. Qwen2.5-7B-Instruct의 긴 컨텍스트 길이를 활용하여 전체 리뷰를 배치단위로 RunPod 서버리스 엔드포인트의 vLLM에 전달하고 최종 결과를 반환. |
 | POST | `/api/v1/sentiment/analyze/batch` | 여러 레스토랑의 리뷰를 배치로 감성 분석. |
 
 ### 리뷰 요약 및 강점 추출 (LLM-based Analysis)
