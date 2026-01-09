@@ -26,7 +26,7 @@
 
 ```json
 {
-"data":{}
+    "data":{}
 }
 ```
 
@@ -68,8 +68,8 @@
 
 ```json
 {
-"code":"INVALID_REQUEST",
-"message":"Validation failed",
+    "code":"INVALID_REQUEST",
+    "message":"Validation failed",
 	"errors":[
 		{"field":"email","reason":"INVALID_FORMAT"},
 		{"field":"size","reason":"OUT_OF_RANGE"}
