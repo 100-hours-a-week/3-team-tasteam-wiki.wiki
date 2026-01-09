@@ -152,6 +152,20 @@ Cursor 기반:
 }
 ```
 
+페이지네이션
+
+```json
+{
+    "data":[],
+    "page": {
+      "page": 1,
+      "size": 10,
+      "totalPages": 5,
+      "totalElements": 87
+    },
+}
+```
+
 ## 4.3 Sorting 규약
 
 - **단일 sort만 허용**
