@@ -719,6 +719,8 @@ jobs:
 
 ### 6.4 AI 워크플로우
 
+AI 서비스는 Runpod 서버리스 환경에서 실행되므로, CI 단계에서 Docker 이미지를 빌드하여 검증합니다. 이를 통해 실제 배포 환경과 동일한 조건에서 코드가 정상 동작하는지 확인할 수 있습니다.
+
 #### 6.4.1 Feature 브랜치 워크플로우 (빠른 피드백)
 
 <details>
@@ -737,7 +739,7 @@ on:
 jobs:
   quick-check:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
 
     steps:
       - name: Checkout source code
@@ -762,9 +764,10 @@ jobs:
       - name: Code formatting check (Black)
         run: black --check .
 
-      # 의존성 설치 확인 (빌드 단계에 해당)
-      - name: Verify installation
-        run: python -c "import fastapi; print('FastAPI installed successfully')"
+      # Docker 이미지 빌드 (빌드 단계)
+      - name: Build Docker image
+        run: |
+          docker build -t ai-service:test .
 
       # Feature 브랜치에서는 테스트와 SonarCloud 생략
          
@@ -806,7 +809,7 @@ on:
 jobs:
   full-check:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
 
     steps:
       - name: Checkout source code
@@ -835,9 +838,10 @@ jobs:
       - name: Code formatting check (Black)
         run: black --check .
 
-      # 의존성 설치 확인 (빌드 단계에 해당)
-      - name: Verify installation
-        run: python -c "import fastapi; print('FastAPI installed successfully')"
+      # Docker 이미지 빌드 (빌드 단계)
+      - name: Build Docker image
+        run: |
+          docker build -t ai-service:test .
 
       # 테스트 단계 - 커버리지 리포트 생성
       - name: Run tests with coverage
@@ -857,13 +861,6 @@ jobs:
             -Dsonar.python.coverage.reportPaths=coverage.xml
 
       # 산출물 저장
-      - name: Upload dependencies list
-        uses: actions/upload-artifact@v4
-        with:
-          name: ai-dependencies-${{ github.sha }}
-          path: requirements.txt
-          retention-days: 7
-      
       - name: Upload test reports
         uses: actions/upload-artifact@v4
         with:
@@ -920,7 +917,8 @@ jobs:
 - pip 캐시로 패키지 설치 시간 단축
 - Flake8 + Black으로 Python 코드 품질 검증
 - pytest-cov로 커버리지 측정
-- Docker 이미지 빌드 없이 의존성 검증만 수행
+- Docker 이미지 빌드를 통해 Runpod 배포 환경과 동일한 조건에서 검증
+- 이미지 빌드 성공 여부로 배포 가능성 사전 확인
 
 **주요 설정 포인트:**
 - `fetch-depth: 0`: SonarCloud가 커밋 히스토리를 분석하기 위해 필요
