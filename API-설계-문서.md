@@ -9,36 +9,36 @@
 
 ---
 
-## 개요
+## 목차
 
-본 페이지는 Tasteam 서비스의 **API 관련 문서 진입점(Root Page)**이다.  
-API 설계 원칙, 공통 규약, 엔드포인트 정의 등은 각각의 문서에서 상세히 관리한다.
+- [API 설계 컨벤션](#api-설계-컨벤션)
+- [API 정의서](#api-정의서)
+- [참고 자료](#참고-자료)
+- [변경 이력](#변경-이력)
 
-> 본 문서는 개별 API 스펙을 정의하지 않으며,  
-> API 컨벤션 및 API 정의서로 이동하기 위한 허브 역할을 한다.
+<br>
 
----
+## API 설계 컨벤션
 
-## 문서 구조
+### [API 설계 컨벤션 문서]
 
-### 1. API 설계 컨벤션
+API 전반에 공통으로 적용되는 설계 원칙 및 규약을 정의한다.
 
-API 전반에 적용되는 **설계 원칙, 네이밍 규칙, 공통 규약**을 정의한다.
-
-- Base URL / Versioning 정책
 - RESTful 설계 원칙
-- 공통 Request / Response 규약
-- 인증 / 인가 방식
-- 에러 코드 정책
+- URI / HTTP Method 규칙
+- 공통 Request / Response 포맷
+- 인증 / 인가 정책
+- 에러 코드 규약
 
-👉 **[API 설계 컨벤션 문서 바로가기]**  
-(링크 추가 예정 또는 Wiki 링크 삽입)
+### 👉 [API 설계 컨벤션/인터페이스 규약](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/API-%EC%84%A4%EA%B3%84-%EC%BB%A8%EB%B2%A4%EC%85%98---%EC%9D%B8%ED%84%B0%ED%8E%98%EC%9D%B4%EC%8A%A4-%EA%B7%9C%EC%95%BD)
 
----
+<br>
 
-### 2. API 정의서
+## API 정의서
 
-실제 서비스에서 제공하는 **모든 API 엔드포인트의 상세 명세**를 정의한다.
+### [API 정의서]
+
+Tasteam 서비스에서 제공하는 모든 API 엔드포인트의 상세 명세를 정의한다.
 
 - 기능별 API 목록
 - Endpoint / Method / Description
@@ -46,38 +46,22 @@ API 전반에 적용되는 **설계 원칙, 네이밍 규칙, 공통 규약**을
 - 인증 필요 여부
 - 비즈니스 규칙
 
-👉 **[API 정의서 바로가기]**  
-(링크 추가 예정 또는 Wiki 링크 삽입)
+👉 
 
----
+<br>
 
-### 3. 이미지 업로드 관련 API
+## 참고 자료
 
-이미지 업로드는 Presigned URL 기반으로 처리되며,  
-관련 정책 및 API는 별도 문서에서 관리한다.
+- RESTful API Design Best Practices  
+  https://restfulapi.net/
 
-- Presigned URL 발급 API
-- 이미지 업로드 흐름
-- 이미지 엔티티 생성 시점
+- HTTP Status Code Reference  
+  https://developer.mozilla.org/en-US/docs/Web/HTTP/Status
 
-👉 **[이미지 업로드 API 문서 바로가기]**  
-(선택: 문서 분리 시 링크 추가)
-
----
-
-## 참고 문서
-
-- ERD 설계 문서  
-- 테이블 정의서  
-- API 설계 컨벤션  
-- API 정의서  
-
-> API 구현 시 반드시 **ERD / 테이블 정의서 / API 컨벤션**을 함께 참조한다.
-
----
+<br>
 
 ## 변경 이력
 
 | 버전 | 일자 | 작성자 | 비고 |
 |---|---|---|---|
-| v1.0 | 2026.01.09 | Devon(우승화) | API 설계 문서 페이지 작성 |
+| v1.0 | 2026.01.09 | Backend Team | API 문서 루트 페이지 작성 |
