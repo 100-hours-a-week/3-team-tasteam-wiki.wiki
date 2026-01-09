@@ -554,94 +554,20 @@
 
 ### 전체 시스템 구조
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                         Client (API Consumer)                    │
-└────────────────────────────┬────────────────────────────────────┘
-                             │ HTTP/REST API
-                             ▼
-┌─────────────────────────────────────────────────────────────────┐
-│                      FastAPI Application                        │
-│  ┌──────────────────────────────────────────────────────────┐  │
-│  │  API Routers                                              │  │
-│  │  ├── /api/v1/sentiment/*  (감성 분석)                    │  │
-│  │  ├── /api/v1/llm/*        (요약/강점 추출)                │  │
-│  │  ├── /api/v1/vector/*     (벡터 검색/관리)                │  │
-│  │  └── /api/v1/restaurants/* (레스토랑 조회)                 │  │
-│  └──────────────────────────────────────────────────────────┘  │
-│  ┌──────────────────────────────────────────────────────────┐  │
-│  │  Core Services                                           │  │
-│  │  ├── SentimentAnalyzer    (감성 분석)                    │  │
-│  │  ├── VectorSearch         (벡터 검색)                    │  │
-│  │  └── LLMUtils             (LLM 요약/강점 추출)            │  │
-│  └──────────────────────────────────────────────────────────┘  │
-└────────────────────────────┬────────────────────────────────────┘
-                             │
-        ┌────────────────────│
-        │                    │                    
-        ▼                    ▼                    
-┌──────────────┐    ┌──────────────┐    
-│  Sentence     │    │  Qwen2.5-7B │
-│  Transformer  │    │  Instruct   │
-│  (Embedding)  │    │  (RunPod    │
-│               │    │   Serverless│
-│  jhgan/ko-    │    │   vLLM)     │
-│  sbert-       │    │             │
-│  multitask    │    │ Qwen/       │
-│               │    │ Qwen2.5-7B- │
-│               │    │ Instruct    │
-└──────┬────────┘    └──────┬──────┘
-       │                    │
-       │                    │ (RunPod API)
-       │                    ▼
-       │            ┌─────────────────┐
-       │            │  RunPod         │
-       │            │  Serverless     │
-       │            │  Endpoint       │
-       │            │  (vLLM)         │
-       │            └─────────────────┘
-       │
-       ▼
-┌──────────────┐
-│   Qdrant     │
-│  (Vector DB) │
-│  on-disk.    │
-│              │
-└──────────────┘
-```
+<img width="500" height="500" alt="image" src="https://github.com/user-attachments/assets/d050d977-06f5-4cb5-9bea-bc7793fa16b4" />
+
 
 ### 데이터 흐름
 
 #### 1. 감성 분석 흐름
-```
-리뷰 텍스트 리스트
-    │
-    ▼
-[Qwen2.5-7B-Instruct] (RunPod Serverless vLLM)
-    │
-    │ (Qwen2.5-7B-Instruct의 긴 컨텍스트 길이 131,072 tokens 활용)
-    │ (전체 리뷰를 한번에 처리)
-    │
-    ▼
-최종 결과 (positive_ratio, negative_ratio, positive_count, negative_count)
-```
+
+<img width="500" height="500" alt="image" src="https://github.com/user-attachments/assets/db959f06-eddf-4f52-8f86-e32b8d87c794" />
 
 #### 2. 리뷰 요약 흐름
-```
-요청 (restaurant_id, positive_query, negative_query)
-    │
-    ├─ [VectorSearch] → 긍정 리뷰 검색 (벡터 검색)
-    └─ [VectorSearch] → 부정 리뷰 검색 (벡터 검색)
-        │
-        ▼
-    검색된 리뷰 메타데이터
-        │
-        ▼
-    [Qwen2.5-7B-Instruct] (RunPod Serverless vLLM) → 긍정/부정/전체 요약 생성
-        │
-        ▼
-    응답 (요약 + 메타데이터)
-```
+
+
+<img width="500" height="500" alt="image" src="https://github.com/user-attachments/assets/fd5b95b1-cd27-419b-8600-43f666f89e2c" />
+
 
 #### 3. 강점 추출 흐름
 ```
