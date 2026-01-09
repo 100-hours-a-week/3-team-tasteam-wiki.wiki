@@ -68,10 +68,10 @@
 
 ```json
 {
-	"code":"USER_NOT_FOUND",
-	"message":"User does not exist",
+	"code":"MEMBER_NOT_FOUND",
+	"message":"회원 정보를 찾을 수 없습니다.",
 	"detail":{
-		"userId":123
+		"memberId":123
 	}
 }
 ```
@@ -82,12 +82,13 @@
 
 ```json
 {
-    "code":"INVALID_REQUEST",
-    "message":"Validation failed",
-	"errors":[
-		{"field":"email","reason":"INVALID_FORMAT"},
-		{"field":"size","reason":"OUT_OF_RANGE"}
-	]
+    "code": "INVALID_REQUEST",
+    "message": "요청 값이 올바르지 않습니다.",
+    "errors": [
+        { "field": "email", "reason": "INVALID_FORMAT" },
+        { "field": "size", "reason": "OUT_OF_RANGE" },
+        { "field": "readAt", "reason": "REQUIRED" }
+    ]
 }
 ```
 
