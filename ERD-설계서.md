@@ -21,13 +21,11 @@
 
 ## ERD (Entity Relationship Diagram)
 
-### [ ERD 설계 규약 및 작성 가이드 ]  
-
-[ERD 설계 컨벤션 / 도메인 설계 가이드](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/ERD-%EC%84%A4%EA%B3%84-%EC%BB%A8%EB%B2%A4%EC%85%98)
+### [ERD 설계 컨벤션 / 도메인 설계 가이드](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/ERD-%EC%84%A4%EA%B3%84-%EC%BB%A8%EB%B2%A4%EC%85%98)
 
 ### [ERD 링크]
 
-[Tasteam ERD (ERDCloud)](https://www.erdcloud.com/d/TXZ3CApePpKwEyacT)
+URL [Tasteam ERD (ERDCloud)](https://www.erdcloud.com/d/TXZ3CApePpKwEyacT)
 
 
 ### [ERD 이미지]
@@ -46,17 +44,13 @@
 
 ## 테이블 정의서
 
-### [테이블 정의서 설계 규약 및 작성 가이드]
-
-- [테이블 정의서 설계 규약 및 작성 가이드](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%ED%85%8C%EC%9D%B4%EB%B8%94-%EC%A0%95%EC%9D%98%EC%84%9C-%EC%84%A4%EA%B3%84-%EA%B7%9C%EC%95%BD-%EB%B0%8F-%EC%9E%91%EC%84%B1-%EA%B0%80%EC%9D%B4%EB%93%9C)
+### [테이블 정의서 설계 규약 및 작성 가이드](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%ED%85%8C%EC%9D%B4%EB%B8%94-%EC%A0%95%EC%9D%98%EC%84%9C-%EC%84%A4%EA%B3%84-%EA%B7%9C%EC%95%BD-%EB%B0%8F-%EC%9E%91%EC%84%B1-%EA%B0%80%EC%9D%B4%EB%93%9C)
 
 ### [테이블 정의서 링크]
 
-- [Tasteam 테이블 정의서 (Wiki)]:  
-  [Tasteam 테이블 정의서 (Wiki)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%ED%85%8C%EC%9D%B4%EB%B8%94-%EC%A0%95%EC%9D%98%EC%84%9C)
+- [Tasteam 테이블 정의서 (Wiki)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%ED%85%8C%EC%9D%B4%EB%B8%94-%EC%A0%95%EC%9D%98%EC%84%9C)
 
-- [Tasteam 테이블 정의서 (Google Spreadsheet)]:  
-  [Tasteam 테이블 정의서 (Google Spreadsheet)](https://docs.google.com/spreadsheets/d/1ysVAzBOOAIGTN1qK5Evwi6h7l-KY8D_PEENQY1JEAQ0/edit?gid=0#gid=0)
+- [Tasteam 테이블 정의서 (Google Spreadsheet)](https://docs.google.com/spreadsheets/d/1ysVAzBOOAIGTN1qK5Evwi6h7l-KY8D_PEENQY1JEAQ0/edit?gid=0#gid=0)
 
 
 <br>
