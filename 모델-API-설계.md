@@ -14,46 +14,46 @@
 
 | 메서드 | 엔드포인트 | 기능 설명 |
 |--------|-----------|----------|
-| POST | `/api/v1/sentiment/analyze` | 리뷰 리스트의 감성 분석을 수행하여 `positive_ratio`, `negative_ratio`를 계산합니다. REVIEW TABLE의 reviews 리스트를 받아 content 필드를 추출하여 content_list로 LLM에 전달합니다. Qwen2.5-7B-Instruct의 긴 컨텍스트 길이를 활용하여 전체 리뷰를 한번에 RunPod 서버리스 엔드포인트의 vLLM에 전달하고 최종 결과를 반환합니다. |
-| POST | `/api/v1/sentiment/analyze/batch` | 여러 레스토랑의 리뷰를 배치로 감성 분석합니다. |
+| POST | `/api/v1/sentiment/analyze` | 리뷰 리스트의 감성 분석을 수행하여 `positive_ratio`, `negative_ratio`를 계산. REVIEW TABLE의 reviews 리스트를 받아 content 필드를 추출하여 content_list로 LLM에 전달합니다. Qwen2.5-7B-Instruct의 긴 컨텍스트 길이를 활용하여 전체 리뷰를 배치단위로 RunPod 서버리스 엔드포인트의 vLLM에 전달하고 최종 결과를 반환. |
+| POST | `/api/v1/sentiment/analyze/batch` | 여러 레스토랑의 리뷰를 배치로 감성 분석. |
 
 ### 리뷰 요약 및 강점 추출 (LLM-based Analysis)
 
 | 메서드 | 엔드포인트 | 기능 설명 |
 |--------|-----------|----------|
-| POST | `/api/v1/llm/summarize` | 벡터 검색을 활용하여 긍정/부정 리뷰를 자동 검색하고 LLM으로 요약합니다. 긍정 요약, 부정 요약, 전체 요약을 모두 반환합니다. |
-| POST | `/api/v1/llm/extract/strengths` | 벡터 검색을 활용하여 타겟 레스토랑과 비교 대상 레스토랑의 긍정 리뷰를 자동 검색하고, LLM으로 강점을 추출합니다. 카테고리 필터링 지원, 2단계 LLM 파이프라인 (comparison_summary → target_restaurant_strength). `food_category_id`가 None이면 타겟 제외한 모든 레스토랑과 자동 비교합니다. |
+| POST | `/api/v1/llm/summarize` | 벡터 검색을 활용하여 긍정/부정 리뷰를 자동 검색하고 LLM으로 요약. 긍정 요약, 부정 요약, 전체 요약을 모두 반환. |
+| POST | `/api/v1/llm/extract/strengths` | 벡터 검색을 활용하여 타겟 레스토랑과 비교 대상 레스토랑의 긍정 리뷰를 자동 검색하고, LLM으로 강점을 추출. 카테고리 필터링 지원, 2단계 LLM 파이프라인 (comparison_summary → target_restaurant_strength). `food_category_id`가 None이면 타겟 제외한 모든 레스토랑과 자동 비교. |
 
 ### 벡터 검색 (Vector Search)
 
 | 메서드 | 엔드포인트 | 기능 설명 |
 |--------|-----------|----------|
-| POST | `/api/v1/vector/search/similar` | 의미 기반 검색(벡터 검색)을 통해 유사한 리뷰를 검색합니다. 모든 메타데이터를 포함하여 반환합니다. |
-| POST | `/api/v1/vector/search/review-images` | 리뷰 이미지를 검색합니다. REVIEW + REVIEW_IMAGE JOIN을 통해 이미지가 있는 리뷰를 반환합니다. restaurant_id, review_id, image_url, review 정보를 반환합니다. |
-| POST | `/api/v1/vector/upload` | 레스토랑 데이터를 벡터 데이터베이스에 업로드합니다. (최초 1회) |
-| GET | `/api/v1/vector/restaurants/{restaurant_id}/reviews` | 레스토랑 ID로 해당 레스토랑의 모든 리뷰를 조회합니다. |
+| POST | `/api/v1/vector/search/similar` | 의미 기반 검색(벡터 검색)을 통해 유사한 리뷰를 검색. 모든 메타데이터를 포함하여 반환. |
+| POST | `/api/v1/vector/search/review-images` | 리뷰 이미지를 검색. REVIEW + REVIEW_IMAGE JOIN을 통해 이미지가 있는 리뷰를 반환. restaurant_id, review_id, image_url, review 정보를 반환. |
+| POST | `/api/v1/vector/upload` | 레스토랑 데이터를 벡터 데이터베이스에 업로드. (최초 1회) |
+| GET | `/api/v1/vector/restaurants/{restaurant_id}/reviews` | 레스토랑 ID로 해당 레스토랑의 모든 리뷰를 조회. |
 
 ### 리뷰 관리 (Review Management)
 
 | 메서드 | 엔드포인트 | 기능 설명 |
 |--------|-----------|----------|
-| POST | `/api/v1/vector/reviews/upsert` | 리뷰를 upsert합니다 (있으면 업데이트, 없으면 삽입). `update_filter`를 사용하여 낙관적 잠금(Optimistic Locking)을 지원합니다. |
-| POST | `/api/v1/vector/reviews/upsert/batch` | 여러 리뷰를 배치로 upsert합니다. 배치 벡터 인코딩과 배치 Qdrant upsert를 통해 성능을 최적화합니다. |
-| DELETE | `/api/v1/vector/reviews/delete` | 리뷰를 삭제합니다. `review_id`를 기반으로 Point ID를 생성하여 삭제합니다. |
-| DELETE | `/api/v1/vector/reviews/delete/batch` | 여러 리뷰를 배치로 삭제합니다. |
+| POST | `/api/v1/vector/reviews/upsert` | 리뷰를 upsert합니다 (있으면 업데이트, 없으면 삽입). `update_filter`를 사용하여 낙관적 잠금(Optimistic Locking)을 지원. |
+| POST | `/api/v1/vector/reviews/upsert/batch` | 여러 리뷰를 배치로 upsert. 배치 벡터 인코딩과 배치 Qdrant upsert를 통해 성능을 최적화. |
+| DELETE | `/api/v1/vector/reviews/delete` | 리뷰를 삭제. `review_id`를 기반으로 Point ID를 생성하여 삭제. |
+| DELETE | `/api/v1/vector/reviews/delete/batch` | 여러 리뷰를 배치로 삭제. |
 
 ### 레스토랑 조회 (Restaurant Lookup)
 
 | 메서드 | 엔드포인트 | 기능 설명 |
 |--------|-----------|----------|
-| GET | `/api/v1/restaurants/{restaurant_name}/reviews` | 레스토랑 이름으로 해당 레스토랑의 리뷰를 조회합니다. |
+| GET | `/api/v1/restaurants/{restaurant_name}/reviews` | 레스토랑 이름으로 해당 레스토랑의 리뷰를 조회. |
 
 ### 헬스 체크 (Health Check)
 
 | 메서드 | 엔드포인트 | 기능 설명 |
 |--------|-----------|----------|
-| GET | `/health` | 서버 상태를 확인합니다. |
-| GET | `/` | API 기본 정보를 반환합니다. |
+| GET | `/health` | 서버 상태를 확인. |
+| GET | `/` | API 기본 정보를 반환. |
 
 ---
 
