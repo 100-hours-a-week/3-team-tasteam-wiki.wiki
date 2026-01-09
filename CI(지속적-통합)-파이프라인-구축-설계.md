@@ -1,4 +1,3 @@
-
 # CI 파이프라인 구축 설계
 
 ## 목차
@@ -27,6 +26,10 @@
     - 5.2 [다이어그램 설명](#52-다이어그램-설명)
     - 5.3 [설계 의도](#53-설계-의도)
 6. [GitHub Actions 워크플로우 예시](#6-github-actions-워크플로우-예시)
+    - 6.1 [빌드 캐싱 전략](#61-빌드-캐싱-전략)
+    - 6.2 [Frontend 워크플로우](#62-frontend-워크플로우)
+    - 6.3 [Backend 워크플로우](#63-backend-워크플로우)
+    - 6.4 [AI 워크플로우](#64-ai-워크플로우)
 7. [문서 범위 및 적용 범위](#7-문서-범위-및-적용-범위)
 
 ---
@@ -383,19 +386,39 @@ CI는 배포 도구가 아닌 **사전 검증 게이트**로 동작하며, 코�
 
 ---
 
-## 6. GitHub Actions 워크플로우 YAML 파일 (예시 아님. FE, BE, AI 별로 다 작성 필요함.)
+## 6. GitHub Actions 워크플로우 예시
 
-아래는 본 CI 설계 내용을 실제로 구현한 GitHub Actions 워크플로우 예시입니다. Fail-Fast 원칙에 따라 정적 분석을 가장 먼저 수행하고, 이후 빌드, 테스트, SonarCloud 분석을 순차적으로 진행합니다.
+### 6.1 빌드 캐싱 전략
 
-브랜치별 차별화를 위해 두 개의 워크플로우로 분리합니다:
+CI 파이프라인의 실행 속도를 개선하기 위해 각 서비스별로 빌드 캐싱을 적용합니다. 캐싱은 의존성 설치 단계에서 가장 큰 효과를 발휘하며, 반복적인 CI 실행 시 동일한 의존성을 재다운로드하지 않도록 합니다.
 
-### 6.1 Feature 브랜치 워크플로우 (빠른 피드백)
+**캐싱 적용 대상 및 방법:**
+
+| 서비스 | 캐싱 대상 | 캐시 키 | 예상 효과 |
+| --- | --- | --- | --- |
+| Frontend | node_modules | package-lock.json 해시 | 의존성 설치 시간 1~2분 → 10~20초 |
+| Backend | Gradle 캐시 (.gradle, build/libs) | build.gradle 해시 | 의존성 다운로드 시간 1~3분 → 10~30초 |
+| AI | pip 캐시 | requirements.txt 해시 | 패키지 설치 시간 1~2분 → 10~20초 |
+
+**캐시 무효화 조건:**
+- 의존성 파일(package-lock.json, build.gradle, requirements.txt)이 변경된 경우
+- 캐시가 생성된 지 7일이 경과한 경우
+
+**캐싱 구현 방법:**
+- Frontend: `actions/setup-node@v4`의 `cache: 'npm'` 옵션 사용
+- Backend: `gradle/gradle-build-action@v2`의 내장 캐싱 기능 사용
+- AI: `actions/setup-python@v5`의 `cache: 'pip'` 옵션 사용
+
+### 6.2 Frontend 워크플로우
+
+#### 6.2.1 Feature 브랜치 워크플로우 (빠른 피드백)
+
 <details>
 
-<summary>Feature CI - Quick Check</summary>
+<summary>Frontend Feature CI - Quick Check</summary>
 
 ```yaml
-name: Feature CI - Quick Check
+name: Frontend Feature CI - Quick Check
 
 on:
   push:
@@ -416,6 +439,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '18'
+          cache: 'npm'
 
       - name: Install dependencies
         run: npm ci
@@ -436,7 +460,7 @@ jobs:
         uses: sarisia/actions-status-discord@v1
         with:
           webhook: ${{ secrets.DISCORD_WEBHOOK_URL }}
-          title: "Feature CI ${{ job.status }}"
+          title: "Frontend Feature CI ${{ job.status }}"
           description: |
             **Result:** ${{ job.status }}
             **Branch:** ${{ github.ref_name }}
@@ -447,14 +471,14 @@ jobs:
 
 </details>
 
-### 6.2 Develop 및 Main 브랜치 워크플로우 (철저한 검증)
+#### 6.2.2 Develop 및 Main 브랜치 워크플로우 (철저한 검증)
 
 <details>
 
-<summary>CI - Full Check</summary>
+<summary>Frontend CI - Full Check</summary>
 
 ```yaml
-name: CI - Full Check
+name: Frontend CI - Full Check
 
 on:
   push:
@@ -480,6 +504,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '18'
+          cache: 'npm'
 
       - name: Install dependencies
         run: npm ci
@@ -529,13 +554,335 @@ jobs:
         uses: sarisia/actions-status-discord@v1
         with:
           webhook: ${{ secrets.DISCORD_WEBHOOK_URL }}
-          title: "CI ${{ job.status }}"
+          title: "Frontend CI ${{ job.status }}"
           description: |
             **Result:** ${{ job.status }}
             **Branch:** ${{ github.ref_name }}
             **Commit:** ${{ github.sha }}
             **Author:** ${{ github.actor }}
             **Failed Step:** ${{ job.status == 'failure' && steps.*.outcome || 'N/A' }}
+          color: ${{ job.status == 'success' && '0x00ff00' || '0xff0000' }}
+```
+
+</details>
+
+### 6.3 Backend 워크플로우
+
+#### 6.3.1 Feature 브랜치 워크플로우 (빠른 피드백)
+
+<details>
+
+<summary>Backend Feature CI - Quick Check</summary>
+
+```yaml
+name: Backend Feature CI - Quick Check
+
+on:
+  push:
+    branches:
+      - feature/**
+      - hotfix/**
+
+jobs:
+  quick-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/gradle-build-action@v2
+
+      # Fail-Fast: 정적 분석을 가장 먼저 실행
+      - name: Static analysis (Checkstyle)
+        run: ./gradlew checkstyleMain checkstyleTest
+
+      # 빌드 단계
+      - name: Build with Gradle
+        run: ./gradlew build -x test
+
+      # Feature 브랜치에서는 테스트와 SonarCloud 생략
+         
+      # CI 결과 알림
+      - name: Notify CI result to Discord
+        if: always()
+        uses: sarisia/actions-status-discord@v1
+        with:
+          webhook: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          title: "Backend Feature CI ${{ job.status }}"
+          description: |
+            **Result:** ${{ job.status }}
+            **Branch:** ${{ github.ref_name }}
+            **Commit:** ${{ github.sha }}
+            **Author:** ${{ github.actor }}
+          color: ${{ job.status == 'success' && '0x00ff00' || '0xff0000' }}
+```
+
+</details>
+
+#### 6.3.2 Develop 및 Main 브랜치 워크플로우 (철저한 검증)
+
+<details>
+
+<summary>Backend CI - Full Check</summary>
+
+```yaml
+name: Backend CI - Full Check
+
+on:
+  push:
+    branches:
+      - develop
+  pull_request:
+    branches:
+      - develop
+      - main
+
+jobs:
+  full-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # SonarCloud가 전체 히스토리를 필요로 함
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/gradle-build-action@v2
+
+      # Fail-Fast: 정적 분석을 가장 먼저 실행
+      - name: Static analysis (Checkstyle)
+        run: ./gradlew checkstyleMain checkstyleTest
+
+      # 빌드 단계
+      - name: Build with Gradle
+        run: ./gradlew build -x test
+
+      # 테스트 단계 - 커버리지 리포트 생성
+      - name: Run tests with coverage
+        run: ./gradlew test jacocoTestReport
+
+      # SonarCloud 분석 - 빌드와 테스트 완료 후 실행
+      - name: SonarCloud Scan
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: ./gradlew sonar
+
+      # 산출물 저장
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-jar-${{ github.sha }}
+          path: build/libs/*.jar
+          retention-days: 7
+      
+      - name: Upload test reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-reports-${{ github.sha }}
+          path: build/reports/
+          retention-days: 3
+         
+      # CI 결과 알림
+      - name: Notify CI result to Discord
+        if: always()
+        uses: sarisia/actions-status-discord@v1
+        with:
+          webhook: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          title: "Backend CI ${{ job.status }}"
+          description: |
+            **Result:** ${{ job.status }}
+            **Branch:** ${{ github.ref_name }}
+            **Commit:** ${{ github.sha }}
+            **Author:** ${{ github.actor }}
+          color: ${{ job.status == 'success' && '0x00ff00' || '0xff0000' }}
+```
+
+</details>
+
+### 6.4 AI 워크플로우
+
+#### 6.4.1 Feature 브랜치 워크플로우 (빠른 피드백)
+
+<details>
+
+<summary>AI Feature CI - Quick Check</summary>
+
+```yaml
+name: AI Feature CI - Quick Check
+
+on:
+  push:
+    branches:
+      - feature/**
+      - hotfix/**
+
+jobs:
+  quick-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install flake8 black pytest pytest-cov
+
+      # Fail-Fast: 정적 분석을 가장 먼저 실행
+      - name: Static analysis (Flake8)
+        run: flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
+
+      - name: Code formatting check (Black)
+        run: black --check .
+
+      # 의존성 설치 확인 (빌드 단계에 해당)
+      - name: Verify installation
+        run: python -c "import fastapi; print('FastAPI installed successfully')"
+
+      # Feature 브랜치에서는 테스트와 SonarCloud 생략
+         
+      # CI 결과 알림
+      - name: Notify CI result to Discord
+        if: always()
+        uses: sarisia/actions-status-discord@v1
+        with:
+          webhook: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          title: "AI Feature CI ${{ job.status }}"
+          description: |
+            **Result:** ${{ job.status }}
+            **Branch:** ${{ github.ref_name }}
+            **Commit:** ${{ github.sha }}
+            **Author:** ${{ github.actor }}
+          color: ${{ job.status == 'success' && '0x00ff00' || '0xff0000' }}
+```
+
+</details>
+
+#### 6.4.2 Develop 및 Main 브랜치 워크플로우 (철저한 검증)
+
+<details>
+
+<summary>AI CI - Full Check</summary>
+
+```yaml
+name: AI CI - Full Check
+
+on:
+  push:
+    branches:
+      - develop
+  pull_request:
+    branches:
+      - develop
+      - main
+
+jobs:
+  full-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # SonarCloud가 전체 히스토리를 필요로 함
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install flake8 black pytest pytest-cov
+
+      # Fail-Fast: 정적 분석을 가장 먼저 실행
+      - name: Static analysis (Flake8)
+        run: |
+          flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
+          flake8 . --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
+
+      - name: Code formatting check (Black)
+        run: black --check .
+
+      # 의존성 설치 확인 (빌드 단계에 해당)
+      - name: Verify installation
+        run: python -c "import fastapi; print('FastAPI installed successfully')"
+
+      # 테스트 단계 - 커버리지 리포트 생성
+      - name: Run tests with coverage
+        run: |
+          pytest --cov=. --cov-report=xml --cov-report=html
+
+      # SonarCloud 분석 - 테스트 완료 후 실행
+      - name: SonarCloud Scan
+        uses: SonarSource/sonarcloud-github-action@master
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        with:
+          args: >
+            -Dsonar.projectKey=your-ai-project-key
+            -Dsonar.organization=your-organization
+            -Dsonar.python.coverage.reportPaths=coverage.xml
+
+      # 산출물 저장
+      - name: Upload dependencies list
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-dependencies-${{ github.sha }}
+          path: requirements.txt
+          retention-days: 7
+      
+      - name: Upload test reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-test-reports-${{ github.sha }}
+          path: htmlcov/
+          retention-days: 3
+         
+      # CI 결과 알림
+      - name: Notify CI result to Discord
+        if: always()
+        uses: sarisia/actions-status-discord@v1
+        with:
+          webhook: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          title: "AI CI ${{ job.status }}"
+          description: |
+            **Result:** ${{ job.status }}
+            **Branch:** ${{ github.ref_name }}
+            **Commit:** ${{ github.sha }}
+            **Author:** ${{ github.actor }}
           color: ${{ job.status == 'success' && '0x00ff00' || '0xff0000' }}
 ```
 
@@ -556,10 +903,30 @@ jobs:
 - **품질 게이트 역할**: 하나라도 실패 시 병합 차단
 - **SonarCloud 배치**: 테스트 완료 후 커버리지 데이터와 빌드 산출물을 함께 분석
 
+**각 서비스별 특징:**
+
+**Frontend:**
+- npm 캐시를 통한 빠른 의존성 설치
+- ESLint로 코드 스타일 검증
+- dist/ 폴더를 빌드 산출물로 저장
+
+**Backend:**
+- Gradle 캐시를 통한 빌드 성능 개선
+- Checkstyle로 Java 코드 스타일 검증
+- JaCoCo로 테스트 커버리지 측정
+- JAR 파일을 산출물로 저장
+
+**AI:**
+- pip 캐시로 패키지 설치 시간 단축
+- Flake8 + Black으로 Python 코드 품질 검증
+- pytest-cov로 커버리지 측정
+- Docker 이미지 빌드 없이 의존성 검증만 수행
+
 **주요 설정 포인트:**
 - `fetch-depth: 0`: SonarCloud가 커밋 히스토리를 분석하기 위해 필요
-- `timeout-minutes`: 무한 대기 방지 (Feature: 10분, Full: 15분)
+- `timeout-minutes`: 무한 대기 방지 (Feature: 10~15분, Full: 15~20분)
 - `retention-days`: 스토리지 비용 관리를 위한 아티팩트 보관 기간 설정
+- 캐싱을 통해 반복 실행 시 의존성 설치 시간을 80~90% 단축
 
 ---
 
