@@ -31,7 +31,9 @@
 
 
 ### [ERD 이미지]
-<img width="5000" alt="Tasteam ERD" src="https://github.com/user-attachments/assets/21dd4771-d5d5-48bc-a998-b6a2c4c618c2" />
+
+<img width="4150" alt="Tasteam ERD" src="https://github.com/user-attachments/assets/5fa1d8a0-aa26-4bf2-8339-58ddf697f2ee" />
+
 
 
 ※ 최신 ERD는 ERDCloud 링크를 기준으로 한다.  
