@@ -124,6 +124,9 @@ deploy |
 <br />
 
 ## API
+
+[API 설계 문서](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/API-%EC%84%A4%EA%B3%84-%EB%AC%B8%EC%84%9C)
+
 1. [API 인증 흐름](API 인증 흐름 링크)
 2. [API 응답 규격](응답 규격 링크)
 3. [에러 메세지 목록](에러 목록 링크)
