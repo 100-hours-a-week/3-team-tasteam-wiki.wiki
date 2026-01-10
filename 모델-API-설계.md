@@ -14,7 +14,7 @@
 
 | 메서드 | 엔드포인트 | 기능 설명 |
 |--------|-----------|----------|
-| POST | `/api/v1/sentiment/analyze` | 리뷰 리스트의 감성 분석을 수행하여 `positive_ratio`, `negative_ratio`를 계산합니다. REVIEW TABLE의 reviews 리스트를 받아 content 필드를 추출하여 content_list로 LLM에 전달. Qwen2.5-7B-Instruct의 긴 컨텍스트 길이를 활용하여 전체 리뷰를 한번에 RunPod 서버리스 엔드포인트의 vLLM에 전달하고 최종 결과를 반환. |
+| POST | `/api/v1/sentiment/analyze` | 리뷰 리스트의 감성 분석을 수행하여 `positive_ratio`, `negative_ratio`를 계산합니다. REVIEW TABLE의 reviews 리스트를 받아 content 필드를 추출하여 content_list로 LLM에 전달. Qwen2.5-7B-Instruct의 긴 컨텍스트 길이를 활용하여 전체 리뷰를 한번에 RunPod Pod + 로컬 vLLM에 전달하고 최종 결과를 반환. |
 | POST | `/api/v1/sentiment/analyze/batch` | 여러 레스토랑의 리뷰를 배치로 감성 분석 (동적 배치 크기 + 비동기 큐 방식). 각 레스토랑의 리뷰를 동적 배치 크기로 나누고, 모든 배치를 비동기 큐에 넣어 vLLM의 Continuous Batching을 활용하여 처리. OOM 방지를 위해 세마포어를 통한 동시 처리 수 제한 적용. |
 
 ### 리뷰 요약 및 강점 추출 (LLM-based Analysis)
@@ -1486,8 +1486,8 @@ curl -X DELETE "http://localhost:8000/api/v1/vector/reviews/delete" \
 
 ## 참고 문서
 
-- **상세 사용 가이드**: [API_USAGE.md](API_USAGE.md)
-- **서비스 아키텍쳐 모둘화**: [ARCHITECTURE.md](ARCHITECTURE.md)
+- **프로젝트 개요**: [README.md](README.md)
+- **서비스 아키텍처**: [ARCHITECTURE.md](ARCHITECTURE.md)
 
 ---
 
