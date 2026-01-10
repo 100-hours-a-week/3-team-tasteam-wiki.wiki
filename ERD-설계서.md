@@ -21,7 +21,7 @@
 
 ## ERD (Entity Relationship Diagram)
 
-### [ERD 설계 컨벤션 / 도메인 설계 가이드](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/ERD-%EC%84%A4%EA%B3%84-%EC%BB%A8%EB%B2%A4%EC%85%98)
+### [ERD 설계 컨벤션 / 도메인 설계 가이드](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBackend%5D-ERD-%EC%84%A4%EA%B3%84--%EA%B7%9C%EC%95%BD-%EB%B0%8F-%EC%BB%A8%EB%B2%A4%EC%85%98-%EB%AC%B8%EC%84%9C)
 
 ### [ERD 링크]
 
