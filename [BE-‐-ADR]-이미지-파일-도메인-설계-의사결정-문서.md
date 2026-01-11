@@ -55,7 +55,6 @@
 
 <br>
 
----
 
 ### 2.2 설계 목표
 
@@ -67,7 +66,6 @@
 
 <br>
 
----
 
 ### 2.3 현재 시스템 상태 (As-Is)
 
@@ -75,7 +73,6 @@
 
 
 <img width="800" alt="스크린샷 2026-01-11 15 13 12" src="https://github.com/user-attachments/assets/806e7169-cf0a-4d5b-b16d-afb1133c01ec" />
-
 
 
 ```
@@ -96,7 +93,6 @@ ReviewImage 및 RestaurantImage는 이미지 파일 메타데이터와 도메인
 
 <br>
 
----
 
 ### 3.1 대안 A — UUID 기반 지연 생성 (File 도메인 없음)
 
@@ -147,7 +143,6 @@ sequenceDiagram
 
 <br>
 
----
 
 ### 3.2 대안 B — File(Image) 도메인 분리
 
@@ -199,7 +194,6 @@ sequenceDiagram
 
 <br>
 
----
 
 ### 3.3 대안 비교 요약
 
@@ -228,7 +222,6 @@ flowchart TB
 
 <br>
 
----
 
 ### 4.1 책임 분리 수준
 
@@ -248,7 +241,6 @@ flowchart TB
 
 <br>
 
----
 
 ### 4.2 업로드 시점과 도메인 저장 시점
 
@@ -267,7 +259,6 @@ flowchart TB
 
 <br>
 
----
 
 ### 4.3 성능 및 조회 전략
 
@@ -277,7 +268,6 @@ Domain–Image 분리로 인한 Join 비용 증가가 실제로 문제가 되는
 
 <br>
 
----
 
 **문제되는 접근 (단일 Join)**
 
@@ -321,10 +311,6 @@ WHERE di.domain_id IN (:reviewIds);
 - 애플리케이션에서 ID 기준으로 In-memory Join 수행
 
 
-
-
-
-
 **판단 요약**
 
 - 문제는 Join 자체가 아니라 **대용량 엔티티를 DB에서 Join하는 방식**
@@ -342,7 +328,6 @@ WHERE di.domain_id IN (:reviewIds);
 
 <br>
 
----
 
 ### 4.4 운영 관점 판단
 
@@ -364,7 +349,6 @@ WHERE di.domain_id IN (:reviewIds);
 
 <br>
 
----
 
 ### 5.1 전체 구조 요약
 
@@ -390,7 +374,6 @@ Domain ──1:N ──DomainImage ──N:1 ──Image
 
 <br>
 
----
 
 ### 5.2 이미지 업로드 및 연결 플로우
 
@@ -407,7 +390,6 @@ Domain ──1:N ──DomainImage ──N:1 ──Image
 
 <br>
 
----
 
 ### 5.3 시퀀스 다이어그램 (최종안)
 
@@ -439,7 +421,6 @@ sequenceDiagram
 
 <br>
 
----
 
 ### 5.4 ERD 요약 (Table Definition)
 
@@ -465,7 +446,6 @@ sequenceDiagram
 
 <br>
 
----
 
 ### DomainImage 테이블
 
@@ -487,7 +467,6 @@ sequenceDiagram
 
 <br>
 
----
 
 ### 5.5 설계 의도 요약
 
@@ -533,7 +512,6 @@ sequenceDiagram
 
 <br>
 
----
 
 ### 7.2 확장성 및 유지보수 효과
 
@@ -543,7 +521,6 @@ sequenceDiagram
 
 <br>
 
----
 
 ### 7.3 운영 관점 효과
 
@@ -553,7 +530,6 @@ sequenceDiagram
 
 <br>
 
----
 
 ### 7.4 기술 부채 관점 효과
 
@@ -571,16 +547,12 @@ sequenceDiagram
 - 파일 타입(동영상 등) 확장 가능성
 - 이미지 정리 배치 정책 수립
 
-
 <br>
 
 ---
-
-<br>
 
 ## 변경 이력
 
 | 버전 | 일자 | 작성자 | 비고 |
 |---|---|---|---|
 | v1.0 | 2026.01.11 | devon(우승화) - Backend | 문서 초안 작성 |
-
