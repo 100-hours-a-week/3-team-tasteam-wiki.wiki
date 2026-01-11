@@ -20,16 +20,19 @@
 
 - **문제 한 줄 요약**
     
-    > 이미지 업로드 방식(Multi-Part / Presigned URL) 전환 가능성을 고려할 때, 현재 도메인에 결합된 이미지 구조는 확장성과 운영 측면에서 한계를 가진다.
+    > 업로드 방식(Multi-Part ↔ Presigned URL) 전환 가능성을 고려할 때, 도메인에 결합된 이미지 구조는 변경 비용을 키우고 Presigned URL 도입 시 미사용 이미지/상태 관리(정리·삭제) 문제를 구조적으로 해결하기 어렵다.
     > 
 - **최종 결정 사항**
     
-    > Image(File) 도메인을 분리하고, UUID 기반 Presigned URL 업로드 + 도메인 지연 연결 방식을 채택한다.
+    > Image(File) 도메인을 분리하고, `UUID` 기반 Presigned URL 업로드 후 도메인 저장 시점에 `DomainImage`로 연결하며 `Image(PENDING → ACTIVE → DELETED)` 생명주기를 Image 도메인에서 관리한다.
     > 
-- **결정 이유 요약**
-    - 업로드 방식 변경 시 도메인 수정 범위를 최소화하기 위함
-    - Presigned URL 도입 시 발생하는 미사용 이미지·상태 관리 문제를 구조적으로 해결하기 위함
-    - 파일 관리 정책을 도메인과 독립적으로 확장 가능하게 하기 위함
+- **핵심 근거 / 트레이드오프**
+    - 업로드 방식 변경 시 도메인 수정 범위를 최소화하고, 도메인별 이미지 로직 중복을 방지한다.
+    - 미사용 이미지 정리, Soft Delete 등 운영 정책을 Image 도메인에서 일관되게 적용한다.
+    - (트레이드오프) ERD 변경 및 Join 구조가 증가한다. 조회는 “분리 조회 + In-memory Join” 전략으로 완화한다.
+- **적용 범위 / 리스크**
+    - 범위: Review/Restaurant 등 도메인 이미지 첨부(업로드/연결/조회) 전반
+    - 리스크: `PENDING` 미정리 이미지 누적 → 정리 배치/TTL 정책으로 대응
 
 <br>
 
@@ -100,12 +103,9 @@ ReviewImage 및 RestaurantImage는 이미지 파일 메타데이터와 도메인
 
 Presigned URL 발급 시 Image 엔티티를 먼저 생성하고, 도메인 저장 시점에 해당 Image를 활성화하는 방식이다. File 도메인은 별도로 분리하지 않는다.
 
-```mermaid
-graph LR
-    Client -->|UUID 기반 업로드| S3
-    Review --> ReviewImage
-    Restaurant --> RestaurantImage
-
+```
+Review ──1:N ──ReviewImage
+Restaurant ──1:N ──RestaurantImage
 ```
 
 ### 저장 흐름
@@ -150,11 +150,9 @@ sequenceDiagram
 
 Image(File)를 독립 도메인으로 분리하고, Review / Restaurant와의 관계는 매핑 엔티티를 통해 관리한다.
 
-```mermaid
-graph LR
-    Review --> ReviewImage --> Image
-    Restaurant --> RestaurantImage --> Image
-
+```
+Review ──1:N ──ReviewImage ──N:1 ──Image
+Restaurant ──1:N ──RestaurantImage ──N:1 ──Image
 ```
 
 ### 저장 흐름
