@@ -107,11 +107,11 @@ ReviewImage 및 RestaurantImage는 이미지 파일 메타데이터와 도메인
 <br>
 
 
-## 3.1 대안 A — UUID 기반 지연 생성 (File 도메인 없음)
+## 3.1 대안 A — 도메인 결합 유지 + Presigned URL (File 도메인 없음)
 
 ### 개요
 
-Presigned URL 발급 시 Image 엔티티를 먼저 생성하고, 도메인 저장 시점에 해당 Image를 활성화하는 방식이다. File 도메인은 별도로 분리하지 않는다.
+File(Image) 도메인을 분리하지 않고, 기존처럼 `ReviewImage`/`RestaurantImage`가 파일 메타데이터와 정책을 계속 책임지는 방식이다. Presigned URL을 적용하기 위해 업로드 식별자(예: UUID)를 발급하고, 도메인 저장 시점에 해당 식별자를 도메인 이미지 엔티티에 연결(또는 임시 엔티티를 활성화)한다.
 
 ```
 Review ──1:N ──ReviewImage
@@ -120,36 +120,35 @@ Restaurant ──1:N ──RestaurantImage
 
 ### 저장 흐름
 
-1. Presigned URL 발급 요청 시 Image 엔티티 생성 (`PENDING`)
+1. Presigned URL 발급 요청 시 업로드 식별자(UUID) 생성
 2. 클라이언트가 S3로 직접 이미지 업로드
-3. 도메인 저장 시 Image ID 연결 및 상태 전환 (`ACTIVE`)
+3. 도메인 저장 시점에 도메인 이미지 엔티티에 식별자 연결(또는 임시 엔티티 활성화)
 
 ```mermaid
 sequenceDiagram
     autonumber
     participant C as Client
     participant API as Backend API
-    participant IMG as Image Domain
+    participant DIMG as Domain Image (ReviewImage/RestaurantImage)
     participant S3 as S3
 
     C ->> API: Presigned URL 요청
-    API ->> IMG: Image 생성 (PENDING)
-    IMG -->> API: imageId 반환
+    API ->> API: UUID 생성
     API ->> S3: Presigned URL 생성
-    API -->> C: Presigned URL + imageId 반환
+    API -->> C: Presigned URL + UUID 반환
 
     C ->> S3: 이미지 업로드
     S3 -->> C: Upload Success
 
-    C ->> API: 도메인 저장 요청 (Review/Restaurant + imageId)
-    API ->> IMG: Image 상태 변경 (PENDING → ACTIVE)
+    C ->> API: 도메인 저장 요청 (Review/Restaurant + UUID)
+    API ->> DIMG: 도메인 이미지 연결(또는 활성화)
     API -->> C: 도메인 저장 완료
 
 ```
 
 ### 평가
 
-이 방식은 기존 구조를 크게 변경하지 않으면서 Presigned URL을 도입할 수 있어 빠른 적용이 가능하다. 다만 파일 정책(상태 관리, 정리, 삭제 등)이 도메인별 Image 엔티티에 분산되며, 파일 관리에 대한 일관된 정책을 적용하기 어렵다. 단기 대응이나 실험적 기능 도입에는 적합하지만, 장기적인 운영 구조로는 한계가 있다.
+이 방식은 기존 ERD/도메인 구조를 크게 변경하지 않으면서 Presigned URL을 도입할 수 있어 빠른 적용이 가능하다. 다만 파일 정책(상태 관리, 정리, 삭제 등)이 `ReviewImage`/`RestaurantImage`에 계속 분산되며, 도메인 추가 시 중복이 누적된다. 단기 대응에는 유리하지만 장기적인 운영(미사용 이미지 정리/일관 정책 적용)에는 한계가 있다.
 
 <br>
 
@@ -167,10 +166,10 @@ Restaurant ──1:N ──RestaurantImage ──N:1 ──Image
 
 ### 저장 흐름
 
-1. Presigned URL 발급 시 UUID만 생성
+1. Presigned URL 발급 시 Image 엔티티를 `PENDING`으로 생성하고 식별자(UUID)를 발급
 2. 클라이언트가 UUID 기반으로 S3에 이미지 업로드
 3. 도메인 저장 시 UUID 전달
-4. Image 엔티티 생성 및 도메인과 연결
+4. DomainImage 매핑 생성 및 Image 상태 전환 (`ACTIVE`)
 
 ```mermaid
 sequenceDiagram
@@ -182,7 +181,8 @@ sequenceDiagram
     participant IMG as Image Domain
 
     C ->> API: Presigned URL 요청
-    API ->> API: UUID 생성
+    API ->> IMG: Image 생성 (PENDING)
+    IMG -->> API: UUID 반환
     API ->> S3: Presigned URL 생성 (UUID 기반 key)
     API -->> C: Presigned URL + UUID 반환
 
@@ -191,7 +191,7 @@ sequenceDiagram
 
     C ->> API: 도메인 저장 요청 (Review/Restaurant + UUID)
     API ->> DOM: 도메인 객체 생성
-    DOM ->> IMG: Image 생성 및 도메인 연결
+    DOM ->> IMG: DomainImage 생성 + Image 활성화 (PENDING → ACTIVE)
     API -->> C: 도메인 저장 완료
 
 ```
@@ -210,7 +210,7 @@ flowchart TB
     A[대안 X <br> 현 구조 유지] -->|변경 비용 최소| ProsA[단기 단순성]
     A -->|확장성 부족| ConsA[운영 한계]
 
-    B[대안 A<br/>UUID 기반 지연 생성] -->|빠른 도입| ProsB[낮은 전환 비용]
+    B[대안 A<br/>도메인 결합 유지 + Presigned] -->|빠른 도입| ProsB[낮은 전환 비용]
     B -->|정책 분산| ConsB[파일 관리 비일관성]
 
     C[대안 B<br/>File 도메인 분리] -->|책임 분리| ProsC[운영/확장 유연성]
