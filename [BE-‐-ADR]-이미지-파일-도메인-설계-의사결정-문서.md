@@ -1,221 +1,526 @@
-> 이 문서는 백엔드 시스템의 기술적 의사결정, 문제 해결, 트레이드오프를 기록하기 위한 문서 입니다.
+# 백엔드 기술 의사결정 기록 (Architecture Decision Record)
 
+> 이 문서는 백엔드 시스템의 기술적 의사결정, 설계 선택의 근거, 트레이드오프를 기록하기 위한 문서이다.
+> 
+> 장애 대응이 아닌 **구조적 설계 판단**을 주요 대상으로 한다.
+> 
 - **작성자**: Devon(우승화)_@ImGdevel
 - **작성일**: 2026.01.11
 - **관련 서비스 / 시스템**: 이미지 파일 시스템 구축
-- **관련 이슈 / 티켓**: _______________
+- **관련 이슈 / 티켓**: TBD
 - **의사결정 유형**: 아키텍처 결정
 - **결정 필요 데드라인**: 2026.01.12
 
+<br>
 ---
 
 ## 1. 요약 (Executive Summary)
 
-- **문제 한 줄 요약**:
-- **최종 결정 사항**:
-- **결정 이유 요약**:
-    - 
-    - 
+- **문제 한 줄 요약**
+    
+    > 이미지 업로드 방식(Multi-Part / Presigned URL) 전환 가능성을 고려할 때, 현재 도메인에 결합된 이미지 구조는 확장성과 운영 측면에서 한계를 가진다.
+    > 
+- **최종 결정 사항**
+    
+    > Image(File) 도메인을 분리하고, UUID 기반 Presigned URL 업로드 + 도메인 지연 연결 방식을 채택한다.
+    > 
+- **결정 이유 요약**
+    - 업로드 방식 변경 시 도메인 수정 범위를 최소화하기 위함
+    - Presigned URL 도입 시 발생하는 미사용 이미지·상태 관리 문제를 구조적으로 해결하기 위함
+    - 파일 관리 정책을 도메인과 독립적으로 확장 가능하게 하기 위함
 
+<br>
 ---
 
-## 2. 문제 상황 (As-Is)
+## 2. 문제 정의 및 배경 (Problem Statement & Context)
 
-### 2.1 현재 시스템 상태
+### 2.1 문제 정의 (Why & What)
 
-- **아키텍처 개요**:
-- **주요 기술 스택**:
-- **트래픽 특성**:
-    - QPS:
-    - Peak:
-- **주요 컴포넌트**:
-    - API:
-    - DB:
-    - Cache:
-    - MQ/Stream:
+### 현재 상황
 
-### 2.2 관측된 문제
+현재 이미지 저장 방식은 **Multi-Part 업로드**와 **S3 Presigned URL** 중 확정되지 않은 상태이다. Presigned URL 방식에 대해 클라우드 측에서는 도메인 미생성으로 인한 미사용 이미지 관리 및 Soft Delete 필요성과 이에 따른 운영 복잡도와 비용 증가를 주요 리스크로 제기하고 있다. 이로 인해 본 논의는 단순한 업로드 방식 선택을 넘어, **이미지 관리 책임을 어디에 둘 것인가에 대한 구조적 검토**로 확장되었다.
 
-- **증상**:
-- **발생 조건 / 빈도**:
-- **영향 범위**:
-    - 사용자 영향:
-    - 비즈니스 영향:
+### 핵심 문제
 
-### 2.3 범위 정의
+**도메인 결합도**
 
-- **In Scope**:
-- **Out of Scope**:
+이미지 업로드 로직이 도메인 비즈니스 로직과 결합될 경우, Restaurant / Review 도메인별 업로드 로직 중복, 업로드 시점과 도메인 저장 시점의 강결합, 업로드 방식 변경 시 도메인 전반 수정 필요와 같은 구조적 문제가 발생한다. 이는 업로드 방식 변경이 곧 도메인 구조 변경으로 이어지는 취약한 설계를 의미한다.
 
+**전환 가능성**
+
+현재 트래픽 규모에서는 Presigned URL 방식의 효용이 절대적이지 않으며, 향후 상황에 따라 **Multi-Part ↔ Presigned URL 전환 필요성**이 존재한다. 특정 업로드 방식에 고정된 설계는 장기적인 운영 및 확장 관점에서 리스크가 된다.
+
+<br>
 ---
 
-## 3. 문제 원인 분석 (Root Cause Analysis)
+### 2.2 설계 목표
 
-### 3.1 직접 원인
+본 설계에서 달성하고자 하는 목표는 다음과 같다.
 
-- 로그:
-- 메트릭:
-- 트레이스:
+- **이미지 업로드 방식을 Restaurant / Review 도메인 비즈니스 로직에서 분리한다**
+- 업로드 방식 변경 시 **변경 지점을 최소화한다**
+- 이미지 업로드를 **확장 가능하고 교체 가능한 컴포넌트로 설계한다**
 
-### 3.2 근본 원인
+<br>
+---
 
-- [ ]  코드 구조 문제
-- [ ]  아키텍처 설계 문제
-- [ ]  데이터 모델 문제
-- [ ]  인프라 설정 문제
-- [ ]  운영/프로세스 문제
+### 2.3 현재 시스템 상태 (As-Is)
 
-> 원인 상세 설명:
-> 
+현재 시스템은 다음과 같은 도메인–이미지 구조를 가진다.
 
-### 3.3 가설 및 검증
+```
+Review ──1:N ──ReviewImage
+Restaurant ──1:N ──RestaurantImage
 
-| 가설 | 검증 방법 | 결과 |
+```
+
+ReviewImage 및 RestaurantImage는 이미지 파일 메타데이터와 도메인 전용 정보를 동시에 책임지고 있으며, 이미지 업로드는 Multi-Part 방식 중심으로 이루어지고 있다. 이 구조에서는 파일을 독립적으로 관리할 수 없고, 이미지 상태(PENDING, ACTIVE, DELETED)를 표현할 수 있는 개념이 부재하며, 도메인 추가 시 이미지 관련 로직이 반복적으로 증가할 가능성이 존재한다.
+
+<br>
+---
+
+## 3. 고려한 대안 및 트레이드오프
+
+본 장에서는 이미지 저장 방식을 결정하기 위해 검토한 대안들을 **구조와 실행 책임 배치 관점**에서 비교한다. 각 대안은 도메인, 이미지, 파일 관리 책임의 위치가 다르며, 이 차이가 운영 복잡도와 확장성 측면에서 핵심적인 트레이드오프로 작용한다.
+
+<br>
+---
+
+### 3.1 대안 A — UUID 기반 지연 생성 (File 도메인 없음)
+
+### 개요
+
+Presigned URL 발급 시 Image 엔티티를 먼저 생성하고, 도메인 저장 시점에 해당 Image를 활성화하는 방식이다. File 도메인은 별도로 분리하지 않는다.
+
+```mermaid
+graph LR
+    Client -->|UUID 기반 업로드| S3
+    Review --> ReviewImage
+    Restaurant --> RestaurantImage
+
+```
+
+### 저장 흐름
+
+1. Presigned URL 발급 요청 시 Image 엔티티 생성 (`PENDING`)
+2. 클라이언트가 S3로 직접 이미지 업로드
+3. 도메인 저장 시 Image ID 연결 및 상태 전환 (`ACTIVE`)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as Client
+    participant API as Backend API
+    participant IMG as Image Domain
+    participant S3 as S3
+
+    C ->> API: Presigned URL 요청
+    API ->> IMG: Image 생성 (PENDING)
+    IMG -->> API: imageId 반환
+    API ->> S3: Presigned URL 생성
+    API -->> C: Presigned URL + imageId 반환
+
+    C ->> S3: 이미지 업로드
+    S3 -->> C: Upload Success
+
+    C ->> API: 도메인 저장 요청 (Review/Restaurant + imageId)
+    API ->> IMG: Image 상태 변경 (PENDING → ACTIVE)
+    API -->> C: 도메인 저장 완료
+
+```
+
+### 평가
+
+이 방식은 기존 구조를 크게 변경하지 않으면서 Presigned URL을 도입할 수 있어 빠른 적용이 가능하다. 다만 파일 정책(상태 관리, 정리, 삭제 등)이 도메인별 Image 엔티티에 분산되며, 파일 관리에 대한 일관된 정책을 적용하기 어렵다. 단기 대응이나 실험적 기능 도입에는 적합하지만, 장기적인 운영 구조로는 한계가 있다.
+
+<br>
+---
+
+### 3.2 대안 B — File(Image) 도메인 분리
+
+### 개요
+
+Image(File)를 독립 도메인으로 분리하고, Review / Restaurant와의 관계는 매핑 엔티티를 통해 관리한다.
+
+```mermaid
+graph LR
+    Review --> ReviewImage --> Image
+    Restaurant --> RestaurantImage --> Image
+
+```
+
+### 저장 흐름
+
+1. Presigned URL 발급 시 UUID만 생성
+2. 클라이언트가 UUID 기반으로 S3에 이미지 업로드
+3. 도메인 저장 시 UUID 전달
+4. Image 엔티티 생성 및 도메인과 연결
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as Client
+    participant API as Backend API
+    participant S3 as S3
+    participant DOM as Domain (Review/Restaurant)
+    participant IMG as Image Domain
+
+    C ->> API: Presigned URL 요청
+    API ->> API: UUID 생성
+    API ->> S3: Presigned URL 생성 (UUID 기반 key)
+    API -->> C: Presigned URL + UUID 반환
+
+    C ->> S3: 이미지 업로드
+    S3 -->> C: Upload Success
+
+    C ->> API: 도메인 저장 요청 (Review/Restaurant + UUID)
+    API ->> DOM: 도메인 객체 생성
+    DOM ->> IMG: Image 생성 및 도메인 연결
+    API -->> C: 도메인 저장 완료
+
+```
+
+### 평가
+
+이 구조는 파일 관리 책임을 Image 도메인으로 명확히 분리함으로써 Presigned URL, 상태 관리, 미사용 이미지 정리, 정책 확장 등을 일관되게 처리할 수 있다. 초기 설계 및 ERD 변경 비용과 Join 구조 증가라는 부담은 존재하지만, 중장기 운영과 확장성을 고려할 때 가장 구조적으로 안정적인 선택이다.
+
+<br>
+---
+
+### 3.3 대안 비교 요약
+
+```mermaid
+flowchart TB
+    A[대안 X <br> 현 구조 유지] -->|변경 비용 최소| ProsA[단기 단순성]
+    A -->|확장성 부족| ConsA[운영 한계]
+
+    B[대안 A<br/>UUID 기반 지연 생성] -->|빠른 도입| ProsB[낮은 전환 비용]
+    B -->|정책 분산| ConsB[파일 관리 비일관성]
+
+    C[대안 B<br/>File 도메인 분리] -->|책임 분리| ProsC[운영/확장 유연성]
+    C -->|초기 비용| ConsC[설계 변경 필요]
+
+```
+
+대안 X는 단기 비용 최소화에 유리하지만 구조적 한계가 명확하며, 대안 A는 전환 비용은 낮으나 파일 관리 책임이 도메인에 남는다. 대안 B는 초기 비용을 감수하는 대신, 파일 관리와 업로드 방식 변경에 대한 구조적 유연성을 확보할 수 있다.
+
+<br>
+---
+
+## 4. 핵심 설계 쟁점 및 판단 기준 (Key Design Questions & Decision Rationale)
+
+본 장에서는 이미지 저장 방식에 대한 대안을 비교·결정하는 과정에서 고려한 핵심 설계 쟁점과, 각 쟁점에 대한 판단 기준을 정리한다. 대안 비교는 본 장에서 정의한 판단 기준을 바탕으로 수행되었다.
+
+<br>
+---
+
+### 4.1 책임 분리 수준
+
+**설계 쟁점**
+
+파일을 도메인에 종속된 개념으로 유지할 것인가, 아니면 독립된 도메인으로 분리할 것인가는 본 설계의 가장 근본적인 쟁점이다.
+
+**판단 근거**
+
+- 파일은 Restaurant / Review 등 여러 도메인에서 공통적으로 사용될 수 있는 자산이다.
+- 업로드 방식, 저장소 구성, 파일 정책은 도메인 모델과 무관하게 변경될 가능성이 높다.
+- 파일을 특정 도메인에 귀속시킬 경우, 도메인 변경이 곧 파일 정책 변경으로 전파된다.
+
+**판단 결과**
+
+이러한 특성을 고려할 때, 파일은 특정 도메인의 내부 구현이 아니라 **독립적인 도메인으로 분리하는 것이 구조적으로 타당하다**고 판단하였다.
+
+<br>
+---
+
+### 4.2 업로드 시점과 도메인 저장 시점
+
+**설계 쟁점**
+
+이미지 업로드 시점과 도메인 저장 시점을 동기화할 것인지, 아니면 분리할 것인지에 대한 판단이 필요하였다.
+
+**판단 근거**
+
+- 업로드와 도메인 저장을 강하게 결합할 경우, 업로드 실패 시 롤백 처리와 상태 정합성 유지가 어려워진다.
+- 미사용 이미지 관리, 재시도, 정리 정책을 구현하기 위해서는 이미지의 생명주기를 명확히 표현할 필요가 있다.
+
+**판단 결과**
+
+이에 따라 본 설계에서는 업로드 시점과 도메인 저장 시점을 분리하고, 이미지의 생명주기 상태(PENDING → ACTIVE → DELETED)는 **Image 도메인에서 명시적으로 관리**하는 구조를 판단 기준으로 삼았다.
+
+<br>
+---
+
+### 4.3 성능 및 조회 전략
+
+**설계 쟁점**
+
+Domain–Image 분리로 인한 Join 비용 증가가 실제로 문제가 되는지 검토한다.
+
+<br>
+---
+
+**문제되는 접근 (단일 Join)**
+
+```sql
+SELECT r.id, r.content, i.id AS image_id
+FROM review r
+JOIN domain_image di ON di.domain_id = r.id
+JOIN image i ON i.id = di.image_id
+WHERE r.restaurant_id = :restaurantId;
+
+```
+
+이 방식은 Review가 여러 Image를 가질 경우, Review 본문(대용량 텍스트)이 이미지 개수만큼 반복되어 반환된다.
+
+| 리뷰 ID | 리뷰 내용 | 이미지 |
 | --- | --- | --- |
-|  |  |  |
+| 리뷰 1 | 리뷰 내용 (1000자) | 이미지 1 |
+| 리뷰 1 | 리뷰 내용 (1000자) | 이미지 2 |
+| 리뷰 1 | 리뷰 내용 (1000자) | 이미지 3 |
 
-### 3.4 제약 조건
+→ 카티션 곱 형태의 결과셋 증가, 메모리·네트워크 비용 상승
 
-- 시간:
-- 인력:
-- 비용:
-- 기술적 제약:
+**선택한 전략 (분리 조회 + In-memory Join)**
 
+```sql
+-- Review 단독 조회
+SELECT id, content
+FROM review
+WHERE restaurant_id = :restaurantId;
+
+-- Image 조회
+SELECT di.domain_id, i.storage_key
+FROM domain_image di
+JOIN image i ON i.id = di.image_id
+WHERE di.domain_id IN (:reviewIds);
+
+```
+
+- Review 본문은 한 번만 로딩
+- Image는 필요한 만큼만 조회
+- 애플리케이션에서 ID 기준으로 In-memory Join 수행
+
+**판단 요약**
+
+- 문제는 Join 자체가 아니라 **대용량 엔티티를 DB에서 Join하는 방식**
+- Review와 같은 “뚱뚱한 엔티티”는 DB Join 대상이 아님
+- 1,000건 이하 범위에서는 애플리케이션 In-memory Join이 충분히 효율적
+- DB 부하를 줄이고, 조회 책임을 명확히 분리할 수 있음
+
+<br>
 ---
 
-## 4. 고려한 대안 및 트레이드오프
+### 4.4 운영 관점 판단
 
-### 4.1 대안 목록
+**운영 상 주요 고려 사항**
 
-### 대안 A
+- Image의 상태(PENDING, ACTIVE, DELETED)를 구조적으로 관리할 수 있어야 한다.
+- 도메인과 무관하게 미사용 이미지 정리 및 Soft Delete 정책을 적용할 수 있어야 한다.
+- 업로드 방식 변경 시 도메인 구조 수정 없이 대응 가능해야 한다.
 
-- 설명:
-- 적용 범위:
+이러한 운영 요구사항을 구조적으로 수용할 수 있는지 여부를 대안 평가의 핵심 기준으로 삼았다.
 
-### 대안 B
-
-- 설명:
-- 적용 범위:
-
-### 대안 C
-
-- 설명:
-- 적용 범위:
-
-### 4.2 대안 비교
-
-| 항목 | 대안 A | 대안 B | 대안 C |
-| --- | --- | --- | --- |
-| 구현 난이도 |  |  |  |
-| 개발 기간 |  |  |  |
-| 운영 복잡도 |  |  |  |
-| 성능 개선 효과 |  |  |  |
-| 확장성 |  |  |  |
-| 안정성 |  |  |  |
-| 비용 |  |  |  |
-| 기술 부채 |  |  |  |
-
-### 4.3 핵심 트레이드오프
-
-- **성능 vs 복잡도**:
-- **단기 해결 vs 장기 확장**:
-- **안정성 vs 개발 속도**:
-- **비용 vs 품질**:
-
+<br>
 ---
 
-## 5. 기존에 시도한 해결 방법
+## 5. 설계 결과 (To-Be Design)
 
-- **시도한 방법**:
-- **결과**:
-- **한계**:
-- **배운 점 (Lessons Learned)**:
+본 장에서는 앞선 설계 쟁점과 대안 비교를 통해 도출된 **최종 설계 구조와 구현 방향**을 정리한다. 본 설계는 이미지 업로드 방식 변경 가능성을 전제로 하며, 파일 관리 책임을 도메인으로부터 분리하는 것을 핵심 목표로 한다.
 
+<br>
 ---
 
-## 6. 최종 결정 사항
+### 5.1 전체 구조 요약
 
-### 6.1 선택한 방안
+최종 설계에서는 파일 관리 책임을 Image 도메인으로 분리하고, 각 도메인과의 관계는 매핑 엔티티를 통해 관리한다.
 
-- **결정 내용**:
+```
+Domain ──1:N ──DomainImage ──N:1 ──Image
 
-### 6.2 선택 이유
+```
 
-- 대안 대비 장점:
-- 감수한 리스크:
+각 구성 요소의 책임은 다음과 같이 정의한다.
 
-### 6.3 의사결정 기준
+- **Image**
+    - 실제 파일에 대한 메타데이터 관리
+    - 업로드 상태 및 생명주기 관리 (PENDING / ACTIVE / DELETED)
+    - 저장소(S3)와의 직접적인 연계 책임
+- **DomainImage**
+    - Domain과 Image 간의 관계 관리
+    - 정렬 순서(sort_order) 및 도메인별 표현 책임
+    - 파일 자체에 대한 정책이나 상태 관리 책임은 가지지 않음
 
-- [ ]  안정성 우선
-- [ ]  성능 우선
-- [ ]  개발 속도 우선
-- [ ]  비용 절감 우선
-- [ ]  장기 확장성 우선
+이 구조를 통해 도메인은 “이미지가 연결된다”는 사실만 인지하며, 파일 관리의 세부 사항에는 관여하지 않는다.
 
+<br>
 ---
 
-## 7. 실행 계획 (How To)
+### 5.2 이미지 업로드 및 연결 플로우
 
-### 7.1 단계별 실행 계획
+이미지 저장은 업로드 단계와 도메인 저장 단계를 분리하여 처리하며, Image 도메인을 중심으로 상태를 관리한다. 전체 흐름은 다음과 같다.
 
-| 단계 | 기간 | 작업 내용 | 담당 | 산출물 |
-| --- | --- | --- | --- | --- |
-| 1 |  |  |  |  |
-| 2 |  |  |  |  |
-| 3 |  |  |  |  |
+1. 클라이언트가 이미지 업로드를 위해 Presigned URL을 요청한다.
+2. 백엔드에서는 UUID를 생성하고, 해당 UUID를 식별자로 하는 Image 엔티티를 `PENDING` 상태로 생성한다.
+3. 생성된 UUID를 기반으로 Presigned URL을 발급한다.
+4. 클라이언트는 Presigned URL을 통해 S3에 직접 이미지를 업로드한다. (**POST 방식**)
+5. 이후 클라이언트가 Review 또는 Restaurant 저장 요청 시 Image UUID를 함께 전달한다.
+6. 도메인 저장이 완료되면 DomainImage 매핑을 생성하고, Image 상태를 `ACTIVE`로 전환한다.
 
-### 7.2 기간별 목표
+이 흐름을 통해 이미지 업로드 성공 여부와 도메인 생성 여부를 명확히 분리하며, 미사용 이미지에 대한 관리 여지를 확보한다.
 
-- **단기 (0~X주)**:
-- **중기 (X~Y개월)**:
-- **장기 (Y개월 이후)**:
-
-### 7.3 리스크 및 대응 방안
-
-| 리스크 | 가능성 | 영향도 | 대응 전략 |
-| --- | --- | --- | --- |
-|  |  |  |  |
-
+<br>
 ---
 
-## 8. 기대 효과
+### 5.3 시퀀스 다이어그램 (최종안)
 
-### 8.1 정량적 효과
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as Client (Frontend)
+    participant API as Backend API
+    participant S3 as S3
+    participant IMG as Image Domain
+    participant DOM as Domain (Review/Restaurant)
 
-- **응답 시간**: `Before → After`
-- **에러율**:
-- **서버 비용**:
-- **처리량(QPS)**:
+    C ->> API: POST PresignedURL 요청 (file metadata)
+    API ->> API: UUID 생성
+    API ->> S3: Presigned URL 생성 (UUID 기반 key)
+    API ->> IMG: Image 생성 (uuid, metadata, status=PENDING)
+    API -->> C: Presigned URL + imageUUID 반환
 
-### 8.2 정성적 효과
+    C ->> S3: 이미지 업로드 (POST, Presigned URL)
+    S3 -->> C: Upload Success
 
-- 운영 안정성:
-- 개발 생산성:
-- 코드/아키텍처 가독성:
-- 기술 부채 감소:
+    C ->> API: 도메인 저장 요청 (Review/Restaurant + imageUUID)
+    API ->> DOM: 도메인 객체 생성
+    API ->> IMG: DomainImage 매핑 생성 (domain_id ↔ image_id)
+    API ->> IMG: Image 상태 변경 (PENDING → ACTIVE)
+    API -->> C: 도메인 저장 완료
 
+```
+
+<br>
 ---
 
-## 9. 검증 및 모니터링 계획
+### 5.4 ERD 요약 (Table Definition)
 
-- **주요 KPI**:
-- **모니터링 도구**:
-- **검증 방법**:
-- **검토 주기**:
+### Image 테이블 정의
 
+| 컬럼명 | 타입 | 설명 |
+| --- | --- | --- |
+| `id` | bigint (PK) | 내부 식별자 (DB Primary Key) |
+| `uuid` | uuid (UK) | 외부 노출용 이미지 식별자 (Presigned URL, API 연동용) |
+| `file_name` | varchar | 원본 파일명 |
+| `file_size` | bigint | 파일 크기 (bytes) |
+| `file_type` | varchar | MIME Type |
+| `storage_key` | varchar | S3 Object Key (실제 저장 경로) |
+| `status` | enum | 이미지 상태 (`PENDING`, `ACTIVE`, `DELETED`) |
+| `created_at` | timestamp | 이미지 생성 시각 |
+| `deleted_at` | timestamp | 이미지 삭제 시각 (Soft Delete) |
+
+**설계 의도**
+
+- Image는 파일 자체와 상태를 관리하는 **독립 도메인**
+- 업로드 완료 여부 및 미사용 이미지 관리 책임을 가짐
+- 도메인과의 관계는 직접 가지지 않음 (관계는 DomainImage가 담당)
+
+<br>
 ---
 
-## 10. 향후 과제 및 후속 작업
+### DomainImage 테이블
 
-- 추가 개선 사항:
-- 후속 의사결정 필요 항목:
-- 장기 기술 로드맵 연계:
+(ReviewImage / RestaurantImage 등 도메인별 매핑 엔티티)
 
+| 컬럼명 | 타입 | 설명 |
+| --- | --- | --- |
+| `id` | bigint (PK) | 내부 식별자 |
+| `domain_id` | bigint | Review / Restaurant ID |
+| `image_id` | bigint (FK) | Image.id (내부 관계용 FK) |
+| `sort_order` | int | 도메인 내 이미지 정렬 순서 |
+| `created_at` | timestamp | 매핑 생성 시각 |
+
+**설계 의도**
+
+- Domain과 Image 간의 **관계 전담 엔티티**
+- 정렬, 노출 순서 등 도메인 표현 책임만 가짐
+- 파일 상태, 저장소 정보에는 관여하지 않음
+
+<br>
 ---
 
-## 11. 참고 자료 (Optional)
+### 5.5 설계 의도 요약
 
-- 관련 문서:
-- 설계 다이어그램:
-- PR / 커밋 링크:
-- 용어 정의:
+본 설계는 다음을 의도한다.
+
+- 업로드 방식(Multi-Part / Presigned URL) 변경 시 도메인 구조 변경을 최소화한다.
+- 파일 상태 및 정책 관리를 Image 도메인으로 집중시킨다.
+- 도메인은 비즈니스 로직에 집중하고, 파일 관리 책임을 갖지 않는다.
+- 미사용 이미지 정리, Soft Delete, 정책 확장을 구조적으로 가능하게 한다.
+
+<br>
+---
+
+## 6. 실행 계획 (Implementation Plan)
+
+### 6.1 작업 항목
+
+| 단계 | 작업 내용 | 산출물 |
+| --- | --- | --- |
+| 1 | ERD 수정 | ERD |
+| 2 | Presigned URL API 추가 | API Spec |
+| 3 | Image 상태 관리 로직 | 코드 |
+
+### 6.2 예상 공수
+
+- 개발: 1~2시간
+- 리뷰: 30분
+
+<br>
+---
+
+## 7. 기대 효과 (Expected Outcomes)
+
+본 설계 결정을 통해 이미지 업로드 및 파일 관리 영역에서 다음과 같은 효과를 기대한다.
+
+### 7.1 구조적 효과
+
+- 이미지 업로드 및 파일 관리 책임이 Image 도메인으로 분리되어, Review / Restaurant 도메인의 결합도가 감소한다.
+- 업로드 방식(Multi-Part, Presigned URL) 변경 시 도메인 모델 및 비즈니스 로직 수정이 최소화된다.
+- DomainImage를 통해 도메인별 표현 책임(정렬, 노출)을 파일 정책과 분리할 수 있다.
+
+<br>
+---
+
+### 7.2 확장성 및 유지보수 효과
+
+- 파일 정책(상태 관리, 삭제, 저장소 변경)을 도메인과 독립적으로 확장할 수 있다.
+- 파일 타입 추가(동영상 등) 시 기존 도메인 구조를 유지한 채 확장이 가능하다.
+- 이미지 관련 정책 변경이 개별 도메인에 중복 구현되지 않는다.
+
+<br>
+---
+
+### 7.3 운영 관점 효과
+
+- Image 상태(PENDING / ACTIVE / DELETED)를 중심으로 미사용 이미지 및 Soft Delete 정책 수립이 가능해진다.
+- Presigned URL 도입 시 우려되었던 미사용 이미지 관리 문제가 구조적으로 해소된다.
+- 파일 관리 로직이 명확해져 운영 판단 및 장애 분석이 용이해진다.
+
+<br>
+---
+
+### 7.4 기술 부채 관점 효과
+
+- 업로드 방식 변경을 위한 임시방편적 설계를 예방한다.
+- 도메인별 이미지 처리 로직 중복을 제거하여 장기적인 기술 부채 누적을 방지한다.
+- 설계 의도가 명확히 문서화되어 이후 개발 시 의사결정 맥락을 유지할 수 있다.
+
+<br>
+---
+
+## 8. 향후 고려 사항
+
+- 트래픽 증가 시 Presigned URL 최적화
+- 파일 타입(동영상 등) 확장 가능성
+- 이미지 정리 배치 정책 수립
