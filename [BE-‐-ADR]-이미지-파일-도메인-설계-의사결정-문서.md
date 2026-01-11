@@ -465,6 +465,67 @@ sequenceDiagram
 
 <br>
 
+### API (Presigned POST 업로드)
+
+**POST** `/api/v1/image/uploads`
+
+**Request**
+
+```json
+{
+  "purpose": "REVIEW_IMAGE",
+  "files": [
+    {
+      "fileName": "a.jpg",
+      "contentType": "image/jpeg",
+      "size": 345123
+    },
+    {
+      "fileName": "b.png",
+      "contentType": "image/png",
+      "size": 812334
+    }
+  ]
+}
+```
+
+**Response**
+
+```json
+{
+  "data": {
+    "uploads": [
+      {
+        "imageId": "a3f1c9e0-7a9b-4e9c-bc2e",
+        "objectKey": "uploads/temp/a3f1c9e0-7a9b-4e9c-bc2e.jpg",
+        "url": "https://my-bucket.s3.ap-northeast-2.amazonaws.com",
+        "fields": {
+          "key": "uploads/temp/a3f1c9e0-7a9b-4e9c-bc2e.jpg",
+          "policy": "base64-policy",
+          "x-amz-algorithm": "AWS4-HMAC-SHA256",
+          "x-amz-credential": "...",
+          "x-amz-date": "20260111T150000Z",
+          "x-amz-signature": "abc123",
+          "Content-Type": "image/jpeg"
+        },
+        "expiresAt": "2026-01-11T15:05:00Z"
+      },
+      {
+        "imageId": "b92...",
+        "objectKey": "uplo....",
+        "url": "https://....",
+        "fields": {
+          "......": "......"
+        },
+        "expiresAt": "2026-01-11T15:05:00Z"
+      }
+    ]
+  }
+}
+```
+
+<br>
+
 
 ## 5.5 설계 의도 요약
 
