@@ -34,6 +34,18 @@
     - 범위: Review/Restaurant 등 도메인 이미지 첨부(업로드/연결/조회) 전반
     - 리스크: `PENDING` 미정리 이미지 누적 → 정리 배치/TTL 정책으로 대응
 
+## 목차
+
+- [1. 요약 (Executive Summary)](#1-요약-executive-summary)
+- [2. 문제 정의 및 배경 (Problem Statement & Context)](#2-문제-정의-및-배경-problem-statement--context)
+- [3. 고려한 대안 및 트레이드오프](#3-고려한-대안-및-트레이드오프)
+- [4. 핵심 설계 쟁점 및 판단 기준 (Key Design Questions & Decision Rationale)](#4-핵심-설계-쟁점-및-판단-기준-key-design-questions--decision-rationale)
+- [5. 설계 결과 (To-Be Design)](#5-설계-결과-to-be-design)
+- [6. 실행 계획 (Implementation Plan)](#6-실행-계획-implementation-plan)
+- [7. 기대 효과 (Expected Outcomes)](#7-기대-효과-expected-outcomes)
+- [8. 향후 고려 사항](#8-향후-고려-사항)
+- [변경 이력](#변경-이력)
+
 <br>
 
 ---
