@@ -3,8 +3,12 @@
 ### [🍽️ Tasteam 서비스 바로가기](여기에_서비스_URL_삽입)
 #### [ -> Backend Repository](https://github.com/100-hours-a-week/3-team-tasteam-be)
 
-<br />
 
+> ### “If it’s not documented, it doesn’t exist.”
+>
+>“문서화되지 않았다면, 존재하지 않는 것이다.”
+
+<br/>
 
 ## 목차
 > - [개발 일정](#개발-일정)
