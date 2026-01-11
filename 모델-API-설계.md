@@ -45,12 +45,6 @@
 | DELETE | `/api/v1/vector/reviews/delete` | 리뷰를 삭제 |
 | DELETE | `/api/v1/vector/reviews/delete/batch` | 여러 리뷰를 배치로 삭제 |
 
-### 레스토랑 조회 (Restaurant Lookup)
-
-| 메서드 | 엔드포인트 | 기능 설명 |
-|--------|-----------|----------|
-| GET | `/api/v1/restaurants/{restaurant_name}/reviews` | 레스토랑 이름으로 해당 레스토랑의 리뷰 조회 |
-
 ### 헬스 체크 (Health Check)
 
 | 메서드 | 엔드포인트 | 기능 설명 |
