@@ -1,7 +1,7 @@
-# 🍽️ Tasteam - Backend Wiki
+# Tasteam - Backend Wiki
 
-### [Tasteam 서비스 바로가기](여기에_서비스_URL_삽입)
-[Backend Repository](여기에_백엔드_레포_URL_삽입)
+### [🍽️ Tasteam 서비스 바로가기](여기에_서비스_URL_삽입)
+#### [ -> Backend Repository](https://github.com/100-hours-a-week/3-team-tasteam-be)
 
 <br />
 
