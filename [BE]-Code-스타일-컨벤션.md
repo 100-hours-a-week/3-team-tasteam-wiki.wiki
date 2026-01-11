@@ -14,18 +14,36 @@
 
 
 
+### 1. 코드 스타일 가이드
+> 예시 <br>
+1. EditorConfig 설정
 
-## 항목1
+설정 항목 | 값 | 설명
+-- | -- | --
+charset | utf-8 | 
+end_of_line | lf | 
+indent_style | space | 
+insert_final_newline | true | 
+trim_trailing_whitespace | true | 
+max_line_length | 120 | 
 
-### 서브 항목
+### 2. CheckStyle 설정
+> 예시 <br>
 
-내용
+항목 | 규칙
+-- | --
+클래스명 | 
+변수명 및 메서드명 | 
+상수명 | 
+패키지명 | 
+탭 사용 | 
+줄 바꿈 | 
+최대 라인 길이 | 
+제어문 블록 {} | 
+연산자 배치 | 
+import 순서 | 
+주석 스타일 | 
 
-## 항목2
-
-### 서브 항목
-
-내용
 
 <br>
 
