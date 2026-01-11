@@ -315,11 +315,24 @@ WHERE di.domain_id IN (:reviewIds);
 - Image는 필요한 만큼만 조회
 - 애플리케이션에서 ID 기준으로 In-memory Join 수행
 
+
+
+
+
+
 **판단 요약**
 
 - 문제는 Join 자체가 아니라 **대용량 엔티티를 DB에서 Join하는 방식**
 - Review와 같은 “뚱뚱한 엔티티”는 DB Join 대상이 아님
 - 1,000건 이하 범위에서는 애플리케이션 In-memory Join이 충분히 효율적
+
+판단 근거는 아래와 실제로 진행한 연구를 통해 증빙한다.
+
+<img width="771" alt="스크린샷 2026-01-11" src="https://github.com/user-attachments/assets/cbca3bef-c9a5-4533-a45e-a68ea4f088da" />
+
+### [조회 최적화 연구 Repo](https://github.com/ImGdevel/spring-JPA-optimization-lab/tree/main/3.%20data-query-optimization)
+
+
 - DB 부하를 줄이고, 조회 책임을 명확히 분리할 수 있음
 
 <br>
