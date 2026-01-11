@@ -12,18 +12,6 @@
 | 최종 수정일 | 2026.01.11 |
 | 문서 버전 | v1.0 |
 
-## 목차
-
-- [1. 요약 (Executive Summary)](#1-요약-executive-summary)
-- [2. 문제 정의 및 배경 (Problem Statement & Context)](#2-문제-정의-및-배경-problem-statement--context)
-- [3. 고려한 대안 및 트레이드오프](#3-고려한-대안-및-트레이드오프)
-- [4. 핵심 설계 쟁점 및 판단 기준 (Key Design Questions & Decision Rationale)](#4-핵심-설계-쟁점-및-판단-기준-key-design-questions--decision-rationale)
-- [5. 설계 결과 (To-Be Design)](#5-설계-결과-to-be-design)
-- [6. 실행 계획 (Implementation Plan)](#6-실행-계획-implementation-plan)
-- [7. 기대 효과 (Expected Outcomes)](#7-기대-효과-expected-outcomes)
-- [8. 향후 고려 사항](#8-향후-고려-사항)
-- [변경 이력](#변경-이력)
-
 <br>
 
 ---
@@ -46,7 +34,17 @@
     - 범위: Review/Restaurant 등 도메인 이미지 첨부(업로드/연결/조회) 전반
     - 리스크: `PENDING` 미정리 이미지 누적 → 정리 배치/TTL 정책으로 대응
 
+## 목차
 
+- [1. 요약 (Executive Summary)](#1-요약-executive-summary)
+- [2. 문제 정의 및 배경 (Problem Statement & Context)](#2-문제-정의-및-배경-problem-statement--context)
+- [3. 고려한 대안 및 트레이드오프](#3-고려한-대안-및-트레이드오프)
+- [4. 핵심 설계 쟁점 및 판단 기준 (Key Design Questions & Decision Rationale)](#4-핵심-설계-쟁점-및-판단-기준-key-design-questions--decision-rationale)
+- [5. 설계 결과 (To-Be Design)](#5-설계-결과-to-be-design)
+- [6. 실행 계획 (Implementation Plan)](#6-실행-계획-implementation-plan)
+- [7. 기대 효과 (Expected Outcomes)](#7-기대-효과-expected-outcomes)
+- [8. 향후 고려 사항](#8-향후-고려-사항)
+- [변경 이력](#변경-이력)
 
 <br>
 
@@ -105,8 +103,6 @@ ReviewImage 및 RestaurantImage는 이미지 파일 메타데이터와 도메인
 ---
 
 # 3. 고려한 대안 및 트레이드오프
-
-본 장에서는 이미지 저장 방식을 결정하기 위해 검토한 대안들을 **구조와 실행 책임 배치 관점**에서 비교한다. 각 대안은 도메인, 이미지, 파일 관리 책임의 위치가 다르며, 이 차이가 운영 복잡도와 확장성 측면에서 핵심적인 트레이드오프로 작용한다.
 
 <br>
 
@@ -229,8 +225,6 @@ flowchart TB
 ---
 
 # 4. 핵심 설계 쟁점 및 판단 기준 (Key Design Questions & Decision Rationale)
-
-본 장에서는 이미지 저장 방식에 대한 대안을 비교·결정하는 과정에서 고려한 핵심 설계 쟁점과, 각 쟁점에 대한 판단 기준을 정리한다. 대안 비교는 본 장에서 정의한 판단 기준을 바탕으로 수행되었다.
 
 <br>
 
@@ -356,8 +350,6 @@ WHERE di.domain_id IN (:reviewIds);
 ---
 
 # 5. 설계 결과 (To-Be Design)
-
-본 장에서는 앞선 설계 쟁점과 대안 비교를 통해 도출된 **최종 설계 구조와 구현 방향**을 정리한다. 본 설계는 이미지 업로드 방식 변경 가능성을 전제로 하며, 파일 관리 책임을 도메인으로부터 분리하는 것을 핵심 목표로 한다.
 
 <br>
 
