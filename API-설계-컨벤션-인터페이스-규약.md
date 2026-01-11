@@ -17,7 +17,7 @@
 - Base URL: `/api/v1`
 - Content-Type: `application/json; charset=utf-8`
 - Auth Header: `Authorization: Bearer {accessToken}`
-- 시간: ISO-8601, UTC 또는 서비스 표준 TZ(+09:00)로 통일(문서에 고정 명시)
+- 시간: ISO-8601, UTC 또는 서비스 표준 TZ(+09:00)로 통일
 - ID: 숫자형 PK는 응답에 그대로 노출 가능 (`id: number`)
 
 ---
