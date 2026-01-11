@@ -3,6 +3,10 @@
 ### 프로젝트 기간: 2025.12.22 ~ <br>
 ### [서비스 바로가기](your-link)
 
+> ### “If it’s not documented, it doesn’t exist.”
+>
+>“문서화되지 않았다면, 존재하지 않는 것이다.”
+
 <br>
 
 ##  목차
