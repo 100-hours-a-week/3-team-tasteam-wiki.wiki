@@ -191,7 +191,8 @@ sequenceDiagram
 
     C ->> API: 도메인 저장 요청 (Review/Restaurant + imageId)
     API ->> DOM: 도메인 객체 생성
-    DOM ->> IMG: DomainImage 생성 + Image 활성화 (PENDING → ACTIVE)
+    DOM ->> IMG: DomainImage 생성
+    DOM ->> IMG: Image 활성화 (PENDING → ACTIVE)
     API -->> C: 도메인 저장 완료
 
 ```
