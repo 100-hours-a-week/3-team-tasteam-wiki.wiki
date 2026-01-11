@@ -73,6 +73,11 @@
 
 현재 시스템은 다음과 같은 도메인–이미지 구조를 가진다.
 
+
+<img width="800" alt="스크린샷 2026-01-11 15 13 12" src="https://github.com/user-attachments/assets/806e7169-cf0a-4d5b-b16d-afb1133c01ec" />
+
+
+
 ```
 Review ──1:N ──ReviewImage
 Restaurant ──1:N ──RestaurantImage
