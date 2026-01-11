@@ -30,36 +30,10 @@
 
 ## 컨벤션 룰
 
-### 1. 코드 스타일 가이드
-> 예시 <br>
-1. EditorConfig 설정
+### [ 🛠 Code 스타일 컨벤션](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE%5D-Code-%EC%8A%A4%ED%83%80%EC%9D%BC-%EC%BB%A8%EB%B2%A4%EC%85%98)
 
-설정 항목 | 값 | 설명
--- | -- | --
-charset | utf-8 | 
-end_of_line | lf | 
-indent_style | space | 
-insert_final_newline | true | 
-trim_trailing_whitespace | true | 
-max_line_length | 120 | 
 
-### 2. CheckStyle 설정
-> 예시 <br>
-
-항목 | 규칙
--- | --
-클래스명 | 
-변수명 및 메서드명 | 
-상수명 | 
-패키지명 | 
-탭 사용 | 
-줄 바꿈 | 
-최대 라인 길이 | 
-제어문 블록 {} | 
-연산자 배치 | 
-import 순서 | 
-주석 스타일 | 
-
+###  [ 🧵 커밋 · 브랜치 컨벤션](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BCommon%5D-%EC%BB%A4%EB%B0%8B-%C2%B7-%EB%B8%8C%EB%9E%9C%EC%B9%98-%EC%BB%A8%EB%B2%A4%EC%85%98)
 
 <br />
 
