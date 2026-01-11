@@ -24,7 +24,7 @@
     > 
 - **최종 결정 사항**
     
-    > Image(File) 도메인을 분리하고, `UUID` 기반 Presigned URL 업로드 후 도메인 저장 시점에 `DomainImage`로 연결하며 `Image(PENDING → ACTIVE → DELETED)` 생명주기를 Image 도메인에서 관리한다.
+    > Image(File) 도메인을 분리하고, Presigned URL 발급 시 `Image(id)`를 먼저 생성한 뒤 도메인 저장 시점에 `DomainImage`로 연결하며 `Image(PENDING → ACTIVE → DELETED)` 생명주기를 Image 도메인에서 관리한다.
     > 
 - **핵심 근거 / 트레이드오프**
     - 업로드 방식 변경 시 도메인 수정 범위를 최소화하고, 도메인별 이미지 로직 중복을 방지한다.
@@ -166,9 +166,9 @@ Restaurant ──1:N ──RestaurantImage ──N:1 ──Image
 
 ### 저장 흐름
 
-1. Presigned URL 발급 시 Image 엔티티를 `PENDING`으로 생성하고 식별자(UUID)를 발급
-2. 클라이언트가 UUID 기반으로 S3에 이미지 업로드
-3. 도메인 저장 시 UUID 전달
+1. Presigned URL 발급 시 Image 엔티티를 `PENDING`으로 생성하고 `imageId`를 반환
+2. 클라이언트가 `imageId` 기반 key로 S3에 이미지 업로드
+3. 도메인 저장 시 `imageId` 전달
 4. DomainImage 매핑 생성 및 Image 상태 전환 (`ACTIVE`)
 
 ```mermaid
@@ -182,14 +182,14 @@ sequenceDiagram
 
     C ->> API: Presigned URL 요청
     API ->> IMG: Image 생성 (PENDING)
-    IMG -->> API: UUID 반환
-    API ->> S3: Presigned URL 생성 (UUID 기반 key)
-    API -->> C: Presigned URL + UUID 반환
+    IMG -->> API: imageId 반환
+    API ->> S3: Presigned URL 생성 (imageId 기반 key)
+    API -->> C: Presigned URL + imageId 반환
 
     C ->> S3: 이미지 업로드
     S3 -->> C: Upload Success
 
-    C ->> API: 도메인 저장 요청 (Review/Restaurant + UUID)
+    C ->> API: 도메인 저장 요청 (Review/Restaurant + imageId)
     API ->> DOM: 도메인 객체 생성
     DOM ->> IMG: DomainImage 생성 + Image 활성화 (PENDING → ACTIVE)
     API -->> C: 도메인 저장 완료
@@ -384,10 +384,9 @@ Domain ──1:N ──DomainImage ──N:1 ──Image
 이미지 저장은 업로드 단계와 도메인 저장 단계를 분리하여 처리하며, Image 도메인을 중심으로 상태를 관리한다. 전체 흐름은 다음과 같다.
 
 1. 클라이언트가 이미지 업로드를 위해 Presigned URL을 요청한다.
-2. 백엔드에서는 UUID를 생성하고, 해당 UUID를 식별자로 하는 Image 엔티티를 `PENDING` 상태로 생성한다.
-3. 생성된 UUID를 기반으로 Presigned URL을 발급한다.
+2. 백엔드에서는 Image 엔티티를 `PENDING` 상태로 생성하고, 생성된 `imageId`를 기반으로 Presigned URL을 발급한다.
 4. 클라이언트는 Presigned URL을 통해 S3에 직접 이미지를 업로드한다. (**POST 방식**)
-5. 이후 클라이언트가 Review 또는 Restaurant 저장 요청 시 Image UUID를 함께 전달한다.
+5. 이후 클라이언트가 Review 또는 Restaurant 저장 요청 시 `imageId`를 함께 전달한다.
 6. 도메인 저장이 완료되면 DomainImage 매핑을 생성하고, Image 상태를 `ACTIVE`로 전환한다.
 
 이 흐름을 통해 이미지 업로드 성공 여부와 도메인 생성 여부를 명확히 분리하며, 미사용 이미지에 대한 관리 여지를 확보한다.
@@ -407,15 +406,15 @@ sequenceDiagram
     participant DOM as Domain (Review/Restaurant)
 
     C ->> API: POST PresignedURL 요청 (file metadata)
-    API ->> API: UUID 생성
-    API ->> S3: Presigned URL 생성 (UUID 기반 key)
-    API ->> IMG: Image 생성 (uuid, metadata, status=PENDING)
-    API -->> C: Presigned URL + imageUUID 반환
+    API ->> IMG: Image 생성 (metadata, status=PENDING)
+    IMG -->> API: imageId 반환
+    API ->> S3: Presigned URL 생성 (imageId 기반 key)
+    API -->> C: Presigned URL + imageId 반환
 
     C ->> S3: 이미지 업로드 (POST, Presigned URL)
     S3 -->> C: Upload Success
 
-    C ->> API: 도메인 저장 요청 (Review/Restaurant + imageUUID)
+    C ->> API: 도메인 저장 요청 (Review/Restaurant + imageId)
     API ->> DOM: 도메인 객체 생성
     API ->> IMG: DomainImage 매핑 생성 (domain_id ↔ image_id)
     API ->> IMG: Image 상태 변경 (PENDING → ACTIVE)
@@ -432,8 +431,7 @@ sequenceDiagram
 
 | 컬럼명 | 타입 | 설명 |
 | --- | --- | --- |
-| `id` | bigint (PK) | 내부 식별자 (DB Primary Key) |
-| `uuid` | uuid (UK) | 외부 노출용 이미지 식별자 (Presigned URL, API 연동용) |
+| `id` | bigint (PK) | 이미지 식별자 (`API` 반환/연동용) |
 | `file_name` | varchar | 원본 파일명 |
 | `file_size` | bigint | 파일 크기 (bytes) |
 | `file_type` | varchar | MIME Type |
