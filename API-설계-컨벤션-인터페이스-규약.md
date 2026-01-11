@@ -234,5 +234,5 @@ GET /api/v1/reviews?sort=createdAt,desc
 
 | 버전 | 일자 | 작성자 | 비고 |
 |---|---|---|---|
-| v1.0 | 2026.01.07 | Backend Team | API 설계 컨벤션 문서 작성 |
+| v1.0 | 2026.01.07 | Deveon(우승화) - Backend | API 설계 컨벤션 문서 작성 |
 
