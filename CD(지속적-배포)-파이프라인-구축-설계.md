@@ -314,7 +314,9 @@ Rolling 배포는 인스턴스를 순차적으로 하나씩 새 버전으로 교
     | 테스트 시간 | 6분 |
     | 최대 VUs | 1,000명 |
 
-    ![스크린샷 2026-01-12 16.38.54.png](attachment:15c5c120-1acb-43c2-81ea-296bd85a78e7:스크린샷_2026-01-12_16.38.54.png)
+     
+     <img width="1840" height="1191" alt="스크린샷 2026-01-12 16 38 54" src="https://github.com/user-attachments/assets/6e1ac386-9aa4-4489-8cd4-c8917151c788" />
+
 
     유휴상태 메모리: 1.1GB (+ 500MB 시스템)
 
