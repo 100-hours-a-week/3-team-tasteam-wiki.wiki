@@ -31,8 +31,8 @@
 
 | 메서드 | 엔드포인트 | 기능 설명 |
 |--------|-----------|----------|
-| POST | `/api/v1/vector/search/similar` | 의미 기반 검색으로 유사한 리뷰 검색 |
-| POST | `/api/v1/vector/search/review-images` | 리뷰 이미지 검색 |
+| POST | `/api/v1/vector/search/similar` | 의미 기반 검색으로 유사한 리뷰 검색 (Query Expansion 지원) |
+| POST | `/api/v1/vector/search/review-images` | 리뷰 이미지 검색 (Query Expansion 지원) |
 | POST | `/api/v1/vector/upload` | 레스토랑 데이터를 벡터 데이터베이스에 업로드 |
 | GET | `/api/v1/vector/restaurants/{restaurant_id}/reviews` | 레스토랑 ID로 해당 레스토랑의 모든 리뷰 조회 |
 
@@ -802,7 +802,8 @@
   "query_text": "맛있다",
   "restaurant_id": 1,
   "limit": 3,
-  "min_score": 0.0
+  "min_score": 0.0,
+  "expand_query": null
 }
 ```
 
@@ -811,6 +812,17 @@
 - `restaurant_id` (optional, int or null): 레스토랑 ID 필터 (None이면 전체 검색)
 - `limit` (optional, int, default: 3, range: 1-100): 반환할 최대 개수
 - `min_score` (optional, float, default: 0.0, range: 0.0-1.0): 최소 유사도 점수
+- `expand_query` (optional, bool or null, default: null): 쿼리 확장 여부
+  - `null`: 자동 판단 (복잡한 쿼리는 확장, 단순 쿼리는 확장 안함)
+  - `true`: 강제 확장 (LLM을 사용하여 키워드 확장)
+  - `false`: 확장 안함 (원본 쿼리 그대로 사용)
+
+**Query Expansion (쿼리 확장):**
+- **목적**: 사용자의 간단한 질의를 Dense 검색에 더 적합한 키워드로 확장하여 검색 품질 향상
+- **예시**: "데이트하기 좋은" → "분위기 좋다 로맨틱 조용한 데이트 분위기"
+- **자동 판단 기준**:
+  - 확장 필요: 상황 표현("데이트", "가족", "친구"), 평가 표현("좋은", "나쁜", "추천")
+  - 확장 불필요: 단순 키워드("분위기", "맛", "서비스", "가격")
 
 #### 응답: `VectorSearchResponse`
 
@@ -849,21 +861,33 @@
   "query": "분위기 좋다",
   "restaurant_id": 1,
   "limit": 10,
-  "min_score": 0.0
+  "min_score": 0.0,
+  "expand_query": null
 }
 ```
 
 **필드 설명:**
-- `query` (required, str): 검색 쿼리
+- `query` (required, str): 검색 쿼리 (예: "분위기 좋다", "데이트하기 좋은")
 - `restaurant_id` (optional, int): 레스토랑 ID 필터
 - `limit` (optional, int, default: 10, range: 1-100): 반환할 최대 개수
 - `min_score` (optional, float, default: 0.0, range: 0.0-1.0): 최소 유사도 점수
+- `expand_query` (optional, bool or null, default: null): 쿼리 확장 여부
+  - `null`: 자동 판단 (복잡한 쿼리는 확장, 단순 쿼리는 확장 안함)
+  - `true`: 강제 확장 (LLM을 사용하여 키워드 확장)
+  - `false`: 확장 안함 (원본 쿼리 그대로 사용)
 
 **프로세스:**
 
-1. 벡터 검색으로 리뷰 검색
+1. 벡터 검색으로 리뷰 검색 (Query Expansion 적용 가능)
 2. 리뷰와 이미지 정보 결합
 3. restaurant_id, review_id, image_url, review 정보 반환
+
+**Query Expansion (쿼리 확장):**
+- **목적**: 사용자의 간단한 질의를 Dense 검색에 더 적합한 키워드로 확장하여 검색 품질 향상
+- **예시**: "데이트하기 좋은" → "분위기 좋다 로맨틱 조용한 데이트 분위기"
+- **자동 판단 기준**:
+  - 확장 필요: 상황 표현("데이트", "가족", "친구"), 평가 표현("좋은", "나쁜", "추천")
+  - 확장 불필요: 단순 키워드("분위기", "맛", "서비스", "가격")
 
 #### 응답: `ReviewImageSearchResponse`
 
@@ -983,16 +1007,6 @@ curl -X POST "http://localhost:8000/api/v1/sentiment/analyze/batch" \
   --max-time 600
 ```
 
-**참고:**
-- 상세한 테스트 가이드 및 추가 옵션은 [README.md의 테스트 가이드](README.md#테스트-가이드)를 참조하세요.
-- Python 스크립트로 테스트 데이터를 생성하려면 `scripts/convert_kr3_tsv.py`를 사용할 수 있습니다 (서버 실행 전에도 가능).
-
----
-
-## 시스템 아키텍처
-
-시스템 아키텍처에 대한 상세한 내용은 [ARCHITECTURE.md](ARCHITECTURE.md)를 참조하세요.
-
 ---
 
 ## API 호출 예시
@@ -1029,16 +1043,6 @@ curl -X POST "http://localhost:8000/api/v1/llm/extract/strengths" \
   -H "Content-Type: application/json" \
   -d '{"target_restaurant_id": 1, "limit": 1}'
 ```
-
----
-
-## 참고 문서
-
-- **프로젝트 개요**: [README.md](README.md)
-- **서비스 아키텍처**: [ARCHITECTURE.md](ARCHITECTURE.md)
-- **배치 처리 개선 사항**: [BATCH_PROCESSING_IMPROVEMENT.md](BATCH_PROCESSING_IMPROVEMENT.md)
-- **프로덕션 환경 문제점 및 개선방안**: [PRODUCTION_ISSUES_AND_IMPROVEMENTS.md](PRODUCTION_ISSUES_AND_IMPROVEMENTS.md)
-- **RunPod Pod + vLLM 구현 가이드**: [RUNPOD_POD_VLLM_GUIDE.md](RUNPOD_POD_VLLM_GUIDE.md)
 
 ---
 
