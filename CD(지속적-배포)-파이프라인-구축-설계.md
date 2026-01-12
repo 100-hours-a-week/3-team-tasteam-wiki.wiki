@@ -570,15 +570,6 @@ jobs:
     - 장점 : 실제 서버 인프라, DB, 네트워크 환경을 그대로 테스트해서 신뢰도 높음
     - 단점 : 별도의 테스트용 서버가 상시 떠 있어야함 비용 발생
 
-## 10.2 Secret 관리
-
-관리방법
-
-github secret
-
-- github environments로 환경별 시크릿 별도 관리
-
-aws parameterManager
 
 ## 10.3 추후 변경사항 및 도입 시점
 
