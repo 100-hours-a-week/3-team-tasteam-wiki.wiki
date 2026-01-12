@@ -171,6 +171,19 @@ Deployment 전략은 자동으로 Production서버에 배포되므로 안전장�
 
     데이터베이스 상태를 점검하고, Staging과 Develop의 스키마를 분리해 해결합니다.
 
+**Staging 스펙**
+
+- 상세
+    - main은 prod에 배포, develop은 dev에 배포.
+    - github environments 기능 활용하여 환경 별로 다른 변수와 시크릿 활용
+    - prod와 dev는 서로 다른 aws 서브넷 사용
+    - dev에서도 prod와 같은 아키텍처를 갖지만 구성 인스턴스의 스펙을 저렴하게
+    - 예시로 vcpu 수는 같고 메모리의 크기는 두 배 차이나는 인스턴스를 비교해보겠습니다.
+        - prod는 c7i-flex.large 단일 인스턴스이고 dev는 t3.small이라고 가정할 때
+        - 서울(ap-northeast-2) 리전, Linux/Unix **온디맨드** 기준으로 **`c7i-flex.large`**는 시간당 $0.0958, **`t3.small`**은 시간당 $0.0260
+            - 0.0260/0.0958 = 약 27%
+            - dev 환경의 운영 비용은 prod의 약 1/4
+
 ---
 
 # 6. 무중단 배포
