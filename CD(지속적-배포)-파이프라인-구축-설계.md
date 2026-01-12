@@ -21,7 +21,7 @@ Code → Build → Test → Staging → Production (전부 자동)
 
 # 2. CD 파이프라인
 
-build stage → 
+CI → Artifact 저장 → Staging 배포 → Smoke Test → Production 배포
 
 ---
 
