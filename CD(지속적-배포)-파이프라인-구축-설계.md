@@ -171,7 +171,7 @@ Deployment 전략은 자동으로 Production서버에 배포되므로 안전장�
 
     데이터베이스 상태를 점검하고, Staging과 Develop의 스키마를 분리해 해결합니다.
 
-**Staging 스펙**
+### 5.3.3 Staging 스펙
 
 - 상세
     - main은 prod에 배포, develop은 dev에 배포.
