@@ -39,7 +39,8 @@
 - 시간 표준: `+09:00` (서비스 표준 TZ로 통일)
 - 아키텍처
   - AccessToken: Stateless, `Authorization: Bearer {token}`으로 전달
-  - RefreshToken: 서버 통제(회전 + 블랙리스트), HttpOnly Cookie로 전달
+  - RefreshToken: 서버 통제(회전 + 블랙리스트), HttpOnly Cookie로만 전달
+  - OAuth2 Authorization Request는 쿠키에 저장(단기 TTL) 후 콜백에서 복원
   - Spring Security Filter Chain에서 JWT 검증 후 SecurityContext 세팅
 
 <br>
@@ -54,7 +55,9 @@
 - 만료: 10~30분(운영값 확정 필요)
 - 전달: `Authorization` Header
 - 검증: 서명/만료/issuer/audience(사용 시) 검증
-- 블랙리스트: 사용하지 않음(짧은 TTL로만 피해 최소화)
+- 블랙리스트: 정책에 따라 적용(선택)
+  - 기본: 블랙리스트 미사용(짧은 TTL로 피해 최소화)
+  - 필요 시: `jti` 기반 블랙리스트(저장소는 Redis 등 후속)로 강제 만료 지원
 - 클레임(권장)
   - `memberId`
   - `role`
@@ -65,6 +68,11 @@
 
 - 만료: 14~30일(운영값 확정 필요)
 - 전달: HttpOnly Cookie
+- 쿠키: `refreshToken`
+  - `HttpOnly`
+  - `SameSite=Strict`
+  - `Path=/auth`
+  - `Secure`는 환경에 따라 적용(운영 필수)
 - 서버 신뢰: 서버 저장소에 의해 통제된다.
   - 회전(Rotation): 재발급 시 기존 RT 폐기 + 신규 RT 발급
   - 블랙리스트: 로그아웃/탈퇴/보안 이벤트 시 즉시 차단
@@ -105,27 +113,73 @@
 
 ## 5. 핵심 흐름
 
+```mermaid
+sequenceDiagram
+  autonumber
+  participant U as 사용자
+  participant FE as 프론트(SPA)
+  participant BE as 백엔드(API & OAuth2 Client)
+  participant OP as 인증서버(OAuth Provider)
+  participant RS as 인증 리소스 서버(JWT 보호 API)
+
+  U->>FE: 소셜 로그인 클릭
+  FE->>BE: GET /oauth2/authorization/{provider} (+ optional redirect_uri)
+  BE->>BE: oauth2_auth_request 쿠키 저장(TTL 180s)
+  BE->>BE: 허용된 redirect_uri이면 redirect_uri 쿠키 저장(TTL 180s)
+  BE-->>OP: 302 Provider authorize
+  OP-->>BE: 302 /login/oauth2/code/{provider}?code=...
+  BE->>BE: 쿠키 기반 auth request 복원 후 code 교환
+
+  alt OAuth 로그인 성공
+    BE->>BE: refreshToken 발급 및 Set-Cookie (HttpOnly, SameSite=Strict, Path=/auth)
+    BE->>BE: oauth2_auth_request/redirect_uri 쿠키 삭제
+    BE-->>FE: 302 redirect_uri 또는 기본 /oauth/callback
+    FE->>BE: POST /auth/refresh (refresh 쿠키 전송)
+    BE->>BE: refresh 검증(유형/만료/블랙리스트/회원 활성)
+    alt Refresh 유효
+      BE-->>FE: 200 JSON {accessToken}
+      FE->>RS: Authorization: Bearer accessToken
+      RS->>RS: JwtAuthenticationFilter로 액세스 토큰 검증
+      RS-->>FE: 보호 자원 응답
+    else Refresh 무효/만료/블랙리스트
+      BE-->>FE: 401 JSON (REFRESH_TOKEN_INVALID/EXPIRED)
+    end
+  else OAuth 로그인 실패
+    BE-->>FE: 302 /login?error
+  end
+
+  alt 보호 API 호출 시 Access 토큰 없음/만료/형식 오류
+    FE->>RS: Bearer 누락/무효 상태로 호출
+    RS->>RS: 필터가 인증 미설정
+    RS-->>FE: 401 JSON (CustomAuthenticationEntryPoint)
+  end
+```
+
 ### 5.1 OAuth 로그인 시작
 
 - API: `GET /api/v1/auth/oauth/kakao/authorize`
 - 처리(요약)
   1. 로그인 시작 요청 수신
-  2. provider 로그인 페이지로 302 리다이렉트
+  2. `oauth2_auth_request` 쿠키 저장(TTL 180s)
+  3. 허용된 `redirect_uri`일 때만 `redirect_uri` 쿠키 저장(TTL 180s)
+  4. provider 로그인 페이지로 302 리다이렉트
 - 보안 포인트
-  - `state` 발급 및 검증(명세에 없으면 추가 필요)
-  - redirect URI allowlist
+  - `redirect_uri`는 허용 오리진(CORS allowlist)일 때만 저장
+  - cookie: `oauth2_auth_request`, `redirect_uri`는 HttpOnly + SameSite=Lax
+  - state/nonce는 Spring OAuth2 client 메커니즘에 의해 관리(설정/검증 방식은 구현에서 확정)
   - rate limit(비정상 요청 차단)
 
 ### 5.2 OAuth 콜백 처리(로그인 완료)
 
 - API: `POST /api/v1/auth/oauth/kakao/callback`
 - 처리(단계)
-  1. `state` 검증(있다면)
+  1. 쿠키 기반 auth request 복원
   2. authorization code → provider access token 교환(백엔드에서만)
   3. provider user info 조회
   4. `member` 조회/생성 + `member_oauth_account` upsert
-  5. RefreshToken 발급(쿠키 세팅) + AccessToken 발급(전달 방식 확정 필요)
-  6. 프론트로 리다이렉트(302)
+  5. RefreshToken 발급 및 Set-Cookie(`refreshToken`, HttpOnly, SameSite=Strict, Path=/auth)
+  6. `oauth2_auth_request`, `redirect_uri` 쿠키 삭제
+  7. 프론트로 리다이렉트(302)
 - DB 변경
   - `member`, `member_oauth_account`
   - (정책에 따라) refresh 저장소/블랙리스트
@@ -134,12 +188,12 @@
 
 - API: `POST /api/v1/auth/token/refresh`
 - 처리(단계)
-  1. HttpOnly Cookie에서 RefreshToken 추출
-  2. 서명/만료 검증
+  1. HttpOnly Cookie에서 `refreshToken` 추출
+  2. refresh 토큰 유형/만료 검증
   3. 블랙리스트 조회(차단 여부 확인)
-  4. 회전 정책 수행(기존 폐기/신규 발급)
-  5. AccessToken 발급
-  6. 응답 반환(AccessToken 전달 방식 확정)
+  4. 회원 상태 검증(`ACTIVE`만 허용)
+  5. 회전 정책 수행(기존 RT 폐기/신규 RT 발급 및 저장)
+  6. AccessToken 발급(응답 JSON)
 - 실패/복구
   - 블랙리스트/만료/서명불일치: 401
   - 재사용 감지: 보안 이벤트 발행 + 전체 폐기(정책 확정)
@@ -163,9 +217,9 @@
 
 ### 6.1 API 목록
 
-- `GET /api/v1/auth/oauth/kakao/authorize` — 카카오 OAuth 인증 시작
-- `POST /api/v1/auth/oauth/kakao/callback` — 카카오 OAuth 인증 완료
-- `POST /api/v1/auth/token/refresh` — 액세스 토큰 재발급
+- `GET /oauth2/authorization/{provider}` — OAuth2 인증 시작
+- `GET /login/oauth2/code/{provider}` — OAuth2 콜백(백엔드)
+- `POST /auth/refresh` — AccessToken 발급(Refresh 기반)
 - `POST /api/v1/auth/logout` — 로그아웃
 
 ### 6.2 API 상세
@@ -173,40 +227,44 @@
 #### `GET /api/v1/auth/oauth/kakao/authorize` — 카카오 OAuth 인증 시작
 
 - 권한/인증: 비로그인
+- Request
+  - query: `redirect_uri`(선택)
+- 처리
+  - `oauth2_auth_request`, `redirect_uri` 쿠키 저장(TTL 180s)
+  - provider authorize로 302 리다이렉트
 - Response
-  - 성공: `302` + `Location: 카카오 로그인 페이지`
-  - 실패: `400 INVALID_REQUEST`, `401 OAUTH_LOGIN_FAILED|UNAUTHORIZED`, `429 TOO_MANY_REQUESTS`, `500 INTERNAL_SERVER_ERROR`
-- 명세 이슈/결정 필요
-  - `state` 파라미터 발급/검증 방식이 명세에 없으면 추가
+  - 성공: `302` + `Location: Provider authorize`
+  - 실패: `302 /login?error` 또는 `400 INVALID_REQUEST`(정책 확정)
 
 #### `POST /api/v1/auth/oauth/kakao/callback` — 카카오 OAuth 인증 완료
 
 - 권한/인증: 비로그인
-- Response(명세 기준)
-  - 성공: `302` + `Location: 프론트엔드 메인 페이지`
-  - 실패: `500 OAUTH_TOKEN_ISSUE_FAILED|OAUTH_USER_INFO_FETCH_FAILED` 등
-- 명세 이슈/결정 필요
-  - AccessToken 전달 방식이 명세에 없다.
-    - 옵션 A: 콜백은 RefreshToken 쿠키만 세팅하고, 프론트가 `POST /auth/token/refresh`로 AccessToken을 받는다.
-    - 옵션 B: 콜백에서 one-time code를 프론트에 전달하고, 프론트가 교환한다.
+- 처리
+  - provider `code` 교환 및 user info 조회
+  - RefreshToken Set-Cookie
+  - 프론트 redirect(`redirect_uri` 또는 기본 `/oauth/callback`)
+- Response
+  - 성공: `302` + `Location: <redirect_uri>`
+  - 실패: `302 /login?error`
 
 #### `POST /api/v1/auth/token/refresh` — 액세스 토큰 재발급
 
 - 권한/인증: RefreshToken 필요
-- Request(결정 필요)
-  - Cookie: `<refresh_token>`
-- Response(명세 기준)
-  - 성공: `200 { \"data\": {} }`
-- 명세 이슈/결정 필요
-  - 실제 구현을 위해서는 `data`에 AccessToken(및 만료) 반환 또는 Header 반환 정책 확정이 필요하다.
+- Request
+  - Cookie: `refreshToken`
+- Response
+  - 성공: `200`
+    - `data.accessToken: string`
+  - 실패: `401 REFRESH_TOKEN_INVALID|REFRESH_TOKEN_EXPIRED|UNAUTHORIZED`(코드 체계 확정)
 
 #### `POST /api/v1/auth/logout` — 로그아웃
 
 - 권한/인증: RefreshToken 필요(정책 확정)
-- Response(명세 기준)
-  - 성공: `200 { \"data\": {} }`
-- 명세 이슈/결정 필요
-  - 공통 컨벤션 상 “본문 없는 성공(204)”로도 설계 가능하므로 확정 필요
+- 처리
+  - 블랙리스트 등록 + cookie 삭제
+- Response
+  - 성공: `200 { \"data\": {} }` 또는 `204`
+  - 실패: `401 AUTHENTICATION_REQUIRED|UNAUTHORIZED`(정책 확정)
 
 <br>
 
@@ -228,8 +286,10 @@
 
 - HTTPS 강제: 적용
 - CSRF
-  - RefreshToken이 Cookie이므로 SameSite 정책 확정 필요(`Lax` 또는 `Strict`)
-  - refresh endpoint는 CSRF 방어 설계 필요(방식 확정)
+  - `refreshToken`이 Cookie이므로 refresh endpoint의 CSRF 방어 방식 확정 필요
+  - 쿠키 정책
+    - `oauth2_auth_request`, `redirect_uri`: HttpOnly + SameSite=Lax + TTL 180s
+    - `refreshToken`: HttpOnly + SameSite=Strict + Path=/auth
 - 시크릿 관리
   - OAuth client secret/JWT signing key는 리포지토리 저장 금지
 - 민감정보 로깅 금지
@@ -289,5 +349,4 @@
 
 | 버전 | 일자 | 작성자 | 변경 내역 | 비고 |
 |---|---|---|---|---|
-| v1.0 | 2026.01.12 | `Devon(우승화) - Backend` | Auth 테크 스펙 초안 작성 | - |
-
+| v1.0 | 2026.01.12 | `<작성자> - <포지션>` | 인증 테크 스펙 초안 작성(테크스택 설계 초안 기반) | - |
