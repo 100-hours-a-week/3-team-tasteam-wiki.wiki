@@ -24,8 +24,8 @@
 |--------|-----------|----------|
 | POST | `/api/v1/llm/summarize` | 단일 레스토랑의 긍정/부정 리뷰를 벡터 검색으로 자동 검색하고 LLM으로 요약 |
 | POST | `/api/v1/llm/summarize/batch` | 여러 레스토랑의 리뷰를 배치로 요약 |
-| POST | `/api/v1/llm/extract/strengths` | 단일 레스토랑의 강점을 벡터 검색으로 추출 (2단계 파이프라인) |
-| POST | `/api/v1/llm/extract/strengths/batch` | 여러 레스토랑의 강점을 배치로 추출 (2단계 파이프라인) |
+| POST | `/api/v1/llm/extract/strengths` | 단일 레스토랑의 강점을 벡터 검색으로 추출 (하이브리드 방식: 토큰 수 기준으로 단일/2단계 파이프라인 자동 선택) |
+| POST | `/api/v1/llm/extract/strengths/batch` | 여러 레스토랑의 강점을 배치로 추출 (하이브리드 방식: 토큰 수 기준으로 단일/2단계 파이프라인 자동 선택) |
 
 ### 벡터 검색 (Vector Search)
 
@@ -134,8 +134,8 @@
 **프로세스:**
 
 1. 리뷰 리스트에서 `content` 필드 추출
-2. LLM을 통해 긍/부정 개수 분석
-3. 비율 계산 (positive_ratio, negative_ratio)
+2. LLM을 통해 긍/부정 개수 분석 (LLM 출력: `positive_count`, `negative_count`만)
+3. 코드에서 비율 계산 (positive_ratio = positive_count / total_count * 100, negative_ratio = negative_count / total_count * 100)
 
 #### 응답: `SentimentAnalysisResponse`
 
@@ -152,11 +152,11 @@
 
 **필드 설명:**
 - `restaurant_id` (int): 레스토랑 ID
-- `positive_count` (int): 긍정 리뷰 개수
-- `negative_count` (int): 부정 리뷰 개수
-- `total_count` (int): 전체 리뷰 개수
-- `positive_ratio` (int): 긍정 비율 (%)
-- `negative_ratio` (int): 부정 비율 (%)
+- `positive_count` (int): 긍정 리뷰 개수 (LLM 반환)
+- `negative_count` (int): 부정 리뷰 개수 (LLM 반환)
+- `total_count` (int): 전체 리뷰 개수 (코드 계산)
+- `positive_ratio` (int): 긍정 비율 (%) (코드 계산: positive_count / total_count * 100)
+- `negative_ratio` (int): 부정 비율 (%) (코드 계산: negative_count / total_count * 100)
 
 ---
 
@@ -263,7 +263,7 @@
 **프로세스:**
 
 1. 벡터 검색으로 긍정/부정 리뷰 자동 검색
-2. LLM을 통해 긍정/부정/전체 요약 생성
+2. LLM을 통해 전체 요약 생성 (LLM 출력: `overall_summary`만)
 3. 요약 결과 및 메타데이터 반환
 
 #### 응답: `SummarizeResponse`
@@ -271,8 +271,6 @@
 ```json
 {
   "restaurant_id": "res_1234",
-  "positive_summary": "가츠동이 괜찮고, 웨이팅이 길지 않고 회전이 빨라 편리하다.",
-  "negative_summary": "음식이 짜고 다른 메뉴는 애매하며 점심시간에 붐빈다.",
   "overall_summary": "가츠동과 빠른 회전이 장점인 반면, 음식이 다소 짜고 일부 메뉴는 만족스럽지 않다.",
   "positive_reviews": [
     {
@@ -309,13 +307,13 @@
 
 **필드 설명:**
 - `restaurant_id` (str): 레스토랑 ID
-- `positive_summary` (str): 긍정 리뷰 요약
-- `negative_summary` (str): 부정 리뷰 요약
-- `overall_summary` (str): 전체 요약 (긍정 + 부정 통합)
+- `overall_summary` (str): 전체 요약 (LLM 반환, 긍정과 부정을 모두 고려한 통합 요약)
 - `positive_reviews` (List[Dict]): 긍정 리뷰 메타데이터 리스트
 - `negative_reviews` (List[Dict]): 부정 리뷰 메타데이터 리스트
 - `positive_count` (int): 긍정 리뷰 개수
 - `negative_count` (int): 부정 리뷰 개수
+
+**참고:** LLM은 `overall_summary`만 반환합니다. `positive_summary`와 `negative_summary`는 더 이상 제공되지 않습니다.
 
 ---
 
@@ -380,8 +378,6 @@
   "results": [
     {
       "restaurant_id": 1,
-      "positive_summary": "음식이 맛있고 좋은 평가를 받고 있습니다.",
-      "negative_summary": "서비스가 아쉽다는 평가가 있습니다.",
       "overall_summary": "음식은 좋지만 서비스 개선이 필요합니다.",
       "positive_reviews": [
         {
@@ -404,8 +400,6 @@
     },
     {
       "restaurant_id": 2,
-      "positive_summary": "가격이 합리적이라는 평가가 있습니다.",
-      "negative_summary": "",
       "overall_summary": "가격이 합리적입니다.",
       "positive_reviews": [
         {
@@ -453,8 +447,20 @@
 **프로세스:**
 
 1. 벡터 검색으로 타겟 레스토랑의 긍정 리뷰 검색
-2. 벡터 검색으로 비교 대상 레스토랑들의 긍정 리뷰 검색
-3. 2단계 LLM 파이프라인으로 강점 추출
+2. **Phase 1: 대표 벡터 기반 비교군 선정**
+   - 타겟 레스토랑의 대표 벡터 계산 (모든 리뷰 임베딩의 가중 평균)
+   - 대표 벡터로 유사도 검색하여 Top-20 비교군 선정
+   - 검색 횟수 대폭 감소 (100회 → 1회 + 20회)
+3. **Phase 3: Query 기반 검색으로 각 비교군의 관련 리뷰 추출**
+   - 선택된 비교군에 대해 Query 기반 벡터 검색 수행
+   - 사용자 의도 반영
+4. **Phase 2: 차별점 계산 (임베딩 기반 Set 비교)**
+   - 각 레스토랑의 절대적 강점을 독립적으로 추출
+   - 강점 임베딩으로 Set 비교하여 차별화된 강점 도출
+   - 최종 LLM 서술 (차별점 + 근거 리뷰)
+5. 하이브리드 방식으로 강점 추출 (토큰 수 기준):
+   - 비교 대상 리뷰의 총 토큰 수가 임계점(기본값: 2000 토큰) 이하: 단일 단계 파이프라인 (원본 리뷰 직접 비교)
+   - 비교 대상 리뷰의 총 토큰 수가 임계점 초과: 2단계 파이프라인 (비교 대상 리뷰 요약 후 강점 추출)
 
 #### 응답: `StrengthResponse`
 
@@ -562,10 +568,32 @@
   - `comparison_reviews` (required, List[Dict]): 비교 대상 레스토랑 긍정 리뷰 리스트
 - `max_tokens_per_batch` (optional, int, default: 4000, range: 1000-8000): 배치당 최대 토큰 수
 
-**프로세스 (2단계 파이프라인):**
+**프로세스 (하이브리드 방식):**
 
-1. **1단계: comparison_summary 생성** - 비교 리뷰에서 `content` 필드 추출 후 요약 생성
-2. **2단계: target_restaurant_strength 생성** - 타겟 리뷰와 comparison_summary를 사용하여 강점 추출
+각 레스토랑별로 비교 대상 리뷰의 총 토큰 수를 계산하여 파이프라인을 자동 선택:
+
+- **단일 단계 파이프라인** (토큰 수 ≤ 임계점):
+  1. 타겟 리뷰와 비교 대상 리뷰를 직접 비교하여 강점 추출
+  2. 요약 단계 생략으로 처리 시간 단축 및 정확도 향상
+
+- **2단계 파이프라인** (토큰 수 > 임계점):
+  1. **1단계: comparison_summary 생성** - 비교 리뷰에서 `content` 필드 추출 후 요약 생성
+  2. **2단계: target_restaurant_strength 생성** - 타겟 리뷰와 comparison_summary를 사용하여 강점 추출
+
+임계점: `STRENGTH_COMPARISON_TOKEN_THRESHOLD` 환경 변수 (기본값: 2000 토큰)
+
+**우선순위 큐 기반 태스크 스케줄링:**
+
+vLLM 배치 처리 시 Prefill 비용 기반 우선순위 큐를 사용하여 작은 요청의 SLA를 보호합니다:
+- **Prefill 비용 추정**: 입력 토큰 수를 기반으로 Prefill 비용 예측
+- **우선순위 큐**: Prefill 비용이 작은 태스크부터 처리하여 TTFT 개선
+- **SLA 보호**: 작은 요청이 큰 요청에 의해 블로킹되는 것을 방지
+
+**환경 변수:**
+- `VLLM_USE_PRIORITY_QUEUE`: 우선순위 큐 사용 여부 (기본값: `true`)
+- `VLLM_PRIORITY_BY_PREFILL_COST`: Prefill 비용 기반 우선순위 (기본값: `true`)
+
+자세한 내용은 [PREFILL_DECODING.md](../PREFILL_DECODING.md)를 참조하세요.
 
 #### 응답: `StrengthBatchResponse`
 
@@ -1007,6 +1035,54 @@ curl -X POST "http://localhost:8000/api/v1/sentiment/analyze/batch" \
   --max-time 600
 ```
 
+**참고:**
+- 상세한 테스트 가이드 및 추가 옵션은 [README.md의 테스트 가이드](README.md#테스트-가이드)를 참조하세요.
+- Python 스크립트로 테스트 데이터를 생성하려면 `scripts/convert_kr3_tsv.py`를 사용할 수 있습니다 (서버 실행 전에도 가능).
+
+---
+
+## 시스템 아키텍처
+
+시스템 아키텍처에 대한 상세한 내용은 [ARCHITECTURE.md](ARCHITECTURE.md)를 참조하세요.
+
+---
+
+## 메트릭 수집 및 모니터링
+
+### vLLM 메트릭 수집
+
+API는 vLLM 성능 메트릭을 자동으로 수집하여 저장합니다:
+
+**수집 메트릭:**
+- **Prefill 시간**: 입력 처리 시간 (밀리초)
+- **Decode 시간**: 토큰 생성 시간 (밀리초)
+- **TTFT (Time To First Token)**: 첫 토큰 생성까지의 시간
+- **TPS (Tokens Per Second)**: 초당 생성 토큰 수
+- **TPOT (Time Per Output Token)**: 토큰당 생성 시간
+
+**저장 위치:**
+- **SQLite**: `metrics.db`의 `vllm_metrics` 테이블
+- **로그 파일**: JSON 형식으로 상세 로그 저장
+
+**Goodput 추적:**
+- SLA (TTFT < 2초) 기반 실제 처리량 측정
+- Throughput vs Goodput 비교로 품질 확인
+
+**이미지 검색 쿼리 확장 메트릭:**
+- 쿼리 확장 사용률 모니터링
+- 확장 성능 및 효과 분석
+
+자세한 내용은 [MODEL_INFERENCE_OPTIMIZATION.md](MODEL_INFERENCE_OPTIMIZATION.md) 및 [VLLM_PERFORMANCE_MEASUREMENT.md](../VLLM_PERFORMANCE_MEASUREMENT.md)를 참조하세요.
+
+### GPU 모니터링
+
+**GPUMonitor 모듈:**
+- `pynvml` 기반 GPU 사용률 및 메모리 모니터링
+- 실시간 메트릭 조회 (DB 저장 아님)
+- Watchdog 스크립트와 연동
+
+자세한 내용은 [GPUMONITOR_NVIDIA-SMI.md](../GPUMONITOR_NVIDIA-SMI.md)를 참조하세요.
+
 ---
 
 ## API 호출 예시
@@ -1043,6 +1119,16 @@ curl -X POST "http://localhost:8000/api/v1/llm/extract/strengths" \
   -H "Content-Type: application/json" \
   -d '{"target_restaurant_id": 1, "limit": 1}'
 ```
+
+---
+
+## 참고 문서
+
+- **프로젝트 개요**: [README.md](README.md)
+- **서비스 아키텍처**: [ARCHITECTURE.md](ARCHITECTURE.md)
+- **배치 처리 개선 사항**: [BATCH_PROCESSING_IMPROVEMENT.md](BATCH_PROCESSING_IMPROVEMENT.md)
+- **프로덕션 환경 문제점 및 개선방안**: [PRODUCTION_ISSUES_AND_IMPROVEMENTS.md](PRODUCTION_ISSUES_AND_IMPROVEMENTS.md)
+- **RunPod Pod + vLLM 구현 가이드**: [RUNPOD_POD_VLLM_GUIDE.md](RUNPOD_POD_VLLM_GUIDE.md)
 
 ---
 
