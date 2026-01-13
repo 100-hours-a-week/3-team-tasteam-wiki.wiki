@@ -499,6 +499,11 @@ jobs:
 
 # 9. 워크플로우
 
+**백엔드 워크플로우**
+
+- jar 파일을 전송
+- 무중단 스크립트 실행
+
 <details>
 <summary>Backend 워크플로우</summary>
 <div markdown="1">
@@ -509,20 +514,20 @@ name: Backend CD - Production Deploy
 on:
   push:
     branches:
-      - main  # main 브랜치에 병합(merge)될 때 실행
+      - main
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      # 1. CI 단계에서 저장된 빌드 산출물(JAR) 다운로드
+      # 1. 빌드 산출물 다운로드 (CI 단계에서 업로드한 파일)
       - name: Download Build Artifact
         uses: actions/download-artifact@v4
         with:
           name: backend-jar-${{ github.sha }}
           path: ./deploy-temp
 
-      # 2. 운영 서버(Production)로 JAR 전송
+      # 2. 운영 서버로 JAR 전송
       - name: Transfer JAR to Production
         uses: appleboy/scp-action@master
         with:
@@ -531,11 +536,11 @@ jobs:
           key: ${{ secrets.PROD_KEY }}
           port: ${{ secrets.PROD_PORT || 22 }}
           source: "./deploy-temp/*.jar"
-          target: "/home/${{ secrets.PROD_USERNAME }}/backend"
-          strip_components: 1 # 폴더 구조 제외하고 파일만 전송
+          target: "/home/${{ secrets.PROD_USERNAME }}//backend/temp" # 임시 폴더로 전송
+          strip_components: 1
 
-      # 3. 서버 내 애플리케이션 재시작 (Staging 모드 검증 후 실행 권장)
-      - name: Restart Spring Boot Application
+      # 3. 무중단 배포 스크립트 실행 (핵심 수정 부분)
+      - name: Execute Blue-Green Deployment
         uses: appleboy/ssh-action@master
         with:
           host: ${{ secrets.PROD_HOST }}
@@ -543,12 +548,19 @@ jobs:
           key: ${{ secrets.PROD_KEY }}
           port: ${{ secrets.PROD_PORT || 22 }}
           script: |
-            cd /home/${{ secrets.PROD_USERNAME }}/backend
-            # 기존 프로세스 종료 및 새 JAR 실행 스크립트 호출
-            sh restart.sh
+            # JAR 파일명 추출 및 경로 설정
+            JAR_NAME=$(ls -t /home/${{ secrets.PROD_USERNAME }}/backend/temp/*.jar | head -1)
+            DEPLOY_SCRIPT="/home/${{ secrets.PROD_USERNAME }}/deploy/deploy.sh"
+            
+            # 스크립트 실행 권한 부여
+            chmod +x $DEPLOY_SCRIPT
+            
+            # 무중단 배포 스크립트 호출 (신규 JAR 경로를 인자로 전달)
+            # 예: ./deploy.sh /home/ubuntu/backend/temp/app-v1.jar
+            $DEPLOY_SCRIPT $JAR_NAME
 
       # 4. 배포 결과 알림 (Discord)
-      - name: Notify Deployment Result to Discord
+      - name: Notify Deployment Result
         if: always()
         uses: sarisia/actions-status-discord@v1
         with:
@@ -564,10 +576,182 @@ jobs:
 
 </div>
 </details>
+<br>
+
+**프론트엔드 워크플로우**
+
+- frontend의 dist 폴더를 전송
+- 파일을 하나씩 복사하는게 아닌 mv를 이용한 원자적 교체(Atomic Swap)를 진행
 
 <details>
 <summary>Front 워크플로우</summary>
 <div markdown="1">
+
+```
+name: Frontend CD - Production Deploy
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      # 1. 빌드 산출물(dist) 다운로드
+      - name: Download Build Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: frontend-dist-${{ github.sha }}
+          path: ./dist
+
+      # 2. 운영 서버로 dist 폴더 전송
+      - name: Transfer Dist to Production
+        uses: appleboy/scp-action@master
+        with:
+          host: ${{ secrets.PROD_HOST }}
+          username: ${{ secrets.PROD_USERNAME }}
+          key: ${{ secrets.PROD_KEY }}
+          port: ${{ secrets.PROD_PORT || 22 }}
+          source: "./dist/*"
+          target: "/home/${{ secrets.PROD_USERNAME }}/frontend/temp" # 임시 폴더
+          strip_components: 1
+
+      # 3. 정적 파일 교체 스크립트 실행
+      - name: Atomic Swap Static Files
+        uses: appleboy/ssh-action@master
+        with:
+          host: ${{ secrets.PROD_HOST }}
+          username: ${{ secrets.PROD_USERNAME }}
+          key: ${{ secrets.PROD_KEY }}
+          script: |
+            FRONTEND_DIR="/home/${{ secrets.PROD_USERNAME }}/frontend"
+            
+            # 기존 dist가 있다면 백업(이름 변경)하고 새 dist를 배치
+            rm -rf $FRONTEND_DIR/dist_old
+            [ -d "$FRONTEND_DIR/dist" ] && mv $FRONTEND_DIR/dist $FRONTEND_DIR/dist_old
+            
+            mv $FRONTEND_DIR/temp $FRONTEND_DIR/dist
+            
+            # Caddy 설정이 dist 폴더를 보고 있다면 별도 reload 없이 즉시 반영됨
+            echo "React 배포가 완료되었습니다."
+
+      # 4. 결과 알림 (Discord)
+      - name: Notify
+        if: always()
+        uses: sarisia/actions-status-discord@v1
+        with:
+          webhook: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          title: "Frontend Deployment ${{ job.status }}"
+```
+
+</div>
+</details>
+<br>
+
+**AI 워크플로우**
+
+- Python은 소스 코드 자체를 실행하기 때문에 CI에서 결과파일만 Artifact에 저장하고있음
+- 따라서 CD에서도 직접 코드 전송
+
+<details>
+<summary>AI 워크플로우</summary>
+<div markdown="1">
+
+```
+name: AI CD - Production Deploy
+
+on:
+  push:
+    branches:
+      - main  # main 브랜치에 코드가 합쳐질 때 실행
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    # CI가 성공했을 때만 실행되도록 하려면 아래 주석을 해제하고 CI 워크플로우 이름을 적으세요
+    # needs: full-check 
+
+    steps:
+      # 1. 최신 소스 코드 가져오기
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      # 2. 운영 서버로 소스 전송 (최적화 버전)
+      - name: Transfer Source to Production
+        uses: appleboy/scp-action@master
+        with:
+          host: ${{ secrets.PROD_HOST }}
+          username: ${{ secrets.PROD_USERNAME }}
+          key: ${{ secrets.PROD_KEY }}
+          port: ${{ secrets.PROD_PORT || 22 }}
+          source: "./*"
+          target: "/home/${{ secrets.PROD_USERNAME }}/fastapi-app"
+          rm: true  # 전송 전 target 폴더의 기존 파일들을 삭제하여 찌꺼기 방지
+          strip_components: 0
+          # 운영 환경에 필요 없는 파일은 제외하여 전송 속도 향상
+          exclude: |
+            .git
+            .github
+            tests
+            .pytest_cache
+            htmlcov
+            .gitignore
+            *.pyc
+            __pycache__
+
+      # 3. 서버 내에서 프로세스 재시작
+      - name: Restart FastAPI Application
+        uses: appleboy/ssh-action@master
+        with:
+          host: ${{ secrets.PROD_HOST }}
+          username: ${{ secrets.PROD_USERNAME }}
+          key: ${{ secrets.PROD_KEY }}
+          port: ${{ secrets.PROD_PORT || 22 }}
+          script: |
+            cd /home/${{ secrets.PROD_USERNAME }}/fastapi-app
+            
+            # 1. 기존 프로세스 종료 (8000 포트 점유 중인 앱 확인)
+            OLD_PID=$(lsof -t -i :8000)
+            if [ ! -z "$OLD_PID" ]; then
+                echo "기존 FastAPI 프로세스(PID: $OLD_PID)를 종료합니다."
+                kill -15 $OLD_PID
+                sleep 2
+            fi
+            
+            # 2. 가상환경 활성화 및 의존성 업데이트
+            # 서버에 venv가 이미 설치되어 있다고 가정합니다.
+            if [ -d "venv" ]; then
+                source venv/bin/activate
+                pip install --upgrade pip
+                pip install -r requirements.txt
+            else
+                echo "가상환경(venv)을 찾을 수 없습니다. 서버 설정을 확인하세요."
+                exit 1
+            fi
+            
+            # 3. 서비스 실행 (백그라운드)
+            # main:app 부분은 실제 진입점 파일명에 맞춰 수정하세요.
+            nohup uvicorn main:app --host 0.0.0.0 --port 8000 > fastapi.log 2>&1 &
+            
+            echo "FastAPI 배포 및 재시작이 완료되었습니다."
+
+      # 4. 배포 결과 알림 (Discord)
+      - name: Notify Deployment Result
+        if: always()
+        uses: sarisia/actions-status-discord@v1
+        with:
+          webhook: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          title: "AI(FastAPI) Deployment ${{ job.status }}"
+          description: |
+            **Result:** ${{ job.status }}
+            **Branch:** main
+            **Commit:** ${{ github.sha }}
+            **Environment:** Production
+          color: ${{ job.status == 'success' && '0x00ff00' || '0xff0000' }}
+```
+
 </div>
 </details>
 
