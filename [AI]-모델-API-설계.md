@@ -1141,3 +1141,13 @@ curl -X POST "http://localhost:8000/api/v1/llm/extract/strengths" \
 
 이 문서들은 Pydantic 모델을 기반으로 자동 생성되며, 모든 엔드포인트의 요청/응답 스키마를 확인할 수 있습니다.
 
+---
+
+## 관련 문서
+
+- [FINAL_ARCHITECTURE.md](FINAL_ARCHITECTURE.md): 통합 아키텍처 개요
+- [ARCHITECTURE.md](ARCHITECTURE.md): 모듈화 아키텍처 상세
+- [LLM_SERVICE_DESIGN.md](LLM_SERVICE_DESIGN.md): LLM 서비스 설계 상세
+- [RAG_ARCHITECTURE.md](RAG_ARCHITECTURE.md): RAG 아키텍처 상세
+- [PRODUCTION_INFRASTRUCTURE.md](PRODUCTION_INFRASTRUCTURE.md): 인프라 및 배포 계획
+- [EXTERNAL_SYSTEM_INTEGRATION.md](EXTERNAL_SYSTEM_INTEGRATION.md): 외부 시스템 통합 설계
