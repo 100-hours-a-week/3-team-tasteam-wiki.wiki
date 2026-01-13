@@ -77,36 +77,79 @@
 
 ## **모듈 구성(구현 단서)**
 
+- 구현 관점에서 이 도메인은 “하나의 문서로 합의”하지만, 의존성 분리를 위해 코드를 아래처럼 **논리 모듈(패키지/컴포넌트)로 분리(권장)** 한다.
+  - 주의: 아래 모듈들은 “현재 존재한다”는 의미가 아니라, 구현 시 생성/분리해야 하는 책임 단위다.
+  - `Member Profile` 논리 모듈: 내 프로필 수정, 회원 탈퇴(상태 전이)
+  - `MyPage Read` 논리 모듈: `GET /api/v1/me` 집계(내 정보 + 내 활동 프리뷰) 전용 읽기 유스케이스
+  - `Favorite` 논리 모듈: 개인 찜 + 하위그룹 찜 + 찜 상태 조회
+  - 경계 원칙(권장)
+    - `MyPage Read`는 “조합(read)”만 담당하고, 다른 도메인이 이를 호출/의존하지 않는다.
+    - `Favorite`는 음식점/하위그룹의 “존재/권한”만 참조하고, 음식점/그룹 도메인의 쓰기 로직을 직접 호출하지 않는다.
+    - `Member Profile`은 회원 테이블 상태 전이의 단일 책임을 가진다(찜/리뷰/그룹 정리 정책은 별도 결정).
+
 - HTTP 레이어
-  - Public API: 마이페이지 조회/수정/탈퇴, 개인 찜 목록/등록/삭제, 하위그룹 찜 목록/등록/삭제, 음식점 찜 상태 조회
+  - MyPage Read API: `GET /api/v1/me`
+  - Member Profile API: `PATCH /api/v1/me/profile`, `DELETE /api/v1/me`
+  - Favorite API: `GET/POST/DELETE /api/v1/me/favorites/restaurants`, `GET /api/v1/restaurants/{restaurantId}/favorite-status`, `GET/POST/DELETE /api/v1/subgroups/{subgroupId}/favorites`
 - Application 레이어(유스케이스)
-  - 마이페이지 조회 유스케이스: 인증 → member 조회 → (옵션) 그룹요청/리뷰 프리뷰 조회(커서/인덱스 기반) → 응답 조합
-  - 회원 정보 수정 유스케이스: 인증 → 입력 검증 → member update
-  - 회원 탈퇴 유스케이스: 인증 → 상태 전이(WITHDRAWN) → soft delete 처리 → (의존) 인증 토큰 무효화 트리거
-  - 찜 유스케이스(개인/하위그룹): 인증 → 대상 리소스 존재/권한 확인 → insert/delete(유니크 기반) → 응답
-  - 음식점 찜 상태 조회 유스케이스: 인증 → 개인 찜 여부 조회 → (옵션) 하위그룹별 찜 여부 조합 → 응답
+  - Member Profile
+    - 회원 정보 수정: 인증 → 입력 검증 → `member` update
+    - 회원 탈퇴: 인증 → 상태 전이(WITHDRAWN) + soft delete → (의존) Auth 토큰 무효화 트리거
+  - MyPage Read
+    - 마이페이지 조회: 인증 → `member` 조회 → 그룹요청/리뷰 프리뷰 조회(커서/인덱스 기반) → 응답 조합
+  - Favorite
+    - 개인/하위그룹 찜: 인증 → 대상 리소스 존재/권한 확인 → insert/delete(유니크 기반) → 응답
+    - 음식점 찜 상태 조회: 인증 → 개인 찜 여부 조회 → (옵션) 하위그룹별 찜 여부 조합 → 응답
 - Persistence 레이어
-  - MemberRepository, FavoriteRepository(member/subgroup), MyPageReadRepository(조합 조회)
+  - Member Profile: `MemberRepository`
+  - MyPage Read: `MyPageReadRepository`(조합 조회 전용)
+  - Favorite: `FavoriteRepository(member/subgroup)`
 
 ## **의존성 관계(Dependency Graph)**
 
 ```mermaid
 flowchart LR
-  subgraph MemberDomain["Member Domain<br/>MyPage + Favorite"]
+  subgraph MemberDomain["Member Domain<br/>Profile + MyPage Read + Favorite"]
     ApiLayer["HTTP API Layer"]
-    UseCaseLayer["Use-case Layer"]
-    Db[(DB: member<br/>member_favorite_restaurant<br/>subgroup_favorite_restaurant)]
-    ReadDb[(DB: group/group_member<br/>subgroup/subgroup_member<br/>group_request<br/>review<br/>restaurant)]
+
+    subgraph ProfileModule["Member Profile Module"]
+      ProfileUC["Profile Use-cases"]
+      MemberDb[(DB: member)]
+    end
+
+    subgraph MyPageModule["MyPage Read Module"]
+      MyPageUC["MyPage Read Use-cases"]
+    end
+
+    subgraph FavoriteModule["Favorite Module"]
+      FavoriteUC["Favorite Use-cases"]
+      FavoriteDb[(DB: member_favorite_restaurant<br/>subgroup_favorite_restaurant)]
+    end
   end
 
   AuthDomain["Auth Domain<br/>AccessToken"]
   UploadDomain["Image/Upload Domain<br/>S3/CloudFront"]
+  RestaurantRead["Restaurant Read<br/>via DB/repository"]
+  ReviewRead["Review Read<br/>via DB/repository"]
+  GroupRead["Group/Membership Read<br/>via DB/repository"]
 
-  ApiLayer --> UseCaseLayer
-  UseCaseLayer --> Db
-  UseCaseLayer --> ReadDb
+  ApiLayer --> ProfileUC
+  ApiLayer --> MyPageUC
+  ApiLayer --> FavoriteUC
+
+  ProfileUC --> MemberDb
+  FavoriteUC --> FavoriteDb
+
   ApiLayer --> AuthDomain
-  UseCaseLayer --> UploadDomain
+  ProfileUC --> UploadDomain
+  FavoriteUC --> UploadDomain
+
+  MyPageUC --> MemberDb
+  MyPageUC --> ReviewRead
+  MyPageUC --> GroupRead
+
+  FavoriteUC --> RestaurantRead
+  FavoriteUC --> GroupRead
 ```
 
 <br>
