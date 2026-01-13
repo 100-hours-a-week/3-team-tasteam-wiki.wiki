@@ -1,6 +1,6 @@
 | 항목 | 내용 |
 |---|---|
-| 문서 제목 | 음식점·리뷰(Restaurant·Review) 테크 스펙 |
+| 문서 제목 | 음식점+리뷰(Restaurant+Review) 테크 스펙 |
 | 문서 목적 | 음식점 조회(주변/상세)와 리뷰 작성/조회/삭제의 데이터·흐름·API·운영 정책을 “문서만 보고 개발 가능한 수준”으로 고정한다. |
 | 작성 및 관리 | Backend Team |
 | 최초 작성일 | 2026.01.13 |
@@ -77,19 +77,28 @@
 
 ## **모듈 구성(구현 단서)**
 
+- 구현 관점에서 이 도메인은 “하나의 문서로 합의”하지만, 코드는 아래처럼 **2개 모듈로 분리**되는 것을 기본값으로 둔다.
+  - `Restaurant` 모듈: 음식점 조회/관리(내부) + 음식점에 귀속된 읽기 모델(AI 요약/이미지/카테고리)
+  - `Review` 모듈: 리뷰 CRUD(작성/조회/삭제) + 음식점 리뷰 목록
+  - 경계 원칙(권장): `Review` → `Restaurant`(존재/조회) 방향의 단방향 의존을 기본으로 하고, `Restaurant`은 `Review`의 유스케이스를 직접 호출하지 않는다(집계는 read model/프로젝션으로 해결).
+
 - HTTP 레이어
-  - Public API: 음식점 목록/단건/음식점 리뷰 목록, 리뷰 작성/단건/삭제
-  - Internal API: 음식점 수정/삭제(`/internal/**`)
+  - Restaurant Public API: 음식점 목록/단건/음식점 리뷰 목록(리뷰는 Review 모듈이 제공하되 URL은 restaurant 하위로 유지)
+  - Review Public API: 리뷰 작성/단건/삭제
+  - Restaurant Internal API: 음식점 수정/삭제(`/internal/**`)
 - Application 레이어(유스케이스)
-  - 음식점 목록 조회: 좌표 검증 → 반경/정렬 기준 결정 → PostGIS 거리 기반 조회 → 카테고리/썸네일 조합
-  - 음식점 단건 조회: 음식점 조회 → 주소/카테고리/이미지/AI 요약 조합 → (선택) 찜 여부(isFavorite) 제거 정책 적용
-  - 음식점 리뷰 목록 조회: 음식점 존재 확인 → 커서 기반 조회 → 작성자/키워드/썸네일 조합
-  - 리뷰 작성: 권한 검증(그룹/하위그룹) → 입력 검증 → 리뷰 저장 → 키워드/이미지 연결 저장
-  - 리뷰 단건 조회: 리뷰 조회(soft delete 제외) → 음식점/작성자/키워드/이미지 조합
-  - 리뷰 삭제: 작성자 본인 검증 → soft delete(`deleted_at`) + 후속 정리(이미지 링크)
-  - 내부 음식점 수정/삭제: 관리자 권한 검증 → 업데이트/삭제(soft delete)
+  - Restaurant
+    - 음식점 목록 조회: 좌표 검증 → 반경/정렬 기준 결정 → PostGIS 거리 기반 조회 → 카테고리/썸네일 조합
+    - 음식점 단건 조회: 음식점 조회 → 주소/카테고리/이미지/AI 요약 조합 → (선택) `recommendStat` 조합(집계 전략은 Open Questions)
+    - 내부 음식점 수정/삭제: 관리자 권한 검증 → 업데이트/삭제(soft delete)
+  - Review
+    - 음식점 리뷰 목록 조회: 음식점 존재 확인(restaurant) → 커서 기반 조회 → 작성자/키워드/썸네일 조합
+    - 리뷰 작성: 권한 검증(그룹/하위그룹) → 입력 검증 → 리뷰 저장 → 키워드/이미지 연결 저장
+    - 리뷰 단건 조회: 리뷰 조회(soft delete 제외) → 음식점/작성자/키워드/이미지 조합
+    - 리뷰 삭제: 작성자 본인 검증 → soft delete(`deleted_at`) + 매핑 정리 정책 적용
 - Persistence 레이어
-  - RestaurantRepository(+GeoQuery), ReviewRepository, ReviewKeywordRepository, ReviewImageRepository, ReadModelRepository(AI)
+  - Restaurant: `RestaurantRepository(+GeoQuery)`, `RestaurantCategoryRepository`, `RestaurantImageRepository`, `RestaurantAiReadRepository`
+  - Review: `ReviewRepository`, `ReviewKeywordRepository`, `ReviewImageRepository`
 
 ## **의존성 관계(Dependency Graph)**
 
@@ -97,8 +106,16 @@
 flowchart LR
   subgraph RDomain["Restaurant+Review Domain"]
     ApiLayer["HTTP API Layer"]
-    UseCaseLayer["Use-case Layer"]
-    Rdb[(DB: restaurant/restaurant_address/restaurant_image<br/>review/review_image/review_keyword)]
+
+    subgraph RestaurantModule["Restaurant Module"]
+      RestaurantUC["Restaurant Use-cases"]
+      RestaurantDb[(DB: restaurant/restaurant_address<br/>restaurant_food_category/food_category<br/>restaurant_image/ai_restaurant_*)]
+    end
+
+    subgraph ReviewModule["Review Module"]
+      ReviewUC["Review Use-cases"]
+      ReviewDb[(DB: review/review_keyword/keyword<br/>review_image)]
+    end
   end
 
   AuthDomain["Auth Domain<br/>AccessToken"]
@@ -106,12 +123,19 @@ flowchart LR
   GroupDomain["Group Domain<br/>group/subgroup membership"]
   UploadDomain["Upload Domain<br/>image + S3/CloudFront"]
 
-  ApiLayer --> UseCaseLayer
-  UseCaseLayer --> Rdb
+  ApiLayer --> RestaurantUC
+  ApiLayer --> ReviewUC
+
+  RestaurantUC --> RestaurantDb
+  ReviewUC --> ReviewDb
+
+  ReviewUC --> RestaurantUC
+
   ApiLayer --> AuthDomain
-  UseCaseLayer --> MemberDomain
-  UseCaseLayer --> GroupDomain
-  UseCaseLayer --> UploadDomain
+  ReviewUC --> MemberDomain
+  ReviewUC --> GroupDomain
+  RestaurantUC --> UploadDomain
+  ReviewUC --> UploadDomain
 ```
 
 <br>
@@ -457,7 +481,8 @@ flowchart LR
 5) 리뷰 중복 정책: 동일 컨텍스트(restaurant+member+group(+subgroup)) 중복 작성 허용/금지? (Owner: @Backend+PM, Due: TBD)  
 6) 리뷰 삭제 시 매핑 테이블(`review_keyword/review_image`)을 유지할까, 정리할까? (Owner: @Backend, Due: TBD)  
 7) 음식점 단건의 `isFavorite`(v2 이후 제거 예정) 처리: 제거 일정 전까지는 어디서 계산할까? (회원 도메인 조합 vs 프론트에서 별도 호출) (Owner: @Backend+FE, Due: TBD)  
-8) 삭제된 음식점/리뷰에 대한 표준 응답: 404 vs 204(멱등) 중 무엇을 채택할까? (Owner: @Backend, Due: TBD)
+8) 음식점 상세의 `recommendStat`(추천/비추천 집계)을 어디서/어떻게 제공할까? (리뷰 테이블 실시간 집계 vs 별도 projection 테이블 vs AI read model 활용) (Owner: @Backend, Due: TBD)  
+9) 삭제된 음식점/리뷰에 대한 표준 응답: 404 vs 204(멱등) 중 무엇을 채택할까? (Owner: @Backend, Due: TBD)
 
 <br>
 
