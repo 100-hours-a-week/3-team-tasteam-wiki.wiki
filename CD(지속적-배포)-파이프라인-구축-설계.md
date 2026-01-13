@@ -456,6 +456,186 @@ jobs:
 </div>
 </details>
 
+<details>
+<summary>Frontend 롤백 워크플로우</summary>
+<div markdown="1">
+
+```
+name: Frontend Rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: '롤백할 과거 성공한 CI Run ID'
+        required: true
+        type: string
+      artifact_name:
+        description: '롤백할 아티팩트 이름 (예: frontend-dist-sha값)'
+        required: true
+        type: string
+
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    steps:
+      # 1. 특정 Run ID로부터 빌드된 정적 파일(dist.zip 등) 다운로드
+      - name: Download Build Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ github.event.inputs.artifact_name }}
+          run-id: ${{ github.event.inputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ./rollback-temp
+
+      # 2. 서버의 임시 디렉토리로 정적 파일 전송
+      - name: Transfer Static Files to Production
+        uses: appleboy/scp-action@master
+        with:
+          host: ${{ secrets.PROD_HOST }}
+          username: ${{ secrets.PROD_USERNAME }}
+          key: ${{ secrets.PROD_KEY }}
+          port: ${{ secrets.PROD_PORT || 22 }}
+          source: "./rollback-temp/*"
+          target: "/home/${{ secrets.PROD_USERNAME }}/frontend-rollback"
+          strip_components: 1
+
+      # 3. 정적 파일 교체 및 웹 서버 반영
+      - name: Switch Frontend Files
+        uses: appleboy/ssh-action@master
+        with:
+          host: ${{ secrets.PROD_HOST }}
+          username: ${{ secrets.PROD_USERNAME }}
+          key: ${{ secrets.PROD_KEY }}
+          port: ${{ secrets.PROD_PORT || 22 }}
+          script: |
+            # 1. 운영 경로와 백업 경로 설정
+            WEB_ROOT="/var/www/frontend" # 실제 서비스 중인 경로
+            TEMP_DIR="/home/${{ secrets.PROD_USERNAME }}/frontend-rollback"
+            
+            # 2. 기존 파일 백업 (선택 사항) 및 교체
+            # sudo가 필요한 경우를 대비해 sudo 권한이 필요할 수 있습니다.
+            sudo rm -rf $WEB_ROOT/*
+            sudo cp -r $TEMP_DIR/* $WEB_ROOT/
+            
+            # 3. 웹 서버 캐시 초기화 또는 재시작 (Caddy/Nginx)
+            # Caddy의 경우 정적 파일 변경은 즉시 반영되지만, 안전을 위해 reload 할 수 있습니다.
+            sudo caddy reload --config /etc/caddy/Caddyfile
+            
+            # 4. 임시 파일 삭제
+            rm -rf $TEMP_DIR/*
+            echo "Frontend rollback to ${{ github.event.inputs.artifact_name }} completed."
+
+      # 4. 결과 알림
+      - name: Notify Rollback Result
+        if: always()
+        uses: sarisia/actions-status-discord@v1
+        with:
+          webhook: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          title: "Frontend Rollback ${{ job.status }}"
+          description: |
+            **Result:** ${{ job.status }}
+            **Target Artifact:** ${{ github.event.inputs.artifact_name }}
+            **Executor:** ${{ github.actor }}
+          color: ${{ job.status == 'success' && '0x00ff00' || '0xff0000' }}
+```
+
+</div>
+</details>
+
+<details>
+<summary>AI 롤백 워크플로우</summary>
+<div markdown="1">
+
+```
+name: FastAPI Rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: '롤백할 과거 성공한 CI Run ID'
+        required: true
+        type: string
+      artifact_sha:
+        description: '롤백할 아티팩트 SHA'
+        required: true
+        type: string
+
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    steps:
+      # 1. 과거 아티팩트 다운로드
+      - name: Download Past Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: fastapi-app-${{ github.event.inputs.artifact_sha }}
+          run_id: ${{ github.event.inputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ./rollback-temp
+
+      # 2. 서버로 전송
+      - name: Transfer Past Code to Production
+        uses: appleboy/scp-action@master
+        with:
+          host: ${{ secrets.PROD_HOST }}
+          username: ${{ secrets.PROD_USERNAME }}
+          key: ${{ secrets.PROD_KEY }}
+          port: ${{ secrets.PROD_PORT || 22 }}
+          source: "./rollback-temp/*"
+          target: "/home/${{ secrets.PROD_USERNAME }}/ai"
+          strip_components: 1
+
+      # 3. 프로세스 재시작 (단순 덮어쓰기 및 재실행)
+      - name: Restart FastAPI Application
+        uses: appleboy/ssh-action@master
+        with:
+          host: ${{ secrets.PROD_HOST }}
+          username: ${{ secrets.PROD_USERNAME }}
+          key: ${{ secrets.PROD_KEY }}
+          port: ${{ secrets.PROD_PORT || 22 }}
+          script: |
+            cd /home/${{ secrets.PROD_USERNAME }}/ai
+            
+            # 1. 기존 FastAPI 프로세스 종료 (포트 8000 기준)
+            echo "Stopping existing FastAPI process..."
+            fuser -k 8000/tcp || true
+            
+            # 2. 의존성 재설치 (롤백 버전의 환경 유지)
+            source venv/bin/activate
+            pip install -r requirements.txt
+            
+            # 3. 새 프로세스 실행
+            echo "Starting FastAPI with rolled back version..."
+            nohup uvicorn main:app --host 0.0.0.0 --port 8000 > nohup.out 2>&1 &
+            
+            # 4. 간단한 확인
+            sleep 3
+            if ps -ef | grep -v grep | grep uvicorn > /dev/null
+            then
+              echo "FastAPI Rollback Success!"
+            else
+              echo "FastAPI Rollback Failed!"
+              exit 1
+            fi
+
+      # 4. 결과 알림
+      - name: Notify Rollback Result
+        if: always()
+        uses: sarisia/actions-status-discord@v1
+        with:
+          webhook: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          title: "FastAPI Rollback ${{ job.status }}"
+          description: |
+            **Result:** ${{ job.status }}
+            **Artifact:** ${{ github.event.inputs.artifact_sha }}
+          color: ${{ job.status == 'success' && '0x00ff00' || '0xff0000' }}
+```
+
+</div>
+</details>
+
 ---
 
 # 8. CD 파이프라인 다이어그램
