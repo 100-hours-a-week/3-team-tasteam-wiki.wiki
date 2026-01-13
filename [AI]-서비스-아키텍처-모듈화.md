@@ -615,11 +615,23 @@ def extract_strengths_multiple_restaurants_vllm(self, restaurants_data: List[Dic
 
 ---
 
+## 관련 문서
+
+- [FINAL_ARCHITECTURE.md](FINAL_ARCHITECTURE.md): 통합 아키텍처 개요
+- [LLM_SERVICE_DESIGN.md](LLM_SERVICE_DESIGN.md): LLM 서비스 설계 상세
+- [RAG_ARCHITECTURE.md](RAG_ARCHITECTURE.md): RAG 아키텍처 상세
+- [API_SPECIFICATION.md](API_SPECIFICATION.md): API 인터페이스 명세
+- [PRODUCTION_INFRASTRUCTURE.md](PRODUCTION_INFRASTRUCTURE.md): 인프라 및 배포 계획
+- [EXTERNAL_SYSTEM_INTEGRATION.md](EXTERNAL_SYSTEM_INTEGRATION.md): 외부 시스템 통합 설계
+
+---
+
 ## 결론
 
 본 프로젝트의 모듈화 설계는 **팀 서비스 시나리오에 부합**하며, 다음과 같은 효과를 제공합니다:
 
 - **변경 영향 범위 최소화**: 평균 1개 파일만 수정 (75-90% 시간 단축)
+- **독립적 개발 및 배포**: 팀원별 모듈 담당, 병렬 개발 가능
 - **기술 스택 교체 용이**: 모듈별 독립적 교체 (LLM 모델, 벡터 DB 등)
 - **테스트 용이성**: 모듈별 단위 테스트, Mock 객체 주입 용이 (80% 시간 단축)
 - **확장성**: 새 기능 추가 시 기존 코드 수정 최소화
