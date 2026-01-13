@@ -935,3 +935,14 @@ if cached_result:
 
 **결론:**
 현재 아키텍처는 프로젝트의 요구사항에 적합하며, 향후 확장에도 대비되어 있습니다. MCP 도입은 현재 필요하지 않으나, 복잡한 도구 체인이 필요해지면 재검토할 수 있습니다.
+
+---
+
+## 관련 문서
+
+- [FINAL_ARCHITECTURE.md](FINAL_ARCHITECTURE.md): 통합 아키텍처 개요
+- [ARCHITECTURE.md](ARCHITECTURE.md): 모듈화 아키텍처 상세
+- [LLM_SERVICE_DESIGN.md](LLM_SERVICE_DESIGN.md): LLM 서비스 설계 상세
+- [RAG_ARCHITECTURE.md](RAG_ARCHITECTURE.md): RAG 아키텍처 상세
+- [API_SPECIFICATION.md](API_SPECIFICATION.md): API 인터페이스 명세
+- [PRODUCTION_INFRASTRUCTURE.md](PRODUCTION_INFRASTRUCTURE.md): 인프라 및 배포 계획
