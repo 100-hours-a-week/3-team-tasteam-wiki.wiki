@@ -194,167 +194,216 @@
 ```
 ```
 
-### 3. 강점 추출 파이프라인 (하이브리드 방식: Phase 1, 2, 3 + 단일/2단계 자동 선택)
+### 3. 강점 추출 파이프라인 (구조화된 Step A~H 파이프라인)
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│        강점 추출 파이프라인 (하이브리드 + Phase 1,2,3)        │
+│          강점 추출 파이프라인 (Step A~H)                      │
 └─────────────────────────────────────────────────────────────┘
 
-입력: target_restaurant_id, food_category_id, query
+입력: restaurant_id, strength_type, category_filter, ...
          │
          ▼
 ┌─────────────────────────────────────────────────────────────┐
-│              Phase 1: 대표 벡터 기반 비교군 선정             │
+│              Step A: 타겟 긍정 근거 후보 수집                │
 └─────────────────────────────────────────────────────────────┘
          │
          ▼
 ┌─────────────────┐
-│ 1. 타겟 레스토랑 │
-│    대표 벡터     │
+│ 1. Qdrant 필터  │
+│    검색          │
+│ - restaurant_id │
+│   필터          │
+│ - 최신 6개월     │
+│ - 상위 300개    │
+│ - (옵션) rating │
+└────────┬────────┘
+         │
+         ▼
+┌─────────────────────────────────────────────────────────────┐
+│              Step B: 강점 후보 생성 (LLM 구조화 출력)        │
+└─────────────────────────────────────────────────────────────┘
+         │
+         ▼
+┌─────────────────┐
+│ 1. LLM 추론     │
+│ - 프롬프트 생성  │
+│ - 구조화 출력    │
+│   (aspect,      │
+│   claim,        │
+│   evidence_     │
+│   quotes,       │
+│   evidence_     │
+│   review_ids)   │
+└────────┬────────┘
+         │
+         ▼
+┌─────────────────────────────────────────────────────────────┐
+│              Step C: 강점별 근거 확장/검증                   │
+└─────────────────────────────────────────────────────────────┘
+         │
+         ▼
+┌─────────────────┐
+│ 1. 각 aspect별  │
+│    Qdrant 검색  │
+│ - 쿼리 생성      │
+│   (aspect 기반) │
+│ - restaurant_id │
+│   필터          │
+│ - top-N 근거    │
+│   확보          │
+└────────┬────────┘
+         │
+         ▼
+┌─────────────────┐
+│ 2. Support      │
+│    계산         │
+│ - support_count │
+│ - support_ratio │
+│ - avg rating    │
+│ - recency       │
+└────────┬────────┘
+         │
+         ▼
+┌─────────────────┐
+│ 3. 필터링       │
+│ - min_support   │
+│   통과 확인      │
+│ - 일관성 검증    │
+└────────┬────────┘
+         │
+         ▼
+┌─────────────────────────────────────────────────────────────┐
+│              Step D: 의미 중복 제거 (Connected Components)  │
+└─────────────────────────────────────────────────────────────┘
+         │
+         ▼
+┌─────────────────┐
+│ 1. 유사도 그래프 │
 │    생성          │
-│ - 리뷰 임베딩    │
-│   평균/가중평균  │
+│ - 모든 pair     │
+│   cosine sim    │
+│ - T_high=0.88   │
+│   즉시 merge    │
+│ - T_low=0.82    │
+│   가드레일      │
 └────────┬────────┘
          │
          ▼
 ┌─────────────────┐
-│ 2. 유사 레스토랑 │
-│    검색          │
-│ - food_category_│
-│   id 필터링     │
-│   (같은 카테고리 │
-│   내에서만 검색) │
-│ - 대표 벡터로    │
-│   Top-N 검색    │
-│   (Top-20)      │
+│ 2. Connected    │
+│    Components   │
+│    (Union-Find) │
+│ - 체인 케이스    │
+│   처리          │
+└────────┬────────┘
+         │
+         ▼
+┌─────────────────┐
+│ 3. 클러스터별    │
+│    병합          │
+│ - evidence 합치기│
+│ - 대표 벡터      │
+│   재계산        │
+│   (centroid)    │
+│ - 대표 aspect   │
+│   선정          │
 └────────┬────────┘
          │
          ▼
 ┌─────────────────────────────────────────────────────────────┐
-│              Phase 3: Query 기반 리뷰 검색                   │
+│        Step E~H: 비교군 기반 차별 강점 계산 (distinct일 때만)│
 └─────────────────────────────────────────────────────────────┘
          │
          ▼
 ┌─────────────────┐
-│ 3. 타겟 레스토랑 │
-│    긍정 리뷰     │
-│    검색          │
-│ - query 기반    │
-│   벡터 검색      │
+│ Step E: 비교군  │
+│    구성          │
+│ - category      │
+│   필터          │
+│ - 대표 벡터 기반 │
+│   유사 레스토랑  │
+│   검색          │
+│ - Top-20 선정   │
 └────────┬────────┘
          │
          ▼
 ┌─────────────────┐
-│ 4. 각 유사       │
-│    레스토랑      │
-│    긍정 리뷰     │
-│    검색          │
-│ - query 기반    │
-│   벡터 검색      │
-└────────┬────────┘
-         │
-         ▼
-┌─────────────────────────────────────────────────────────────┐
-│        하이브리드 방식: 토큰 수 기준 파이프라인 선택          │
-└─────────────────────────────────────────────────────────────┘
-         │
-  ├─→ 토큰 수 ≤ 임계점 (70,000 토큰)
-  │   │
-  │   ▼
-  │ ┌─────────────────────────────────────────────────────┐
-  │ │     단일 단계 파이프라인 (Phase 2 방식)              │
-  │ └─────────────────────────────────────────────────────┘
-  │   │
-  │   ▼
-  │ ┌─────────────────┐
-  │ │ Phase 2-1:      │
-  │ │ 절대적 강점     │
-  │ │ 추출            │
-  │ │ - 타겟 레스토랑 │
-  │ │ - 비교 레스토랑 │
-  │ │   각각 추출     │
-  │ └────────┬────────┘
-  │          │
-  │          ▼
-  │ ┌─────────────────┐
-  │ │ Phase 2-2:      │
-  │ │ 임베딩 기반     │
-  │ │ 차별점 계산     │
-  │ │ - 강점 임베딩   │
-  │ │ - Set 비교      │
-  │ │ - 유사도 임계값 │
-  │ └────────┬────────┘
-  │          │
-  │          ▼
-  │ ┌─────────────────┐
-  │ │ Phase 2-3:      │
-  │ │ 최종 LLM 서술   │
-  │ │ - 차별화된      │
-  │ │   강점 Top-K    │
-  │ │ - 근거 리뷰     │
-  │ └────────┬────────┘
-  │          │
-  │          ▼
-  │    출력 (단일 단계)
-  │
-  └─→ 토큰 수 > 임계점 (70,000 토큰)
-      │
-      ▼
-    ┌─────────────────────────────────────────────────────┐
-    │         2단계 파이프라인 (기존 방식)                 │
-    └─────────────────────────────────────────────────────┘
-         │
-         ▼
-┌─────────────────┐
-    │ 1단계:           │
-    │ Comparison       │
-    │ Summary 생성     │
-    │ - 동적 배치      │
-    │ - 우선순위 큐    │
-    │ - vLLM 추론      │
+│ Step F: 비교군  │
+│    강점 인덱스   │
+│    (실시간 계산) │
+│ - 각 비교군      │
+│   강점 추출      │
+│   (간단 요약)    │
 └────────┬────────┘
          │
          ▼
 ┌─────────────────┐
-    │ 2단계:           │
-    │ Target           │
-    │ Restaurant       │
-    │ Strength 생성    │
-    │ - 우선순위 큐    │
-    │ - vLLM 추론      │
+│ Step G: 타겟 vs │
+│    비교군 유사도 │
+│ - 각 타겟 aspect│
+│   벡터           │
+│ - 비교군 aspect  │
+│   풀에서 max_sim │
+│ - distinct =    │
+│   1 - max_sim   │
 └────────┬────────┘
          │
          ▼
-        출력 (2단계)
-
+┌─────────────────┐
+│ Step H: 최종    │
+│    점수 계산     │
+│ - rep = log(1+  │
+│   support_count)│
+│   * recency     │
+│ - final = rep * │
+│   (1 + alpha *  │
+│   distinct)     │
+└────────┬────────┘
+         │
+         ▼
 출력: {
   restaurant_id,
-  comparison_summary,  // 2단계 파이프라인에서만
-  target_restaurant_strength,
-  target_reviews,
-  comparison_reviews,
-  target_count,
-  comparison_count
+  strength_type,
+  strengths: [
+    {
+      aspect,
+      claim,
+      strength_type,
+      support_count,
+      support_ratio,
+      distinct_score,      // distinct일 때만
+      closest_competitor_  // distinct일 때만
+      sim,
+      closest_competitor_id,
+      evidence: [          // 3~5개 스니펫
+        {
+          review_id,
+          snippet,
+          rating,
+          created_at
+        }
+      ],
+      final_score
+    }
+  ],
+  total_candidates,
+  validated_count
 }
 ```
 
-**하이브리드 방식:**
-- **토큰 수 기준 자동 선택**: 비교 대상 리뷰의 총 토큰 수를 계산하여 파이프라인 자동 선택
-- **단일 단계 파이프라인** (토큰 수 ≤ 70,000): Phase 2 방식 사용 (임베딩 기반 차별점 계산)
-  - 정확도 향상: 원본 리뷰 직접 비교
-  - 처리 시간 단축: 요약 단계 생략
-- **2단계 파이프라인** (토큰 수 > 70,000): 기존 방식 사용 (comparison_summary 생성 후 strength 추출)
-  - OOM 방지: 비교 리뷰 요약으로 압축
-  - 메모리 효율성: 컨텍스트 길이 제한 내 처리
-
-**Phase 1, 2, 3 방식:**
-- **Phase 1**: 대표 벡터 기반 비교군 선정 (효율적 비교군 선정)
-  - `food_category_id` 필터링: 같은 카테고리 내에서만 유사 레스토랑 검색
-  - 필터링 후 대표 벡터로 유사도 검색하여 Top-20 선정
-  - 검색 횟수 대폭 감소 (100회 → 1회 + 20회)
-- **Phase 2**: 임베딩 기반 차별점 계산 (객관적 차별점 도출)
-- **Phase 3**: Query 기반 검색 (사용자 의도 반영)
+**Step A~H 파이프라인 특징:**
+- **Step A**: 타겟 긍정 근거 후보 수집 (Qdrant 필터링으로 효율적 수집)
+- **Step B**: LLM으로 구조화된 강점 후보 생성 (aspect, claim, evidence)
+- **Step C**: Qdrant 벡터 검색으로 근거 확장 및 검증 (support_count, support_ratio)
+- **Step D**: Connected Components (Union-Find)로 의미 중복 제거
+  - 이중 임계값 (T_high=0.88, T_low=0.82)
+  - Evidence overlap 가드레일 (30%)
+- **Step E~H**: 비교군 기반 차별 강점 계산 (representative vs distinct)
+  - Step E: 비교군 구성 (category 필터 + 대표 벡터 검색)
+  - Step F: 비교군 강점 인덱스 (실시간 계산 또는 캐시)
+  - Step G: 타겟 vs 비교군 유사도 (distinct = 1 - max_sim)
+  - Step H: 최종 점수 계산 (rep * (1 + alpha * distinct))
 
 ### 4. 전체 시스템 아키텍처
 
@@ -475,260 +524,132 @@
 
 ## 구현 코드
 
-### 1. 멀티스텝 파이프라인: 강점 추출 (하이브리드 방식)
+### 1. 멀티스텝 파이프라인: 강점 추출 (Step A~H 구조화된 파이프라인)
 
 ```python
-async def extract_strengths_multiple_restaurants_vllm(
+async def extract_strengths(
     self,
-    restaurants_data: List[Dict[str, Any]],
-    max_tokens_per_batch: Optional[int] = None,
-    max_retries: int = Config.MAX_RETRIES,
-) -> List[Dict[str, Any]]:
+    restaurant_id: int,
+    strength_type: str = "both",
+    category_filter: Optional[int] = None,
+    region_filter: Optional[str] = None,
+    price_band_filter: Optional[str] = None,
+    top_k: int = 10,
+    max_candidates: int = 300,
+    months_back: int = 6,
+    min_support: int = 5,
+) -> Dict[str, Any]:
     """
-    하이브리드 방식으로 여러 레스토랑의 강점을 추출
+    구조화된 강점 추출 파이프라인 (Step A~H)
     
-    토큰 수 기준으로 단일/2단계 파이프라인 자동 선택:
-    - 단일 단계 (토큰 수 ≤ 70,000): Phase 2 방식 (임베딩 기반 차별점 계산)
-    - 2단계 (토큰 수 > 70,000): comparison_summary 생성 후 strength 추출
+    프로세스:
+    1. Step A: 타겟 긍정 근거 후보 수집 (Qdrant 필터링)
+    2. Step B: 강점 후보 생성 (LLM 구조화 출력)
+    3. Step C: 강점별 근거 확장/검증 (Qdrant 벡터 검색)
+    4. Step D: 의미 중복 제거 (Connected Components)
+    5. Step E~H: 비교군 기반 차별 강점 계산 (distinct일 때만)
     """
-    # ========== 하이브리드 방식: 토큰 수 기준 파이프라인 선택 ==========
+    start_time = time.time()
     
-    # 각 레스토랑별로 토큰 수 계산 및 파이프라인 선택
-    comparison_tasks = []  # 2단계 파이프라인용
-    single_stage_restaurants = []  # 단일 단계 파이프라인용
+    # Step A: 타겟 긍정 근거 후보 수집
+    evidence_candidates = self.collect_positive_evidence_candidates(
+        restaurant_id=restaurant_id,
+        max_candidates=max_candidates,
+        months_back=months_back,
+    )
     
-    for restaurant_data in restaurants_data:
-        comparison_reviews = restaurant_data.get("comparison_reviews", [])
-        comparison_tokens = estimate_reviews_tokens(comparison_reviews)
-        should_summarize = comparison_tokens > Config.STRENGTH_COMPARISON_TOKEN_THRESHOLD
-        
-        if should_summarize:
-            # 2단계 파이프라인: comparison_summary 생성 필요
-            restaurant_id = restaurant_data["target_restaurant_id"]
-        comparison_texts = [r.get("content", "") for r in comparison_reviews]
-        
-        # 동적 배치 크기 계산
-        dynamic_batch_size = self._calculate_dynamic_batch_size(
-            comparison_texts,
-            max_tokens_per_batch
+    if not evidence_candidates:
+        return {
+            "restaurant_id": restaurant_id,
+            "strength_type": strength_type,
+            "strengths": [],
+            "total_candidates": 0,
+            "validated_count": 0,
+        }
+    
+    # Step B: 강점 후보 생성 (LLM 구조화 출력)
+    strength_candidates = self.extract_strength_candidates(
+        evidence_candidates=evidence_candidates,
+        max_tokens=4000,
+    )
+    
+    if not strength_candidates:
+        return {
+            "restaurant_id": restaurant_id,
+            "strength_type": strength_type,
+            "strengths": [],
+            "total_candidates": len(evidence_candidates),
+            "validated_count": 0,
+        }
+    
+    # Step C: 강점별 근거 확장/검증
+    validated_strengths = self.expand_and_validate_evidence(
+        strength_candidates=strength_candidates,
+        restaurant_id=restaurant_id,
+        min_support=min_support,
+    )
+    
+    if not validated_strengths:
+        return {
+            "restaurant_id": restaurant_id,
+            "strength_type": strength_type,
+            "strengths": [],
+            "total_candidates": len(evidence_candidates),
+            "validated_count": 0,
+        }
+    
+    # Step D: 의미 중복 제거 (Connected Components/Union-Find)
+    merged_strengths = self.merge_similar_strengths(
+        validated_strengths=validated_strengths,
+        threshold_high=0.88,
+        threshold_low=0.82,
+    )
+    
+    # Step E~H: 비교군 기반 차별 강점 계산 (distinct 또는 both일 때만)
+    if strength_type in ["distinct", "both"]:
+        distinct_strengths = self.calculate_distinct_strengths(
+            target_strengths=merged_strengths,
+            restaurant_id=restaurant_id,
+            category_filter=category_filter,
+            region_filter=region_filter,
+            price_band_filter=price_band_filter,
         )
         
-        # 배치로 나누기
-        batches = [
-            comparison_texts[i:i + dynamic_batch_size]
-            for i in range(0, len(comparison_texts), dynamic_batch_size)
-        ]
-        
-        # 태스크 생성
-        for batch_idx, batch_texts in enumerate(batches):
-            comparison_tasks.append((restaurant_id, batch_idx, batch_texts))
-        else:
-            # 단일 단계 파이프라인: Phase 2 방식 사용
-            single_stage_restaurants.append(restaurant_data)
+        # distinct 타입만 반환하거나, both일 때는 distinct_strengths 사용
+        if strength_type == "distinct":
+            merged_strengths = distinct_strengths
+        else:  # both
+            # representative와 distinct를 합침
+            merged_strengths = merged_strengths + distinct_strengths
     
-    # ========== 1단계: Comparison Summary 생성 (2단계 파이프라인만) ==========
+    # 최종 점수로 정렬 및 Top-K 선택
+    merged_strengths.sort(key=lambda x: x.get("final_score", 0), reverse=True)
+    final_strengths = merged_strengths[:top_k]
     
-    # 1-2. 세마포어로 동시 처리 수 제한 (OOM 방지)
-    from asyncio import Semaphore
-    semaphore = Semaphore(Config.VLLM_MAX_CONCURRENT_BATCHES)
+    # 응답 형식으로 변환
+    strengths = []
+    for strength in final_strengths:
+        strengths.append({
+            "aspect": strength.get("aspect", ""),
+            "claim": strength.get("claim", ""),
+            "strength_type": strength.get("strength_type", "representative"),
+            "support_count": strength.get("support_count", 0),
+            "support_ratio": strength.get("support_ratio", 0.0),
+            "distinct_score": strength.get("distinct_score"),
+            "closest_competitor_sim": strength.get("closest_competitor_sim"),
+            "closest_competitor_id": strength.get("closest_competitor_id"),
+            "evidence": strength.get("evidence", []),
+            "final_score": strength.get("final_score", 0.0),
+        })
     
-    # 1-3. 우선순위 큐 기반 태스크 스케줄링 (Prefill 비용 기반)
-    if Config.VLLM_USE_PRIORITY_QUEUE and Config.VLLM_PRIORITY_BY_PREFILL_COST:
-        # Prefill 비용 추정 및 우선순위 큐 생성
-        import heapq
-        priority_queue = []
-        for restaurant_id, batch_idx, comparison_texts in comparison_tasks:
-            comparison_prompt = f"""다음 리뷰들을 요약하세요:
-{chr(10).join([f"- {content}" for content in comparison_texts])}
-요약:"""
-            prefill_cost = self._estimate_prefill_cost(comparison_prompt)
-            heapq.heappush(priority_queue, (prefill_cost, batch_idx, (restaurant_id, batch_idx, comparison_texts)))
-        
-        # 우선순위 큐에서 순서대로 태스크 추출
-        sorted_tasks = [heapq.heappop(priority_queue)[2] for _ in range(len(priority_queue))]
-        comparison_tasks = sorted_tasks
-    
-    # 1-4. comparison_summary 생성 (비동기 큐)
-    async def process_comparison_batch(restaurant_id, batch_idx, comparison_texts):
-        async with semaphore:
-            comparison_prompt = f"""다음 리뷰들을 요약하세요:
-
-리뷰들:
-{chr(10).join([f"- {content}" for content in comparison_texts])}
-
-요약:"""
-            
-            responses, vllm_metrics = await self._generate_with_vllm(
-                [comparison_prompt],
-                temperature=0.3,
-                max_tokens=200
-            )
-            
-            return {
-                "restaurant_id": restaurant_id,
-                "batch_idx": batch_idx,
-                "comparison_summary": responses[0].strip() if responses else "",
-                "vllm_metrics": vllm_metrics  # Prefill/Decode 분리 메트릭
-            }
-    
-    # 모든 배치를 비동기로 동시 처리 (우선순위 큐 순서대로)
-    comparison_results = await asyncio.gather(*[
-        process_comparison_batch(restaurant_id, batch_idx, comparison_texts)
-        for restaurant_id, batch_idx, comparison_texts in comparison_tasks
-    ])
-    
-    # 1-4. 레스토랑별로 comparison_summary 집계
-    restaurant_comparison_summaries = {}
-    for result in comparison_results:
-        restaurant_id = result["restaurant_id"]
-        if restaurant_id not in restaurant_comparison_summaries:
-            restaurant_comparison_summaries[restaurant_id] = []
-        restaurant_comparison_summaries[restaurant_id].append(
-            result["comparison_summary"]
-        )
-    
-    # 집계된 summary 합치기
-    for restaurant_id, summaries in restaurant_comparison_summaries.items():
-        restaurant_comparison_summaries[restaurant_id] = " ".join(summaries)
-    
-    # ========== 2단계: Target Restaurant Strength 생성 (2단계 파이프라인만) ==========
-    
-    # 2-1. 타겟 레스토랑별로 strength 추출 태스크 생성
-    strength_tasks = []
-    for restaurant_data in restaurants_data:
-        restaurant_id = restaurant_data["target_restaurant_id"]
-        target_reviews = restaurant_data.get("target_reviews", [])
-        target_texts = [r.get("content", "") for r in target_reviews]
-        
-        comparison_summary = restaurant_comparison_summaries.get(restaurant_id, "")
-        
-        if not target_texts or not comparison_summary:
-            continue
-        
-        strength_tasks.append((restaurant_id, target_texts, comparison_summary))
-    
-    # 2-2. 우선순위 큐 기반 태스크 스케줄링 (2단계 파이프라인)
-    if Config.VLLM_USE_PRIORITY_QUEUE and Config.VLLM_PRIORITY_BY_PREFILL_COST:
-        import heapq
-        priority_queue = []
-        for restaurant_id, target_texts, comparison_summary in strength_tasks:
-            strength_prompt = f"""다음 타겟 레스토랑 리뷰와 비교 대상 요약을 보고 강점을 추출하세요:
-타겟 레스토랑 리뷰:
-{chr(10).join([f"- {text}" for text in target_texts])}
-비교 대상 요약:
-{comparison_summary}
-강점:"""
-            prefill_cost = self._estimate_prefill_cost(strength_prompt)
-            heapq.heappush(priority_queue, (prefill_cost, restaurant_id, (restaurant_id, target_texts, comparison_summary)))
-        
-        sorted_tasks = [heapq.heappop(priority_queue)[2] for _ in range(len(priority_queue))]
-        strength_tasks = sorted_tasks
-    
-    # 2-3. target_restaurant_strength 생성 (비동기 큐)
-    async def process_strength(restaurant_id, target_texts, comparison_summary):
-        async with semaphore:
-            strength_prompt = f"""다음 타겟 레스토랑 리뷰와 비교 대상 요약을 보고 강점을 추출하세요:
-
-타겟 레스토랑 리뷰:
-{chr(10).join([f"- {text}" for text in target_texts])}
-
-비교 대상 요약:
-{comparison_summary}
-
-강점:"""
-            
-            responses, vllm_metrics = await self._generate_with_vllm(
-                [strength_prompt],
-                temperature=0.1,
-                max_tokens=150
-            )
-            
-            return {
-                "restaurant_id": restaurant_id,
-                "target_restaurant_strength": responses[0].strip() if responses else "",
-                "comparison_summary": comparison_summary,
-                "vllm_metrics": vllm_metrics  # Prefill/Decode 분리 메트릭
-            }
-    
-    # 모든 strength 추출을 비동기로 동시 처리 (우선순위 큐 순서대로)
-    strength_results = await asyncio.gather(*[
-        process_strength(restaurant_id, target_texts, comparison_summary)
-        for restaurant_id, target_texts, comparison_summary in strength_tasks
-    ])
-    
-    # ========== 단일 단계 파이프라인 처리 (Phase 2 방식) ==========
-    
-    async def process_single_stage(restaurant_data):
-        """단일 단계 파이프라인: Phase 2 방식 (임베딩 기반 차별점 계산)"""
-        async with semaphore:
-            target_reviews = restaurant_data.get("target_reviews", [])
-            comparison_reviews = restaurant_data.get("comparison_reviews", [])
-            
-            # Phase 2-1: 절대적 강점 추출
-            target_strengths = await self.extract_absolute_strengths(
-                reviews=target_reviews,
-                restaurant_id=restaurant_data["target_restaurant_id"]
-            )
-            
-            # Phase 2-2: 비교군 강점 추출 및 차별점 계산
-            comparison_strengths_list = []
-            for comp_review in comparison_reviews:
-                comp_strengths = await self.extract_absolute_strengths(
-                    reviews=[comp_review],
-                    restaurant_id=comp_review.get("restaurant_id")
-                )
-                comparison_strengths_list.append(comp_strengths)
-            
-            # 임베딩 기반 차별점 계산
-            unique_strengths = vector_search.find_unique_strengths(
-                target_strengths=target_strengths,
-                comparison_strengths_list=comparison_strengths_list,
-                similarity_threshold=0.7
-            )
-            
-            # Phase 2-3: 최종 LLM 서술
-            if unique_strengths:
-                final_prompt = f"""다음은 타겟 레스토랑이 경쟁군 대비 두드러지는 강점입니다:
-{chr(10).join([f"- {s}" for s in unique_strengths])}
-타겟 레스토랑 리뷰 예시:
-{chr(10).join([f"- {r.get('content', '')}" for r in target_reviews[:5]])}
-위 강점들을 자연스러운 문장으로 서술하고, 근거가 되는 리뷰 예시를 포함하세요."""
-                
-                responses, vllm_metrics = await self._generate_with_vllm(
-                    [final_prompt],
-                    temperature=0.3,
-                    max_tokens=300
-                )
-                
-                return {
-                    "restaurant_id": restaurant_data["target_restaurant_id"],
-                    "target_restaurant_strength": responses[0].strip() if responses else "",
-                    "comparison_summary": "",  # Phase 2에서는 요약 없음
-                    "vllm_metrics": vllm_metrics
-                }
-    
-    # 단일 단계 파이프라인 처리 (우선순위 큐 적용)
-    if Config.VLLM_USE_PRIORITY_QUEUE and Config.VLLM_PRIORITY_BY_PREFILL_COST:
-        import heapq
-        priority_queue = []
-        for restaurant_data in single_stage_restaurants:
-            # Prefill 비용 추정 (대략적)
-            prefill_cost = estimate_reviews_tokens(restaurant_data.get("target_reviews", []))
-            heapq.heappush(priority_queue, (prefill_cost, restaurant_data["target_restaurant_id"], restaurant_data))
-        
-        sorted_restaurants = [heapq.heappop(priority_queue)[2] for _ in range(len(priority_queue))]
-        single_stage_results = await asyncio.gather(*[
-            process_single_stage(restaurant_data)
-            for restaurant_data in sorted_restaurants
-        ])
-    else:
-        single_stage_results = await asyncio.gather(*[
-            process_single_stage(restaurant_data)
-            for restaurant_data in single_stage_restaurants
-        ])
-    
-    # 결과 통합 (2단계 파이프라인 + 단일 단계 파이프라인)
-    return strength_results + single_stage_results
+    return {
+        "restaurant_id": restaurant_id,
+        "strength_type": strength_type,
+        "strengths": strengths,
+        "total_candidates": len(evidence_candidates),
+        "validated_count": len(merged_strengths),
+        "processing_time_ms": (time.time() - start_time) * 1000,
+    }
 ```
 
 ### 2. 동적 배치 크기 계산
@@ -930,31 +851,62 @@ JSON 형식으로 응답하세요 (overall_summary만 반환):
 }}"""
     
     return prompt
+
+def _create_strength_candidate_prompt(self, evidence_texts: List[str]) -> str:
+    """
+    Step B: 강점 후보 생성 프롬프트 (구조화된 JSON 출력)
+    
+    LLM은 aspect, claim, evidence_quotes, evidence_review_ids를 포함한 구조화된 JSON을 반환합니다.
+    """
+    evidence_text = "\n".join([f"{i+1}. {text}" for i, text in enumerate(evidence_texts)])
+    
+    prompt = f"""다음 리뷰들을 읽고 이 레스토랑의 강점을 추출하세요.
+
+리뷰들:
+{evidence_text}
+
+각 강점을 다음과 같은 구조화된 형식으로 출력하세요:
+- aspect: 강점의 카테고리 (예: "불맛", "서비스", "분위기")
+- claim: 구체적 주장 (1문장, 예: "숫불향과 화력이 좋아 불맛이 강함")
+- evidence_quotes: 근거가 되는 리뷰 문장들 (2~3개)
+- evidence_review_ids: 근거 리뷰 ID들
+
+JSON 형식으로 응답하세요:
+{{
+  "strengths": [
+    {{
+      "aspect": "불맛",
+      "claim": "숫불향과 화력이 좋아 불맛이 강함",
+      "evidence_quotes": ["숫불향이 진해서 맛있어요", "화력이 좋아 고기가 맛있네요"],
+      "evidence_review_ids": ["rev_1", "rev_2"]
+    }}
+  ]
+}}"""
+    
+    return prompt
 ```
 
 ---
 
 ## Trade-off 분석
 
-### 하이브리드 강점 추출 파이프라인
+### Step A~H 구조화된 강점 추출 파이프라인
 
-**단일 단계 vs 2단계 선택 기준:**
+**Step A~H 파이프라인 특징:**
 
-| 기준 | 단일 단계 (≤ 70,000 토큰) | 2단계 (> 70,000 토큰) |
-|------|-------------------------|---------------------|
-| **처리 시간** | 빠름 (1 LLM 호출) | 느림 (2 LLM 호출) |
-| **토큰 사용량** | 적음 | 많음 (요약 + 추출) |
-| **메모리 사용** | 높음 (전체 리뷰 로드) | 낮음 (요약만 사용) |
-| **정확도** | 높음 (전체 컨텍스트) | 중간 (요약된 컨텍스트) |
-| **OOM 위험** | 높음 (큰 입력 시) | 낮음 |
+| Step | 목적 | 장점 | Trade-off |
+|------|------|------|-----------|
+| **Step A** | 근거 후보 수집 | Qdrant 필터링으로 효율적 | 메모리 사용량 증가 (후보 저장) |
+| **Step B** | LLM 구조화 출력 | aspect, claim, evidence 명확화 | LLM 호출 1회 추가 |
+| **Step C** | 근거 확장/검증 | support_count, support_ratio 객관화 | Qdrant 검색 N회 (aspect별) |
+| **Step D** | 의미 중복 제거 | Connected Components로 정확한 클러스터링 | 유사도 계산 O(N²) |
+| **Step E~H** | 차별 강점 계산 | distinct_score로 객관적 비교 | 비교군 강점 계산 오버헤드 |
 
-**임계값 결정 근거:**
-- Qwen2.5-7B-Instruct 컨텍스트: 131,072 토큰
-- 안전 마진: 80% (104,857 토큰)
-- 타겟 리뷰: ~15,000 토큰
-- 비교 리뷰: ~70,000 토큰
-- 프롬프트/출력 오버헤드: ~15,000 토큰
-- **총합**: ~100,000 토큰 → 70,000 토큰 임계값으로 여유 확보
+**Step D (Connected Components) 선택 근거:**
+- **Union-Find 알고리즘**: O(N log N) 시간 복잡도
+- **이중 임계값 (T_high=0.88, T_low=0.82)**: 과병합 방지
+- **Evidence overlap 가드레일 (30%)**: 정확한 병합 판단
+- **DBSCAN 대비 장점**: 체인 케이스 처리 우수 (A-B, B-C 유사 → A-B-C 하나로)
 
 ### 우선순위 큐 vs FIFO 큐
 
@@ -975,55 +927,58 @@ JSON 형식으로 응답하세요 (overall_summary만 반환):
 ### 1. 멀티스텝 구조 도입 이유
 
 #### 1.1. 강점 추출의 복잡성
-- **문제**: 타겟 레스토랑의 강점을 추출하려면 비교 대상 레스토랑의 리뷰를 먼저 이해해야 함
-- **해결**: 2단계 파이프라인으로 단계별 처리
-  - 1단계: 비교 대상 레스토랑 리뷰 요약 (comparison_summary)
-  - 2단계: 타겟 레스토랑 강점 추출 (target_restaurant_strength)
+- **문제**: 타겟 레스토랑의 강점을 추출하려면 근거 수집, LLM 추출, 검증, 중복 제거, 비교군 기반 차별점 계산이 필요
+- **해결**: Step A~H 구조화된 파이프라인으로 단계별 처리
+  - Step A: 타겟 긍정 근거 후보 수집 (Qdrant 필터링)
+  - Step B: LLM으로 구조화된 강점 후보 생성 (aspect, claim, evidence)
+  - Step C: Qdrant 벡터 검색으로 근거 확장 및 검증 (support_count, support_ratio)
+  - Step D: Connected Components로 의미 중복 제거
+  - Step E~H: 비교군 기반 차별 강점 계산 (distinct_score)
 
-#### 1.2. 컨텍스트 길이 제한
-- **문제**: 모든 비교 리뷰를 한 번에 LLM에 전달하면 컨텍스트 길이 초과
-- **해결**: 1단계에서 비교 리뷰를 요약하여 압축, 2단계에서 요약된 정보만 사용
+#### 1.2. 근거 검증의 필요성
+- **문제**: LLM이 생성한 강점이 실제 리뷰에서 반복되는지 검증 필요
+- **해결**: Step C에서 Qdrant 벡터 검색으로 근거 확장 및 support_count 계산
 
-#### 1.3. 정확도 향상
-- **문제**: 단일 스텝으로 처리하면 비교 정보가 충분히 반영되지 않을 수 있음
-- **해결**: 
-  - 하이브리드 방식: 토큰 수가 적을 때는 원본 리뷰 직접 비교로 정확도 향상
-  - Phase 2 방식: 임베딩 기반 차별점 계산으로 객관적 비교
-  - 2단계 파이프라인: 토큰 수가 많을 때는 요약 후 비교로 안정적 처리
+#### 1.3. 의미 중복 제거의 정확성
+- **문제**: "불맛", "숫불향", "화력"처럼 사실상 같은 강점을 하나로 합쳐야 함
+- **해결**: Step D에서 Connected Components (Union-Find) 사용
+  - 이중 임계값 (T_high=0.88, T_low=0.82)
+  - Evidence overlap 가드레일 (30%)
+  - 체인 케이스 처리 (A-B, B-C 유사 → A-B-C 하나로)
 
-#### 1.4. 효율적 비교군 선정 (Phase 1)
-- **문제**: 모든 레스토랑과 비교하면 비효율적이고 관련성 낮음
-- **해결**: 대표 벡터 기반 유사 레스토랑 검색으로 Top-N만 선정
-
-#### 1.5. 객관적 차별점 계산 (Phase 2)
+#### 1.4. 객관적 차별점 계산
 - **문제**: LLM만으로 차별점 계산 시 변동성 높음
-- **해결**: 강점 임베딩 기반 Set 비교로 객관적 차별점 도출
+- **해결**: Step E~H에서 벡터 기반 유사도 계산 (distinct = 1 - max_sim)
+
+#### 1.5. 구조화된 출력
+- **문제**: 비구조화된 텍스트 출력은 파싱이 어렵고 일관성 없음
+- **해결**: Step B에서 구조화된 JSON 출력 (aspect, claim, evidence)
 
 ### 2. 멀티스텝 구조의 기대 효과
 
 #### 2.1. 정확도 향상
-- **효과**: 비교 대상 레스토랑 정보를 요약하여 타겟 레스토랑 강점 추출 정확도 향상
-- **측정 지표**: 추출된 강점의 관련성 및 구체성
+- **효과**: Step C에서 Qdrant 벡터 검색으로 근거 검증 및 확장하여 정확도 향상
+- **측정 지표**: 추출된 강점의 관련성, support_count, support_ratio
 
-#### 2.2. 메모리 효율성
-- **효과**: 비교 리뷰를 요약하여 압축함으로써 메모리 사용량 감소
-- **측정 지표**: GPU 메모리 사용량, OOM 발생 빈도
+#### 2.2. 일관성 향상
+- **효과**: Step D에서 Connected Components로 의미 중복 제거하여 일관성 향상
+- **측정 지표**: 중복 강점 제거율, 클러스터링 정확도
 
-#### 2.3. 처리 시간 최적화
-- **효과**: 동적 배치 크기 + 비동기 큐 방식으로 처리 시간 단축
-- **측정 지표**: 전체 처리 시간, 배치 처리 시간
+#### 2.3. 객관성 향상
+- **효과**: Step E~H에서 벡터 기반 유사도 계산으로 객관적 차별점 도출
+- **측정 지표**: distinct_score 일관성, LLM 변동성 감소
 
-#### 2.4. 확장성
-- **효과**: 여러 레스토랑을 동시에 처리 가능
-- **측정 지표**: 동시 처리 레스토랑 수, 처리량 (throughput)
+#### 2.4. 구조화된 출력
+- **효과**: Step B에서 구조화된 JSON 출력으로 파싱 안정성 및 일관성 확보
+- **측정 지표**: 파싱 성공률, 출력 형식 일관성
 
-#### 2.5. 효율성 향상 (Phase 1)
-- **효과**: 대표 벡터 기반 비교군 선정으로 검색 횟수 대폭 감소
-- **측정 지표**: 검색 횟수 (100회 → 21회), 처리 시간 (5배 단축)
+#### 2.5. 근거 검증
+- **효과**: Step C에서 support_count, support_ratio 계산으로 신뢰성 있는 강점만 추출
+- **측정 지표**: min_support 통과율, 근거 일관성
 
-#### 2.6. 객관성 향상 (Phase 2)
-- **효과**: 임베딩 기반 Set 비교로 차별점 계산의 객관성 및 일관성 향상
-- **측정 지표**: 차별점 계산 일관성, LLM 변동성 감소
+#### 2.6. 확장성
+- **효과**: Step A~H 파이프라인으로 대량 레스토랑 처리 지원
+- **측정 지표**: 처리량 (throughput), 응답 시간
 
 ### 3. 서비스 요구사항과의 관련성
 
@@ -1036,8 +991,8 @@ JSON 형식으로 응답하세요 (overall_summary만 반환):
 - **해결**: 배치 처리 + 비동기 큐 방식으로 확장성 확보
 
 #### 3.3. 정확도 요구사항
-- **요구**: 정확한 강점 추출
-- **해결**: 2단계 파이프라인으로 비교 정보 충분히 반영
+- **요구**: 정확한 강점 추출 및 근거 검증
+- **해결**: Step A~H 파이프라인으로 근거 수집, 검증, 중복 제거, 차별점 계산
 
 #### 3.4. 비용 요구사항
 - **요구**: GPU 사용 비용 최소화
@@ -1059,29 +1014,28 @@ JSON 형식으로 응답하세요 (overall_summary만 반환):
 
 ### 5. 성능 개선 효과
 
-| 항목 | 단일 스텝 | 하이브리드 (Phase 1,2,3) | 개선율 |
-|------|----------|------------------------|--------|
-| **정확도** | 중간 | 높음 (원본 직접 비교) | - |
-| **메모리 사용량** | 높음 | 중간 (하이브리드 선택) | 30-40% 감소 |
-| **처리 시간** (10개 레스토랑) | 50초 | 5초 | 90% 단축 |
-| **검색 횟수** | 100회 | 21회 (Phase 1) | 79% 감소 |
-| **차별점 객관성** | 낮음 (LLM 의존) | 높음 (임베딩 기반) | - |
+| 항목 | 단일 스텝 | Step A~H 파이프라인 | 개선율 |
+|------|----------|-------------------|--------|
+| **정확도** | 중간 | 높음 (근거 검증) | - |
+| **일관성** | 낮음 | 높음 (Connected Components) | - |
+| **객관성** | 낮음 (LLM 의존) | 높음 (벡터 기반 유사도) | - |
+| **구조화된 출력** | 없음 | 있음 (JSON 형식) | - |
+| **근거 검증** | 없음 | 있음 (support_count) | - |
 | **확장성** | 낮음 | 높음 | - |
-| **GPU 활용률** | 20-30% | 70-90% | 2-3배 향상 |
-| **SLA 준수율** | 85% | 92% (우선순위 큐) | +8% |
+| **메모리 효율성** | 중간 | 높음 (Qdrant 필터링) | - |
 
 ---
 
 ## 결론
 
-본 프로젝트는 **LangChain 없이 직접 구현한 하이브리드 멀티스텝 LLM 파이프라인**을 통해 다음과 같은 효과를 달성했습니다:
+본 프로젝트는 **LangChain 없이 직접 구현한 구조화된 멀티스텝 LLM 파이프라인 (Step A~H)**을 통해 다음과 같은 효과를 달성했습니다:
 
 1. **유연성**: 프로젝트 요구사항에 맞춘 세밀한 제어
-2. **성능**: 동적 배치 크기 + 비동기 큐 + 우선순위 큐로 처리 시간 90% 단축, SLA 준수율 향상
-3. **정확도**: 하이브리드 방식으로 토큰 수에 따라 최적 파이프라인 선택, Phase 2 방식으로 객관적 차별점 계산
-4. **효율성**: Phase 1 방식으로 비교군 선정 효율 5배 향상
-5. **확장성**: 대량 레스토랑 처리 지원
-6. **비용 효율성**: OOM 방지 및 자동 종료로 비용 최적화
-7. **가시성**: vLLM 메트릭 수집으로 성능 모니터링 및 최적화 근거 확보
+2. **정확도**: Step C에서 근거 검증 및 확장으로 정확도 향상
+3. **일관성**: Step D에서 Connected Components로 의미 중복 제거하여 일관성 향상
+4. **객관성**: Step E~H에서 벡터 기반 유사도 계산으로 객관적 차별점 도출
+5. **구조화된 출력**: Step B에서 JSON 형식 출력으로 파싱 안정성 확보
+6. **근거 검증**: Step C에서 support_count, support_ratio 계산으로 신뢰성 있는 강점만 추출
+7. **확장성**: Step A~H 파이프라인으로 대량 레스토랑 처리 지원
 
-하이브리드 멀티스텝 구조는 **복잡한 작업(강점 추출)에 필수적**이며, **단순한 작업(감성 분석, 요약)에는 불필요**합니다. 프로젝트의 요구사항에 맞춰 적절히 선택하여 구현했습니다.
+구조화된 멀티스텝 파이프라인은 **복잡한 작업(강점 추출)에 필수적**이며, **단순한 작업(감성 분석, 요약)에는 불필요**합니다. 프로젝트의 요구사항에 맞춰 Step A~H로 단계별 처리하여 구현했습니다.
