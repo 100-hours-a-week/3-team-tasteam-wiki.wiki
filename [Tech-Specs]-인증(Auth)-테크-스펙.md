@@ -317,42 +317,51 @@ sequenceDiagram
 
 - ERD 소스: [ERD/SQL](프로젝트 정의서/ERD/SQL.sql)
 
-### [6-1] 주요 테이블
+### 주요 테이블
 
-#### [6-1-1] `member`
+#### `member`
 
-- 목적: 사용자 계정/권한의 기준 엔티티
-- 주요 컬럼: `id`, `email`, `status`, `role`, `last_login_at`, `deleted_at`
-- 제약/인덱스
-    - `status`/`role` 값은 코드와 동기화(ENUM 수준으로 관리)
-- 비고
-    - `status`: `ACTIVE`/`BLOCKED`/`WITHDRAWN`
-    - `role`: `USER`/`ADMIN`
+| 컬럼 | 타입 | Nullable | 키 | 기본값 | 설명 |
+|---|---|---|---|---|---|
+| `id` | BIGINT | N | PK | AUTO_INCREMENT | 사용자 식별자 |
+| `email` | VARCHAR(255) | N | UNIQUE | - | 로그인 이메일 |
+| `password` | VARCHAR(255) | N | - | - | 암호화된 비밀번호 |
+| `nickname` | VARCHAR(50) | N | - | - | 표시 이름 |
+| `profile_image_url` | VARCHAR(500) | Y | - | - | 프로필 이미지 URL |
+| `status` | VARCHAR(20) | N | - | - | 계정 상태 (`ACTIVE`/`BLOCKED`/`DELETED`) |
+| `role` | VARCHAR(20) | N | - | - | 권한 (`USER`/`ADMIN`) |
+| `last_login_at` | TIMESTAMP | Y | - | - | 마지막 로그인 시각 |
+| `agreed_terms_at` | TIMESTAMP | Y | - | - | 약관 동의 시각 |
+| `agreed_privacy_at` | TIMESTAMP | Y | - | - | 개인정보 동의 시각 |
+| `created_at` | TIMESTAMP | N | - | - | 생성 시각 |
+| `updated_at` | TIMESTAMP | N | - | - | 수정 시각 |
 
-<br>
+#### `oauth_members`
 
-#### [6-1-2] `member_oauth_account`
+| 컬럼 | 타입 | Nullable | 키 | 기본값 | 설명 |
+|---|---|---|---|---|---|
+| `id` | BIGINT | N | PK | AUTO_INCREMENT | OAuth 계정 식별자 |
+| `provider` | VARCHAR(255) | N | - | - | OAuth Provider |
+| `provider_id` | VARCHAR(255) | N | - | - | Provider 사용자 식별자 |
+| `member_id` | BIGINT | N | FK | - | `member.id` |
+| `created_at` | TIMESTAMP | N | - | - | 생성 시각 |
 
-- 목적: OAuth provider 계정 매핑
-- 주요 컬럼: `member_id`, `provider`, `provider_user_id`, `provider_user_email`
-- 제약/인덱스
-    - (권장) `UNIQUE(provider, provider_user_id)`로 중복 가입/로그인을 방지한다(현재 ERD에는 명시 제약이 없다).
-- 비고
-    - provider 예: `KAKAO`, `GOOGLE`
+**제약/인덱스**
+- (권장) `UNIQUE(provider, provider_id)`로 중복 가입/로그인을 방지한다.
 
-<br>
+### Redis 저장 구조
 
-#### [6-1-3] `refresh_token_blacklist`
+#### `refresh_token_blacklist` (Redis)
 
-- 목적: 무효화된 RefreshToken 차단(로그아웃/탈퇴/보안 이벤트)
-- 주요 컬럼: `refresh_token`, `expires_at`, `created_at`
-- 제약/인덱스
-    - (권장) `INDEX(refresh_token)`(조회/삽입 빈번)
-- 비고
-    - 저장 값은 원문 토큰이 아니라 해시(예: SHA-256) 저장을 권장한다(“토큰/세션 정책” 참고).
-    - `expires_at` 이후 N일 보관 후 정리(정책 확정 필요)
+| 키 패턴 | 값 | TTL | 설명 |
+|---|---|---|---|
+| `refresh-token:blacklist:{hash}` | `BLACKLISTED` | refresh 만료까지 | 블랙리스트 등록 |
 
-<br>
+#### `refresh_token_current` (Redis)
+
+| 키 패턴 | 값 | TTL | 설명 |
+|---|---|---|---|
+| `refresh-token:current:{memberId}` | `sha256(refreshToken)` | refresh 만료까지 | 회원별 최신 refresh 해시 |
 
 ## **[7] API 명세 (API Specifications)**
 
