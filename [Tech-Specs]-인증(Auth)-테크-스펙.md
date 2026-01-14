@@ -241,7 +241,7 @@ sequenceDiagram
 ### **토큰 재발급(Refresh)**
 
 로그인 성공 후 프론트는 Refresh 쿠키를 가진 상태로 `/api/v1/auth/token/refresh`를 호출한다.
-블랙리스트 토큰 저장소는 Redis/DB 등 구현체를 추상화한 저장소를 의미한다.
+블랙리스트 저장소와 RefreshToken 저장소는 Redis/DB 등 구현체를 추상화한 저장소를 의미한다.
 
 ```mermaid
 sequenceDiagram
@@ -249,29 +249,30 @@ sequenceDiagram
   participant C as 사용자+프론트(SPA)
   participant BE as 백엔드
   participant BL as 블랙리스트 토큰 저장소
+  participant RT as RefreshToken 저장소
 
   C->>BE: POST /api/v1/auth/token/refresh (refresh 쿠키 전송)
   BE->>BE: refresh 토큰 유형/만료/재사용/회원 활성 검증
   BE->>BL: 블랙리스트 조회
   BL-->>BE: 블랙리스트 여부
-  BE->>BL: refresh 토큰 블랙리스트 등록(회전/재사용 감지 시)
+  BE->>RT: 회원별 최신 refresh 조회
+  RT-->>BE: 최신 refresh 해시
+  BE->>BL: 기존 refresh 블랙리스트 등록
+  BE->>RT: 신규 refresh 저장
   BE-->>C: 200 JSON {accessToken} + Set-Cookie refreshToken(회전)
   C->>BE: Authorization: Bearer accessToken (보호 API 호출)
   BE->>BE: JwtAuthenticationFilter로 액세스 토큰 검증
   BE-->>C: 보호 자원 응답
 ```
 
-### **Flow 3: 토큰 재발급(Refresh)**
-
-- API: `POST /api/v1/auth/token/refresh`
-- 처리(단계)
-    1. HttpOnly Cookie에서 `refreshToken` 추출
-    2. refresh 토큰 유형/만료 검증
-    3. 블랙리스트 조회(차단 여부 확인)
-    4. 회원 상태 검증(`ACTIVE`만 허용)
-    5. 재사용 감지: 회원별 최신 RT 해시와 비교(불일치 시 재사용 예외 + 차단)
-    6. 회전 정책: 기존 RT 블랙리스트 등록 + 신규 RT 발급/저장(회원별 최신 RT 해시 저장)
-    7. AccessToken 발급(응답 JSON) + 신규 RT 쿠키 재발급
+처리(mermaid 번호 기준)
+1. (1) `/api/v1/auth/token/refresh` 호출 시 쿠키에서 `refreshToken`을 추출한다.
+2. (2) refresh 토큰 유형/만료/회원 활성 여부를 검증한다.
+3. (3~4) 블랙리스트 조회 후 차단된 토큰이면 401로 종료한다.
+4. (5~6) 회원별 최신 refresh 해시와 비교해 재사용 여부를 판정한다.
+5. (7~8) 기존 refresh를 블랙리스트에 등록하고, 신규 refresh를 저장한다.
+6. (9) AccessToken을 JSON으로 응답하고 refresh 쿠키를 회전한다.
+7. (10~12) 이후 보호 API 호출 시 `JwtAuthenticationFilter`가 Access 토큰을 검증한다.
 - 실패/복구
     - 블랙리스트/만료/서명불일치: 401
     - 재사용 감지: 401(REFRESH_TOKEN_REUSED) + 블랙리스트 등록
@@ -286,22 +287,21 @@ sequenceDiagram
   participant C as 사용자+프론트(SPA)
   participant BE as 백엔드
   participant BL as 블랙리스트 토큰 저장소
+  participant RT as RefreshToken 저장소
 
   C->>BE: POST /api/v1/auth/logout (refresh 쿠키 전송)
   BE->>BL: refresh 토큰 블랙리스트 등록
+  BE->>RT: 회원별 최신 refresh 삭제
   BE->>BE: refresh 쿠키 삭제
-  BE-->>C: 200 또는 204 응답
+  BE-->>C: 200 응답
 ```
 
-### **Flow 4: 로그아웃**
-
-- API: `POST /api/v1/auth/logout`
-- 처리(요약)
-    1. RefreshToken 식별
-    2. 블랙리스트 등록
-    3. 회원별 최신 RT 저장소 삭제
-    4. 쿠키 삭제
-    5. 응답 반환
+처리(mermaid 번호 기준)
+1. (1) `/api/v1/auth/logout` 요청에서 `refreshToken`을 식별한다.
+2. (2) refresh 토큰을 블랙리스트에 등록한다.
+3. (3) 회원별 최신 refresh 저장소 항목을 삭제한다.
+4. (4) refresh 쿠키를 삭제한다.
+5. (5) 200 응답을 반환한다.
 - 비고
     - AccessToken은 TTL 만료 전까지 자연 만료
 
