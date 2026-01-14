@@ -1513,13 +1513,16 @@ locust -f spike_test.py --host=http://api.example.com --users=500 --spawn-rate=1
 - **최적화**: HTTP/2, 연결 풀링
 
 **4. 강점 추출 파이프라인:**
-- **하이브리드 방식**: 토큰 수 기준 단일/2단계 자동 선택
-  - 단일 단계 (토큰 수 ≤ 70,000): Phase 2 방식 (임베딩 기반 차별점 계산)
-  - 2단계 (토큰 수 > 70,000): comparison_summary 생성 후 strength 추출
-- **Phase 1, 2, 3 방식**:
-  - Phase 1: 대표 벡터 기반 비교군 선정 (검색 횟수 79% 감소)
-  - Phase 2: 임베딩 기반 차별점 계산 (객관성 향상)
-  - Phase 3: Query 기반 검색 (사용자 의도 반영)
+- **구조화된 Step A~H 파이프라인**:
+  - Step A: 타겟 긍정 근거 후보 수집 (Qdrant 필터링)
+  - Step B: LLM으로 구조화된 강점 후보 생성 (aspect, claim, evidence)
+  - Step C: Qdrant 벡터 검색으로 근거 확장 및 검증 (support_count, support_ratio)
+  - Step D: Connected Components로 의미 중복 제거 (이중 임계값 + Evidence overlap 가드레일)
+  - Step E~H: 비교군 기반 차별 강점 계산 (distinct일 때만)
+    - Step E: 비교군 구성 (category 필터 + 대표 벡터 검색)
+    - Step F: 비교군 강점 인덱스 (실시간 계산)
+    - Step G: 타겟 vs 비교군 유사도 (distinct = 1 - max_sim)
+    - Step H: 최종 점수 계산 (rep * (1 + alpha * distinct))
 
 #### 2.2. 확장성 분석
 
@@ -1628,7 +1631,7 @@ locust -f spike_test.py --host=http://api.example.com --users=500 --spawn-rate=1
    - 우선순위 큐로 작은 요청의 SLA 보호
    - vLLM 메트릭 수집으로 병목 구간 식별
 4. **Qdrant 클러스터**: 읽기 부하 분산
-5. **하이브리드 강점 추출**: 토큰 수 기준 최적 파이프라인 자동 선택
+5. **구조화된 강점 추출**: Step A~H 파이프라인으로 근거 검증, 중복 제거, 차별점 계산
 6. **Query Expansion**: 검색 품질 향상으로 재검색 감소
 
 **예상 효과:**
@@ -1726,7 +1729,7 @@ locust -f spike_test.py --host=http://api.example.com --users=500 --spawn-rate=1
 3. **성능**: 
    - 로드 밸런싱 및 최적화로 응답 시간 유지
    - 우선순위 큐로 작은 요청의 SLA 보호 (SLA 준수율 85% → 92%)
-   - 하이브리드 강점 추출로 토큰 수에 따라 최적 파이프라인 자동 선택
+   - 구조화된 Step A~H 파이프라인으로 근거 검증, 중복 제거, 차별점 계산
    - Query Expansion으로 검색 품질 향상
 4. **비용 효율성**: 오토스케일링 및 스팟 인스턴스로 비용 최적화
 5. **모니터링**: 
@@ -1740,7 +1743,7 @@ locust -f spike_test.py --host=http://api.example.com --users=500 --spawn-rate=1
 - ✅ GoodputTracker: SLA 기반 Goodput 추적
 - ✅ GPUMonitor: pynvml 기반 GPU 모니터링
 - ✅ 우선순위 큐: Prefill 비용 기반 태스크 스케줄링
-- ✅ 하이브리드 강점 추출: 토큰 수 기준 단일/2단계 자동 선택
+- ✅ 구조화된 강점 추출: Step A~H 파이프라인으로 근거 검증, 중복 제거, 차별점 계산
 - ✅ Query Expansion: 이미지 검색 쿼리 확장
 - 🔄 Prometheus 통합: 향후 확장 계획
 
