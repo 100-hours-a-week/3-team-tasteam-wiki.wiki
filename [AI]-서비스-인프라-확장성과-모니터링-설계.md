@@ -1387,10 +1387,21 @@ class ReviewAnalysisUser(HttpUser):
     
     @task(1)
     def extract_strengths(self):
+        # V1 엔드포인트 (기존 방식)
         self.client.post("/api/v1/llm/extract/strengths", json={
             "target_restaurant_id": 1,
             "food_category_id": 1,
             "query": "맛있다 좋다"
+        })
+    
+    @task(0.5)  # V2는 선택적 사용 (가중치 낮게)
+    def extract_strengths_v2(self):
+        # V2 엔드포인트 (새로운 구조화된 파이프라인)
+        self.client.post("/api/v1/llm/extract/strengths/v2", json={
+            "restaurant_id": 1,
+            "strength_type": "both",
+            "category_filter": 1,
+            "top_k": 10
         })
     
     @task(2)
