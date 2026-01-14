@@ -108,32 +108,36 @@
 
 ## **모듈 구성**
 
-- HTTP 레이어
-    - Public API: OAuth 로그인 시작(`/api/v1/auth/oauth/{provider}`), 콜백(`/login/oauth2/code/{provider}`), 토큰 재발급(`/api/v1/auth/token/refresh`), 로그아웃(`/api/v1/auth/logout`)
-- Application 레이어
-    - OAuth 로그인 완료: provider user info 조회 → 회원 upsert → 토큰 발급/저장 정책 수행
-    - 토큰 재발급: RefreshToken 검증 → 재사용 감지 → 회전/차단 정책 적용 → AccessToken 발급
-    - 로그아웃: RefreshToken 차단 + 회원별 최신 RT 삭제 + 쿠키 삭제
-- Persistence 레이어
+- security 모듈
+    - 필터 체인 구성, 예외 처리, 공통 상수/유틸, 권한 규칙 조립
+- jwt 모듈
+    - Access/Refresh 발급·검증, refresh 회전/재사용 감지, 블랙리스트 관리
+- oauth 모듈
+    - OAuth2 로그인 플로우, provider user info 조회, 로그인 성공/실패 처리
+- Persistence
     - 회원 조회/생성: `member`, `member_oauth_account`
     - RefreshToken 차단 저장소: Redis 블랙리스트 해시 키 + TTL, 필요 시 DB 전환
     - 회전/재사용 감지 저장소: Redis에 회원별 최신 RefreshToken 해시 저장
 - External/Infra
     - OAuth Provider: code 교환/token/userinfo
-    - Redis: 블랙리스트/최신 RT/세션성 데이터 저장소
+    - Redis: 블랙리스트/최신 RT 저장소
 
 ### **의존성 개요**
 
 ```mermaid
 flowchart LR
-  FE["프론트(SPA)"] --> BE["백엔드 API<br/>OAuth2 Client + JWT"]
-  BE --> OP["OAuth Provider<br/>Authorize/Token"]
-  BE --> PRS["Provider Resource Server<br/>User Info"]
-  BE --> MEMBER_REPO["Member Repository<br/>RDB"]
-  BE --> OAUTH_REPO["OAuthAccount Repository<br/>RDB"]
-  BE --> REFRESH_STORE["RefreshToken Store<br/>Redis"]
-  BE --> BLACKLIST_STORE["Blacklist Store<br/>Redis"]
-  BE --> JWT_PROVIDER["JWT Provider<br/>signing key"]
+  FE["프론트(SPA)"] --> SEC["security 모듈"]
+  SEC --> OAUTH["oauth 모듈"]
+  SEC --> JWT["jwt 모듈"]
+
+  OAUTH --> OP["OAuth Provider<br/>Authorize/Token"]
+  OAUTH --> PRS["Provider Resource Server<br/>User Info"]
+  OAUTH --> OAUTH_REPO["OAuthMember Repository<br/>RDB"]
+
+  JWT --> MEMBER_REPO["Member Repository<br/>RDB"]
+  JWT --> REFRESH_STORE["RefreshToken Store<br/>Redis"]
+  JWT --> BLACKLIST_STORE["Blacklist Store<br/>Redis"]
+  JWT --> JWT_PROVIDER["JWT Provider<br/>signing key"]
 ```
 
 ### **OAuth2 Provider 확장성**
@@ -145,31 +149,25 @@ flowchart LR
 
 ### **Access Token**
 
-- 포맷: JWT
-- 만료: 10~30분(운영값 확정 필요)
-- 전달: `Authorization` Header
-- 검증: 서명/만료/issuer/audience(사용 시) 검증
-- 블랙리스트: 정책에 따라 적용(선택)
-    - 기본: 블랙리스트 미사용(현 구현) — 짧은 TTL로 피해 최소화
-    - 필요 시: `jti` 기반 블랙리스트(저장소는 Redis 등 후속)로 강제 만료 지원
-- 클레임(권장): `memberId`, `role`, `iat`, `exp`, `jti`(선택)
+| 항목 | 내용 |
+|---|---|
+| 포맷 | JWT |
+| 만료 | 10~30분(운영값 확정 필요) |
+| 전달 | `Authorization` Header |
+| 검증 | 서명/만료/issuer/audience(사용 시) |
+| 블랙리스트 | 정책에 따라 적용(선택)<br/>- 기본: 블랙리스트 미사용(현 구현), 짧은 TTL로 피해 최소화<br/>- 필요 시: `jti` 기반 블랙리스트(저장소는 Redis 등 후속) |
+| 클레임(권장) | `memberId`, `role`, `iat`, `exp`, `jti`(선택) |
 
 ### **Refresh Token**
 
-- 포맷: JWT
-- 만료: 14~30일(운영값 확정 필요)
-- 전달: HttpOnly Cookie
-- 쿠키: `refreshToken`
-    - `HttpOnly`
-    - `SameSite=Strict`
-    - `Path=/api/v1/auth`
-    - `Secure`: 운영 필수(환경별 적용)
-- 서버 신뢰(통제)
-    - 회전(Rotation): 재발급 시 기존 RT 블랙리스트 등록 + 신규 RT 발급/쿠키 재발급
-    - 재사용 감지: 회원별 최신 RT 해시와 불일치 시 재사용 오류로 차단
-    - 블랙리스트: 로그아웃/탈퇴/보안 이벤트 시 즉시 차단
-- 저장
-    - 블랙리스트/최신 RT 해시는 Redis에 저장(TTL은 토큰 만료 기준). 어댑터 패턴으로 DB 전환 가능.
+| 항목 | 내용 |
+|---|---|
+| 포맷 | JWT |
+| 만료 | 14~30일(운영값 확정 필요) |
+| 전달 | HttpOnly Cookie |
+| 쿠키 | `refreshToken`<br/>- `HttpOnly`<br/>- `SameSite=Strict`<br/>- `Path=/api/v1/auth`<br/>- `Secure`: 운영 필수(환경별 적용) |
+| 서버 신뢰(통제) | 회전: 재발급 시 기존 RT 블랙리스트 등록 + 신규 RT 발급/쿠키 재발급<br/>재사용 감지: 회원별 최신 RT 해시와 불일치 시 재사용 오류로 차단<br/>블랙리스트: 로그아웃/탈퇴/보안 이벤트 시 즉시 차단 |
+| 저장 | 블랙리스트/최신 RT 해시는 Redis에 저장(TTL은 토큰 만료 기준), 필요 시 DB 전환 |
 
 ### **로그아웃/세션 종료**
 
@@ -400,53 +398,78 @@ sequenceDiagram
 
 ### **[액세스 토큰 재발급]**
 
-**API 명세:** `POST /api/v1/auth/token/refresh`  
-**API 문서 링크:** [API 명세(섹션 3)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md)  
-**권한:** RefreshToken 필요
+| 항목 | 내용 |
+|---|---|
+| API 명세 | `POST /api/v1/auth/token/refresh` |
+| API 문서 링크 | [API 명세(섹션 3)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md) |
+| 권한 | RefreshToken 필요 |
 
-**요청**
-- Cookie `refreshToken`
+**요청 헤더/쿠키**
 
-**응답(요약)**
-- 성공: 200 (`data.accessToken: string`, API 명세에는 `data: {}`로 미기재)
+| 구분 | 이름 | 타입 | 필수 | 설명 |
+|---|---|---|---|---|
+| Cookie | `refreshToken` | string (JWT) | Y | HttpOnly 쿠키로 전달되는 Refresh 토큰 |
+| Header | `Content-Type` | string | N | `application/json` (요청 본문 없음) |
+
+**요청 바디**
+
+| 필드 | 타입 | 필수 | 범위/형식 | 설명 |
+|---|---|---|---|---|
+| 없음 | - | - | - | 본문 사용하지 않음 |
+
+**응답**
+
+| 항목 | 타입 | 설명 |
+|---|---|---|
+| Status | number | 200 |
+| Header | `Set-Cookie` | 회전된 `refreshToken` 쿠키 |
+| Body | JSON | `data.accessToken` 포함 |
+
+**응답 바디 스키마**
+- `data.accessToken`: string (JWT), 보호 API 호출용 Access 토큰
+- `message`: string, 성공 메시지(선택)
 
 **처리 로직**
 1. Cookie에서 `refreshToken`을 추출한다(없으면 401).
-2. refresh 토큰을 검증한다(형식/서명/만료).
+2. refresh 토큰 형식/서명/만료를 검증한다.
 3. 블랙리스트에서 차단 여부를 확인한다(차단이면 401).
 4. 토큰의 `memberId`로 회원을 조회하고 `ACTIVE`만 허용한다.
-5. (정책) 회전(Rotation)을 적용한다.
-   - 성공 경로: 기존 RT를 즉시 차단 처리 + 신규 RT 발급(Set-Cookie)
-   - 재사용 감지: 회전된 RT 재사용이면 401(`REFRESH_TOKEN_REUSED`) + 보안 이벤트 발행/전체 로그아웃(정책)
+5. 재사용 감지 및 회전 정책을 적용한다.
 6. AccessToken을 발급하고 JSON으로 응답한다.
 
 **트랜잭션 관리**
-- 최소 보장: 블랙리스트 등록(insert)까지는 DB 단일 트랜잭션으로 처리한다.
-- 회전 저장소가 DB/Redis 등으로 확정되면 “차단 + 신규 발급 기록”의 원자성 보장 방식(트랜잭션/락/스크립트)을 추가로 고정한다.
+- 블랙리스트 등록까지는 DB 단일 트랜잭션으로 처리한다.
+- 차단 + 신규 발급 기록의 원자성 보장 방식은 추가 확정이 필요하다.
 
 **동시성/멱등성**
-- 동일 RT로 동시 refresh 요청이 오면 1개만 성공하고 나머지는 실패 처리한다(정책에 따라 `REFRESH_TOKEN_REUSED` 또는 `REFRESH_TOKEN_INVALID`).
+- 동일 RT로 동시 요청 시 1개만 성공하고 나머지는 실패 처리한다.
 
-**에러 코드(주요):** `INVALID_REQUEST`(400), `AUTHENTICATION_REQUIRED`(401), `UNAUTHORIZED`(401), `ACCESS_DENIED`(403), `REFRESH_TOKEN_INVALID`(401), `REFRESH_TOKEN_EXPIRED`(401), `REFRESH_TOKEN_REUSED`(401), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500)
+**에러 코드(주요)**
+
+| 코드 | HTTP | 설명 |
+|---|---:|---|
+| `INVALID_REQUEST` | 400 | 요청 값 오류 |
+| `AUTHENTICATION_REQUIRED` | 401 | 인증 필요 |
+| `UNAUTHORIZED` | 401 | 인증 실패 |
+| `ACCESS_DENIED` | 403 | 권한 없음 |
+| `REFRESH_TOKEN_INVALID` | 401 | refresh 토큰 위변조/형식 오류/차단 |
+| `REFRESH_TOKEN_EXPIRED` | 401 | refresh 만료 |
+| `REFRESH_TOKEN_REUSED` | 401 | 회전된 refresh 재사용 감지 |
+| `TOO_MANY_REQUESTS` | 429 | 요청 과다 |
+| `INTERNAL_SERVER_ERROR` | 500 | 서버 오류 |
 
 ### **[로그아웃]**
 
-**API 명세:** `POST /api/v1/auth/logout`  
-**API 문서 링크:** [API 명세(섹션 4)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md)  
-**권한:** RefreshToken 필요(정책 확정)
-
-**요청**
-- Cookie `refreshToken`
-
-**처리 로직**
-1. Cookie에서 `refreshToken`을 추출한다(없으면 401 또는 204 멱등 처리; 정책 확정).
-2. 블랙리스트에 등록한다(이미 등록되어 있어도 멱등하게 처리).
-3. `refreshToken` 쿠키를 삭제한다.
-4. 200 또는 204로 응답한다.
-
-**트랜잭션 관리:** 블랙리스트 등록은 DB 단일 트랜잭션  
-**동시성/멱등성:** 동일 RT로 중복 로그아웃 호출은 204(권장) 또는 200으로 멱등 처리  
-**에러 코드(주요):** `INVALID_REQUEST`(400), `AUTHENTICATION_REQUIRED`(401), `UNAUTHORIZED`(401), `ACCESS_DENIED`(403), `REFRESH_TOKEN_INVALID`(401), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500)
+| 항목 | 내용 |
+|---|---|
+| API 명세 | `POST /api/v1/auth/logout` |
+| API 문서 링크 | [API 명세(섹션 4)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md) |
+| 권한 | RefreshToken 필요(정책 확정) |
+| 요청 | Cookie `refreshToken` |
+| 처리 로직 | 1) Cookie에서 `refreshToken` 추출(없으면 401 또는 204 멱등 처리; 정책 확정)<br/>2) 블랙리스트 등록(중복 등록은 멱등 처리)<br/>3) `refreshToken` 쿠키 삭제<br/>4) 200 또는 204 응답 |
+| 트랜잭션 관리 | 블랙리스트 등록은 DB 단일 트랜잭션 |
+| 동시성/멱등성 | 동일 RT로 중복 로그아웃 호출은 204(권장) 또는 200으로 멱등 처리 |
+| 에러 코드(주요) | `INVALID_REQUEST`(400), `AUTHENTICATION_REQUIRED`(401), `UNAUTHORIZED`(401), `ACCESS_DENIED`(403), `REFRESH_TOKEN_INVALID`(401), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500) |
 
 ### **[OAuth2 인증 시작(내부)]**
 
