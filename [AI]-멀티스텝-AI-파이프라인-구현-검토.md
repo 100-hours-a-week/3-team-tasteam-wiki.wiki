@@ -15,8 +15,7 @@
 
 ### 주요 특징
 - **RAG (Retrieval-Augmented Generation) 패턴**: 벡터 검색 + LLM 추론
-- **하이브리드 강점 추출**: 토큰 수 기준 단일/2단계 파이프라인 자동 선택
-- **Phase 1, 2, 3 방식**: 대표 벡터 기반 비교군 선정, 임베딩 기반 차별점 계산
+- **구조화된 강점 추출**: Step A~H 파이프라인 (근거 수집, LLM 추출, 검증, 클러스터링, 비교군 기반 차별 강점 계산)
 - **배치 처리 최적화**: 동적 배치 크기 + 비동기 큐 방식
 - **우선순위 큐**: Prefill 비용 기반 태스크 스케줄링으로 SLA 보호
 - **vLLM 메트릭 수집**: Prefill/Decode 분리 측정, TTFT, TPS, TPOT 계산
@@ -25,7 +24,7 @@
 ### 서비스 기능
 1. **감성 분석**: 리뷰 → 긍/부정 비율 추출
 2. **리뷰 요약**: 벡터 검색으로 긍/부정 리뷰 검색 → LLM 요약
-3. **강점 추출**: 2단계 파이프라인으로 타겟 레스토랑 강점 추출
+3. **강점 추출**: 구조화된 파이프라인 (Step A~H)으로 타겟 레스토랑 강점 추출
 
 ---
 
@@ -108,7 +107,7 @@
   negative_ratio     // 코드 계산
 }
 ```
-
+```
 
 ### 2. 리뷰 요약 파이프라인 (RAG 패턴)
 
@@ -193,7 +192,7 @@
   negative_count
 }
 ```
-
+```
 
 ### 3. 강점 추출 파이프라인 (하이브리드 방식: Phase 1, 2, 3 + 단일/2단계 자동 선택)
 
@@ -203,13 +202,13 @@
 └─────────────────────────────────────────────────────────────┘
 
 입력: target_restaurant_id, food_category_id, query
-  │
-  ▼
+         │
+         ▼
 ┌─────────────────────────────────────────────────────────────┐
 │              Phase 1: 대표 벡터 기반 비교군 선정             │
 └─────────────────────────────────────────────────────────────┘
-  │
-  ▼
+         │
+         ▼
 ┌─────────────────┐
 │ 1. 타겟 레스토랑 │
 │    대표 벡터     │
@@ -222,6 +221,10 @@
 ┌─────────────────┐
 │ 2. 유사 레스토랑 │
 │    검색          │
+│ - food_category_│
+│   id 필터링     │
+│   (같은 카테고리 │
+│   내에서만 검색) │
 │ - 대표 벡터로    │
 │   Top-N 검색    │
 │   (Top-20)      │
@@ -231,8 +234,8 @@
 ┌─────────────────────────────────────────────────────────────┐
 │              Phase 3: Query 기반 리뷰 검색                   │
 └─────────────────────────────────────────────────────────────┘
-  │
-  ▼
+         │
+         ▼
 ┌─────────────────┐
 │ 3. 타겟 레스토랑 │
 │    긍정 리뷰     │
@@ -255,7 +258,7 @@
 ┌─────────────────────────────────────────────────────────────┐
 │        하이브리드 방식: 토큰 수 기준 파이프라인 선택          │
 └─────────────────────────────────────────────────────────────┘
-  │
+         │
   ├─→ 토큰 수 ≤ 임계점 (70,000 토큰)
   │   │
   │   ▼
@@ -301,28 +304,28 @@
     ┌─────────────────────────────────────────────────────┐
     │         2단계 파이프라인 (기존 방식)                 │
     └─────────────────────────────────────────────────────┘
-      │
-      ▼
-    ┌─────────────────┐
+         │
+         ▼
+┌─────────────────┐
     │ 1단계:           │
     │ Comparison       │
     │ Summary 생성     │
     │ - 동적 배치      │
     │ - 우선순위 큐    │
     │ - vLLM 추론      │
-    └────────┬────────┘
-             │
-             ▼
-    ┌─────────────────┐
+└────────┬────────┘
+         │
+         ▼
+┌─────────────────┐
     │ 2단계:           │
     │ Target           │
     │ Restaurant       │
     │ Strength 생성    │
     │ - 우선순위 큐    │
     │ - vLLM 추론      │
-    └────────┬────────┘
-             │
-             ▼
+└────────┬────────┘
+         │
+         ▼
         출력 (2단계)
 
 출력: {
@@ -347,6 +350,9 @@
 
 **Phase 1, 2, 3 방식:**
 - **Phase 1**: 대표 벡터 기반 비교군 선정 (효율적 비교군 선정)
+  - `food_category_id` 필터링: 같은 카테고리 내에서만 유사 레스토랑 검색
+  - 필터링 후 대표 벡터로 유사도 검색하여 Top-20 선정
+  - 검색 횟수 대폭 감소 (100회 → 1회 + 20회)
 - **Phase 2**: 임베딩 기반 차별점 계산 (객관적 차별점 도출)
 - **Phase 3**: Query 기반 검색 (사용자 의도 반영)
 
@@ -499,23 +505,23 @@ async def extract_strengths_multiple_restaurants_vllm(
         if should_summarize:
             # 2단계 파이프라인: comparison_summary 생성 필요
             restaurant_id = restaurant_data["target_restaurant_id"]
-            comparison_texts = [r.get("content", "") for r in comparison_reviews]
-            
-            # 동적 배치 크기 계산
-            dynamic_batch_size = self._calculate_dynamic_batch_size(
-                comparison_texts,
-                max_tokens_per_batch
-            )
-            
-            # 배치로 나누기
-            batches = [
-                comparison_texts[i:i + dynamic_batch_size]
-                for i in range(0, len(comparison_texts), dynamic_batch_size)
-            ]
-            
-            # 태스크 생성
-            for batch_idx, batch_texts in enumerate(batches):
-                comparison_tasks.append((restaurant_id, batch_idx, batch_texts))
+        comparison_texts = [r.get("content", "") for r in comparison_reviews]
+        
+        # 동적 배치 크기 계산
+        dynamic_batch_size = self._calculate_dynamic_batch_size(
+            comparison_texts,
+            max_tokens_per_batch
+        )
+        
+        # 배치로 나누기
+        batches = [
+            comparison_texts[i:i + dynamic_batch_size]
+            for i in range(0, len(comparison_texts), dynamic_batch_size)
+        ]
+        
+        # 태스크 생성
+        for batch_idx, batch_texts in enumerate(batches):
+            comparison_tasks.append((restaurant_id, batch_idx, batch_texts))
         else:
             # 단일 단계 파이프라인: Phase 2 방식 사용
             single_stage_restaurants.append(restaurant_data)
