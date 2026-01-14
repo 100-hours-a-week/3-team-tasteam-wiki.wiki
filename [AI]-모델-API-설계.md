@@ -26,6 +26,7 @@
 | POST | `/api/v1/llm/summarize/batch` | 여러 레스토랑의 리뷰를 배치로 요약 |
 | POST | `/api/v1/llm/extract/strengths` | 단일 레스토랑의 강점을 벡터 검색으로 추출 (하이브리드 방식: 토큰 수 기준으로 단일/2단계 파이프라인 자동 선택) |
 | POST | `/api/v1/llm/extract/strengths/batch` | 여러 레스토랑의 강점을 배치로 추출 (하이브리드 방식: 토큰 수 기준으로 단일/2단계 파이프라인 자동 선택) |
+| POST | `/api/v1/llm/extract/strengths/v2` | 새로운 구조화된 강점 추출 파이프라인 (Step A~H: 근거 수집, LLM 추출, 검증, 클러스터링, 비교군 기반 차별 강점 계산) |
 
 ### 벡터 검색 (Vector Search)
 
@@ -449,8 +450,10 @@
 1. 벡터 검색으로 타겟 레스토랑의 긍정 리뷰 검색
 2. **Phase 1: 대표 벡터 기반 비교군 선정**
    - 타겟 레스토랑의 대표 벡터 계산 (모든 리뷰 임베딩의 가중 평균)
-   - 대표 벡터로 유사도 검색하여 Top-20 비교군 선정
+   - `food_category_id` 필터링 (제공된 경우): 같은 카테고리 내에서만 검색
+   - 필터링된 결과 중에서 대표 벡터로 유사도 검색하여 Top-20 비교군 선정
    - 검색 횟수 대폭 감소 (100회 → 1회 + 20회)
+   - 정확도 향상: 같은 카테고리 내 비교로 더 의미있는 강점 추출
 3. **Phase 3: Query 기반 검색으로 각 비교군의 관련 리뷰 추출**
    - 선택된 비교군에 대해 Query 기반 벡터 검색 수행
    - 사용자 의도 반영
@@ -653,6 +656,169 @@ vLLM 배치 처리 시 Prefill 비용 기반 우선순위 큐를 사용하여 �
 **필드 설명:**
 - `results` (List[StrengthResponse]): 각 레스토랑별 강점 추출 결과 리스트
   - 각 항목은 `StrengthResponse`와 동일한 구조
+
+---
+
+### 3-3. 강점 추출 V2 (새로운 구조화된 파이프라인)
+
+#### 요청: `POST /api/v1/llm/extract/strengths/v2`
+
+```json
+{
+  "restaurant_id": 123,
+  "strength_type": "both",
+  "category_filter": 1,
+  "region_filter": "서울",
+  "price_band_filter": "중",
+  "top_k": 10,
+  "max_candidates": 300,
+  "months_back": 6,
+  "min_support": 5
+}
+```
+
+**필드 설명:**
+- `restaurant_id` (required, int): 타겟 레스토랑 ID
+- `strength_type` (optional, str, default: "both"): 강점 타입
+  - `"representative"`: 대표 강점만 (자주 언급되는 장점)
+  - `"distinct"`: 차별 강점만 (비교군 대비 희소/유니크한 장점)
+  - `"both"`: 대표 강점 + 차별 강점 모두
+- `category_filter` (optional, int): 카테고리 필터
+- `region_filter` (optional, str): 지역 필터
+- `price_band_filter` (optional, str): 가격대 필터
+- `top_k` (optional, int, default: 10, range: 1-50): 반환할 최대 강점 개수
+- `max_candidates` (optional, int, default: 300, range: 50-1000): 근거 후보 최대 개수
+- `months_back` (optional, int, default: 6, range: 1-24): 최근 N개월 리뷰만 사용
+- `min_support` (optional, int, default: 5, range: 1-50): 최소 support_count (희소 환각 방지)
+
+**프로세스 (Step A~H):**
+
+1. **Step A: 타겟 긍정 근거 후보 수집**
+   - `restaurant_id`로 필터링
+   - 최신/별점 기준으로 샘플링 (최신 6개월 + 상위 300개)
+   - 긍정 리뷰만 선별
+
+2. **Step B: 강점 후보 생성 (LLM 구조화 출력)**
+   - LLM으로 aspect 단위 강점 추출
+   - 출력 형식: `[{aspect, claim, evidence_quotes[], evidence_review_ids[]}]`
+
+3. **Step C: 강점별 근거 확장/검증**
+   - 각 aspect에 대해 Qdrant 벡터 검색으로 근거 확장
+   - support_count, support_ratio, consistency, recency 계산
+   - `support_count < min_support` 또는 `consistency < 0.5`면 버림
+
+4. **Step D: 의미 중복 제거 (Connected Components)**
+   - 유사도 그래프 만들기 (모든 pair에 대해 cosine sim 계산)
+   - Connected Components로 그룹 생성 (Union-Find 알고리즘)
+   - 이중 임계값 가드레일 (T_high=0.88 즉시 merge, T_low=0.82~0.88 가드레일)
+   - Evidence overlap 가드레일 (30% 이상 겹치면 merge)
+   - 대표 aspect명 선정 (support_count 가장 큰 member)
+   - 대표 벡터 재계산 (evidence 리뷰 벡터의 centroid)
+
+5. **Step E~H: 비교군 기반 차별 강점 계산** (distinct 또는 both일 때만)
+   - 비교군 구성 (같은 카테고리/지역/가격대)
+   - 타겟 aspect vs 비교군 aspect 유사도 계산
+   - `distinct = 1 - max_sim`
+   - 최종 점수: `rep × (1 + alpha × distinct)`
+
+**하이브리드 파이프라인:**
+- **대표 강점 (representative)**: Step A~D만 실행
+- **차별 강점 (distinct)**: Step A~H 모두 실행
+- **Both**: 대표 강점 + 차별 강점 모두 반환
+
+#### 응답: `StrengthResponseV2`
+
+```json
+{
+  "restaurant_id": 123,
+  "strength_type": "both",
+  "strengths": [
+    {
+      "aspect": "불맛",
+      "claim": "숫불향과 화력이 좋아 불맛이 강함",
+      "strength_type": "distinct",
+      "support_count": 17,
+      "support_ratio": 0.85,
+      "distinct_score": 0.42,
+      "closest_competitor_sim": 0.58,
+      "closest_competitor_id": 456,
+      "evidence": [
+        {
+          "review_id": "rev_1",
+          "snippet": "숫불향이 진해서 맛있어요...",
+          "rating": 5.0,
+          "created_at": "2026-01-01T00:00:00"
+        },
+        {
+          "review_id": "rev_5",
+          "snippet": "불맛이 강해서 고기 맛이 살아있어요...",
+          "rating": 4.5,
+          "created_at": "2026-01-15T00:00:00"
+        }
+      ],
+      "final_score": 15.2
+    },
+    {
+      "aspect": "서비스",
+      "claim": "직원이 친절하고 웨이팅이 빠름",
+      "strength_type": "representative",
+      "support_count": 25,
+      "support_ratio": 0.92,
+      "distinct_score": null,
+      "closest_competitor_sim": null,
+      "closest_competitor_id": null,
+      "evidence": [
+        {
+          "review_id": "rev_10",
+          "snippet": "직원이 친절해서 인상이 좋았어요...",
+          "rating": 5.0,
+          "created_at": "2026-01-20T00:00:00"
+        }
+      ],
+      "final_score": 8.5
+    }
+  ],
+  "total_candidates": 300,
+  "validated_count": 5,
+  "debug": {
+    "request_id": "req_123",
+    "processing_time_ms": 1250.5
+  }
+}
+```
+
+**필드 설명:**
+- `restaurant_id` (int): 레스토랑 ID
+- `strength_type` (str): 요청한 강점 타입
+- `strengths` (List[StrengthDetail]): 강점 리스트
+  - `aspect` (str): 강점 카테고리 (예: "불맛", "서비스")
+  - `claim` (str): 구체적 주장 (1문장)
+  - `strength_type` (str): "representative" 또는 "distinct"
+  - `support_count` (int): 지원 리뷰 개수
+  - `support_ratio` (float): 지원 비율 (0~1)
+  - `distinct_score` (float or null): 차별성 점수 (distinct일 때만)
+  - `closest_competitor_sim` (float or null): 가장 유사한 경쟁자 유사도 (distinct일 때만)
+  - `closest_competitor_id` (int or null): 가장 유사한 경쟁자 ID (distinct일 때만)
+  - `evidence` (List[EvidenceSnippet]): 근거 스니펫 리스트 (3~5개)
+    - `review_id` (str): 리뷰 ID
+    - `snippet` (str): 짧은 인용문
+    - `rating` (float or null): 별점
+    - `created_at` (str): 생성 시간
+  - `final_score` (float): 최종 점수
+- `total_candidates` (int): 근거 후보 총 개수
+- `validated_count` (int): 검증 통과한 강점 개수
+- `debug` (DebugInfo, optional): 디버그 정보
+
+**V1 vs V2 비교:**
+
+| 항목 | V1 (기존) | V2 (새로운) |
+|------|-----------|------------|
+| **출력 형식** | 단일 텍스트 요약 | 구조화된 강점 리스트 (aspect + claim + evidence) |
+| **근거 검증** | 없음 | Qdrant 벡터 검색으로 support 계산 및 환각 방지 |
+| **클러스터링** | 없음 | Connected Components (Union-Find)로 중복 제거, 이중 임계값 및 Evidence overlap 가드레일 적용 |
+| **차별 강점** | 비교군과 직접 비교 | 비교군 기반 distinct_score 계산 |
+| **점수화** | 없음 | final_score 기반 순위 |
+| **근거 추적** | 제한적 | 각 강점마다 evidence 스니펫 제공 |
 
 ---
 
