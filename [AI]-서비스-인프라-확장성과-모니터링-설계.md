@@ -20,7 +20,7 @@
 - **주요 워크로드**: 
   - 감성 분석 (LLM 추론)
   - 리뷰 요약 (RAG 패턴)
-  - 강점 추출 (하이브리드 방식: 토큰 수 기준 단일/2단계 자동 선택, Phase 1,2,3)
+  - 강점 추출 (구조화된 파이프라인: Step A~H)
   - 이미지 검색 (Query Expansion 지원)
 - **리소스 집약적**: GPU 메모리 14GB+ 필요 (Qwen2.5-7B-Instruct)
 - **응답 시간 요구사항**: 
@@ -1397,7 +1397,7 @@ class ReviewAnalysisUser(HttpUser):
     @task(0.5)  # V2는 선택적 사용 (가중치 낮게)
     def extract_strengths_v2(self):
         # V2 엔드포인트 (새로운 구조화된 파이프라인)
-        self.client.post("/api/v1/llm/extract/strengths/v2", json={
+        self.client.post("/api/v1/llm/extract/strengths", json={
             "restaurant_id": 1,
             "strength_type": "both",
             "category_filter": 1,
