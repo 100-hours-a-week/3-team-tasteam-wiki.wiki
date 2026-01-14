@@ -94,7 +94,7 @@
 - 범위
     - 일반 로그인(이메일/비밀번호) 필터는 현 단계 문서에서 의도적으로 제외
 
-## **모듈 구성(구현 단서)**
+## **모듈 구성**
 
 - HTTP 레이어
     - Public API: OAuth 로그인 시작/콜백(스프링 시큐리티 내장 엔드포인트 `/oauth2/authorization/{provider}`, `/login/oauth2/code/{provider}`), 토큰 재발급(`/auth/refresh`), 로그아웃(`/auth/logout`)
