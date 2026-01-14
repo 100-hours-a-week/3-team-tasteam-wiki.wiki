@@ -20,9 +20,11 @@
 ### 프로젝트 목표 (Objective)
 
 세션 기반 인증의 확장/운영 복잡도를 줄이고, OAuth2 Authorization Code + JWT 기반 인증으로 **사용자 보안(토큰 탈취 대비/무효화/강제 로그아웃)** 과 **서비스 확장성(Stateless)** 을 확보한다.
+
+**목표 적절성(검증)**
 - 확장성: 세션 스토어/스티키 세션/동기화 부담 없이 수평 확장 가능(AccessToken stateless).
-- 보안/대응: “로그아웃/강제 만료” 요구를 RefreshToken 통제(회전/차단)로 충족.
-- 공격면 축소: OAuth code 교환/검증을 백엔드로 집중시켜 프론트가 provider 토큰을 직접 다루지 않게 한다.
+- 보안/대응: “로그아웃/강제 만료/기기 분실” 요구를 RefreshToken 통제(회전/차단)로 충족.
+- 공격면 축소: OAuth `code` 교환/검증을 백엔드로 집중시켜 프론트가 provider 토큰을 직접 다루지 않게 한다.
 
 ### 문제 정의 (Problem)
 
@@ -33,7 +35,15 @@
 
 ### 가설 (Hypothesis)
 
-=> 인증을 백엔드 중심(OAuth code 교환/토큰 발급/검증)으로 통제하고 RefreshToken 회전+차단 정책을 적용하면, 확장성과 보안/운영 대응력이 개선된다.
+인증을 백엔드 중심(OAuth code 교환/토큰 발급/검증)으로 통제하고 RefreshToken 회전+차단 정책을 적용하면, 확장성과 보안/운영 대응력이 개선된다.
+
+### 관련 자료
+
+- [ERD/SQL](프로젝트 정의서/ERD/SQL.sql)
+- [API 명세(검토/수정본)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md)
+- [인증 테크 요구사항](도메인 설계서/required/인증 테크 요구사항.md)
+- [인증 테크 요구사항(상세)](도메인 설계서/required/인증 테크 요구사항_상세.md)
+- [확정된 기술/운영 전제](<백엔드 기술 의사결정 기록 /백엔드_기술_결정_요약(확정사항).md>)
 
 <br>
 
@@ -51,12 +61,14 @@
 
 **이번 작업에서 다루지 않는 내용:**
 
-| 항목 | 제외 사유/범위 |
-|---|---|
-| MFA(다단계 인증) 도입 | 1차 범위는 OAuth2+JWT 로그인/재발급 안정화에 집중하며, MFA는 후속 보안 단계에서 별도 설계한다. |
-| SSO 확장 | 현재 단일 도메인 기준이며, 다중 서비스/프로바이더 통합은 추후 SSO 과제로 분리한다. |
-| 권한(Role/Permission) 모델 전면 개편 | 현행 Role 기반을 유지하며, RBAC/ABAC 재설계는 인증 범위 밖으로 둔다. |
-| 관측성 대시보드/알람 운영 체계 | 런타임 모니터링/알람은 운영 단계에서 별도 프로젝트로 정의한다. |
+- MFA(다단계 인증) 도입 
+    — 1차 범위는 OAuth2+JWT 로그인/재발급 안정화에 집중, MFA는 후속 보안 단계에서 별도 설계
+- SSO 확장 
+    — 현재 단일 도메인 기준, 다중 서비스/프로바이더 통합은 추후 SSO 과제로 분리
+- 권한(Role/Permission) 모델 전면 개편 
+    — 현행 ROLE 기반을 유지, RBAC/ABAC 재설계는 인증 범위 밖
+- 관측성 대시보드/알람 운영 체계 
+    — 런타임 모니터링/알람은 운영 단계에서 별도 프로젝트로 정의
 
 <br>
 
@@ -97,56 +109,37 @@
 ## **모듈 구성**
 
 - HTTP 레이어
-    - Public API: OAuth 로그인 시작/콜백(스프링 시큐리티 내장 엔드포인트 `/oauth2/authorization/{provider}`, `/login/oauth2/code/{provider}`), 토큰 재발급(`/auth/refresh`), 로그아웃(`/auth/logout`)
-- Application 레이어(유스케이스)
+    - Public API: OAuth 로그인 시작(`/api/v1/auth/oauth/{provider}`), 콜백(`/login/oauth2/code/{provider}`), 토큰 재발급(`/api/v1/auth/token/refresh`), 로그아웃(`/api/v1/auth/logout`)
+- Application 레이어
     - OAuth 로그인 완료: provider user info 조회 → 회원 upsert → 토큰 발급/저장 정책 수행
     - 토큰 재발급: RefreshToken 검증 → 재사용 감지 → 회전/차단 정책 적용 → AccessToken 발급
     - 로그아웃: RefreshToken 차단 + 회원별 최신 RT 삭제 + 쿠키 삭제
 - Persistence 레이어
     - 회원 조회/생성: `member`, `member_oauth_account`
-    - RefreshToken 차단 저장소: Redis 블랙리스트(해시 키, TTL) — 어댑터 패턴으로 DB 전환 가능
-    - 회전/재사용 감지 저장소: Redis에 회원별 최신 RefreshToken 해시 저장(어댑터 패턴)
+    - RefreshToken 차단 저장소: Redis 블랙리스트 해시 키 + TTL, 필요 시 DB 전환
+    - 회전/재사용 감지 저장소: Redis에 회원별 최신 RefreshToken 해시 저장
 - External/Infra
     - OAuth Provider: code 교환/token/userinfo
     - Redis: 블랙리스트/최신 RT/세션성 데이터 저장소
 
-
-### **모듈간 의존성**
+### **의존성 개요**
 
 ```mermaid
 flowchart LR
-  FE["클라이언트<br/>Web/PWA"]
-  API["Auth/Resource API<br/>Spring MVC + Security"]
-  SEC_FILTER["Security Filter Chain<br/>JwtAuthenticationFilter + OAuth2 Filters"]
-  CTRL["Protected Controllers<br/>(JWT 인증 필요)"]
-  OAUTH_CLIENT["OAuth2 Client\n(Authorization Code)"]
-  OAUTH_PROVIDER["OAuth Provider"]
-  AUTH_APP["Auth Application<br/>Use Cases"]
-  MEMBER_REPO["Member Repository<br/>RDB"]
-  OAUTH_REPO["OAuthAccount Repository<br/>RDB"]
-  RT_POLICY["RefreshToken Policy<br/>rotation/재사용 감지/블랙리스트"]
-  RT_STORE["RefreshToken Store<br/>Redis (latest RT hash)"]
-  RT_BLACK["RefreshToken Blacklist<br/>Redis (SHA256 + TTL)"]
-  JWT_ISSUER["JWT Issuer/Verifier<br/>HS256 secret"]
-
-  FE --> API
-  API --> SEC_FILTER
-  SEC_FILTER --> CTRL
-
-  API --> OAUTH_CLIENT --> OAUTH_PROVIDER
-  API --> AUTH_APP
-  AUTH_APP --> MEMBER_REPO
-  AUTH_APP --> OAUTH_REPO
-  AUTH_APP --> RT_POLICY
-  RT_POLICY --> RT_STORE
-  RT_POLICY --> RT_BLACK
-  SEC_FILTER --> JWT_ISSUER
+  FE["프론트(SPA)"] --> BE["백엔드 API<br/>OAuth2 Client + JWT"]
+  BE --> OP["OAuth Provider<br/>Authorize/Token"]
+  BE --> PRS["Provider Resource Server<br/>User Info"]
+  BE --> MEMBER_REPO["Member Repository<br/>RDB"]
+  BE --> OAUTH_REPO["OAuthAccount Repository<br/>RDB"]
+  BE --> REFRESH_STORE["RefreshToken Store<br/>Redis"]
+  BE --> BLACKLIST_STORE["Blacklist Store<br/>Redis"]
+  BE --> JWT_PROVIDER["JWT Provider<br/>signing key"]
 ```
 
 ### **OAuth2 Provider 확장성**
 - Provider 추상화: `OAuthUserInfo` 인터페이스 + 팩토리(`OAuthUserInfoFactory`)로 구현. 현재 `google`, `github` 구현체 존재.
 - 확장 방법: 새 provider 추가 시 팩토리 분기 + Provider별 `*UserInfo` 구현체 추가로 user-info 파싱만 확장하면 된다.
-- 엔드포인트는 공통(`/oauth2/authorization/{provider}` / `/login/oauth2/code/{provider}`)을 재사용하므로 Swagger 문서만 추가하면 된다.
+- 엔드포인트는 공통(`/api/v1/auth/oauth/{provider}` / `/login/oauth2/code/{provider}`)을 재사용하므로 Swagger 문서만 추가하면 된다.
 
 ## **토큰/세션 정책**
 
@@ -157,9 +150,9 @@ flowchart LR
 - 전달: `Authorization` Header
 - 검증: 서명/만료/issuer/audience(사용 시) 검증
 - 블랙리스트: 정책에 따라 적용(선택)
-    - 기본: 블랙리스트 미사용 — 짧은 TTL로 피해 최소화
+    - 기본: 블랙리스트 미사용(현 구현) — 짧은 TTL로 피해 최소화
     - 필요 시: `jti` 기반 블랙리스트(저장소는 Redis 등 후속)로 강제 만료 지원
-- 클레임: `sub`, `role`, `iat`, `exp`, `jti`
+- 클레임(권장): `memberId`, `role`, `iat`, `exp`, `jti`(선택)
 
 ### **Refresh Token**
 
@@ -180,86 +173,97 @@ flowchart LR
 
 ### **로그아웃/세션 종료**
 
-- 무효화 범위: `<단일 디바이스/전체 디바이스>` (정책 확정 필요 : 전체 디바이스로 고려 중)
+- 무효화 범위: `<단일 디바이스/전체 디바이스>` (정책 확정 필요)
 - 처리: RefreshToken 블랙리스트 등록 + 클라이언트 쿠키 삭제
 
 ## **인증 핵심 Flow**
 
+### **OAuth2 로그인**
+
+아래 다이어그램은 OAuth2 로그인 완료까지의 전체 흐름을 요약한다.
+사용자 자격 입력은 Provider 로그인/동의 페이지에서 이루어지고,
+Provider와의 토큰 교환/사용자 정보 조회는 백엔드에서만 수행된다.
+
 ```mermaid
 sequenceDiagram
   autonumber
-  participant U as 사용자
-  participant FE as 프론트 SPA
-  participant BE as 백엔드 Auth API
-  participant OP as OAuth Provider
-  participant RS as 보호 API
+  participant U as 사용자(브라우저)
+  participant FE as 프론트(SPA)
+  participant BE as 백엔드(API & OAuth2 Client)
+  participant OP as 인증서버(OAuth Provider)
+  participant PRS as Provider 리소스 서버
 
-  U->>FE: 소셜 로그인 클릭
-  FE->>BE: GET /api/v1/auth/oauth/{provider} (redirect_uri optional)
+  U->>FE: 소셜 로그인<br/>클릭
+  FE->>BE: GET /api/v1/auth/oauth/{provider}<br/>(+redirect_uri)
   BE->>BE: oauth2_auth_request 쿠키 저장(TTL 180s)
   BE->>BE: 허용된 redirect_uri이면 redirect_uri 쿠키 저장(TTL 180s)
   BE-->>OP: 302 Provider authorize
+  OP-->>U: 로그인/동의 페이지<br/>렌더링
+  U->>OP: 자격/동의<br/>제출
   OP-->>BE: 302 /login/oauth2/code/{provider}?code=...
-  BE->>BE: 쿠키 기반 auth request 복원 후 code 교환
+  BE->>BE: 쿠키 기반 auth request 복원
+  BE-->>OP: code 교환 (백채널)
+  OP-->>BE: Provider access token 응답
+  BE->>PRS: Provider access token으로 사용자 정보 조회
+  PRS-->>BE: 사용자 정보 응답
+  BE->>BE: 우리 DB 조회/가입 + 로그인 처리
 
   alt OAuth 로그인 성공
     BE->>BE: refreshToken 발급 및 Set-Cookie (HttpOnly, SameSite=Strict, Path=/api/v1/auth)
     BE->>BE: oauth2_auth_request/redirect_uri 쿠키 삭제
-    BE-->>FE: 302 redirect_uri 또는 기본 /oauth/callback
-    FE->>BE: POST /auth/refresh (refresh 쿠키 전송)
-    BE->>BE: refresh 검증(유형/만료/블랙리스트/회원 활성)
-    alt Refresh 유효
-      BE-->>FE: 200 JSON {accessToken}
-      FE->>RS: Authorization: Bearer accessToken
-      RS->>RS: JwtAuthenticationFilter로 액세스 토큰 검증
-      RS-->>FE: 보호 자원 응답
-    else Refresh 무효/만료/블랙리스트
-      BE-->>FE: 401 JSON (REFRESH_TOKEN_INVALID/EXPIRED)
-    end
-  else OAuth 로그인 실패
-    BE-->>FE: 302 /login?error (실패 핸들러가 쿠키 삭제)
-  end
-
-  alt 보호 API 호출 시 Access 토큰 없음/만료/형식 오류
-    FE->>RS: Bearer 누락/무효 상태로 호출
-    RS->>RS: 필터가 인증 미설정
-    RS-->>FE: 401 JSON (CustomAuthenticationEntryPoint)
+    BE-->>FE: 302 redirect_uri 쿠키 URL 또는 기본 콜백으로 리다이렉트
+  else OAuth 로그인 실패 (provider error/쿠키 없음 등)
+    BE-->>FE: 기본 실패 리다이렉트 /login?error
   end
 ```
 
-### **Flow 1: OAuth 로그인 시작**
+### **OAuth 로그인(시작~콜백)**
 
-- API: `GET /api/v1/auth/oauth/{provider}` (Spring Security OAuth2 authorizationEndpoint baseUri 커스텀)
-- 처리(요약)
-    1. 로그인 시작 요청 수신
-    2. `oauth2_auth_request` 쿠키 저장(TTL 180s)
-    3. 허용된 `redirect_uri`일 때만 `redirect_uri` 쿠키 저장(TTL 180s)
-    4. provider 로그인 페이지로 302 리다이렉트
-- 보안 포인트
-    - `redirect_uri`는 허용 오리진(CORS allowlist)일 때만 저장하며 불일치 시 400
-    - cookie: `oauth2_auth_request`, `redirect_uri`는 HttpOnly + SameSite=Lax + HMAC 서명
-    - state/nonce는 Spring OAuth2 client 메커니즘에 의해 관리(설정/검증 방식은 구현에서 확정)
-    - rate limit(비정상 요청 차단)
-
-### **Flow 2: OAuth 콜백 처리(로그인 완료)**
-
-- API: `GET /login/oauth2/code/{provider}` (Spring Security 기본 엔드포인트)
-- 처리(단계)
-    1. 쿠키 기반 auth request 복원
-    2. authorization code → provider access token 교환(백엔드에서만)
-    3. provider user info 조회
-    4. `member` 조회/생성 + `member_oauth_account` upsert
-    5. RefreshToken(JWT) 발급 및 Set-Cookie(`refreshToken`, HttpOnly, SameSite=Strict, Path=/api/v1/auth)
-    6. 회원별 최신 RefreshToken을 저장소(Redis 어댑터)에 기록(회전/재사용 감지용)
-    7. `oauth2_auth_request`, `redirect_uri` 쿠키 삭제
-    8. 프론트로 리다이렉트(302)
+- API: `GET /api/v1/auth/oauth/{provider}` → `GET /login/oauth2/code/{provider}`
+- 처리(mermaid 번호 기준)
+    1. (1~2) 사용자가 프론트에서 소셜 로그인을 시작하고, 프론트가 `/api/v1/auth/oauth/{provider}`를 호출한다.
+    2. (3) 백엔드는 `oauth2_auth_request` 쿠키를 저장한다(TTL 180s, HttpOnly + SameSite=Lax + HMAC 서명).
+    3. (4) `redirect_uri`가 허용 오리진일 때만 `redirect_uri` 쿠키에 저장한다(TTL 180s). 불일치 시 400.
+    4. (5) Provider authorize URL로 302 리다이렉트한다.
+    5. (6~7) 사용자는 Provider 로그인/동의 페이지에서 자격·동의를 제출한다.
+    6. (8) Provider가 `/login/oauth2/code/{provider}?code=...`로 콜백한다.
+    7. (9~11) 백엔드는 쿠키 기반 auth request를 복원하고, code를 Provider 토큰 엔드포인트로 교환해 access token을 받는다.
+    8. (12~13) Provider 리소스 서버에서 사용자 정보를 조회한다.
+    9. (14) `member`/`member_oauth_account`를 조회·생성하고 로그인 처리를 완료한다.
+    10. (15~17) RefreshToken을 발급해 쿠키로 전달하고, `oauth2_auth_request`/`redirect_uri` 쿠키를 삭제한 뒤 프론트로 리다이렉트한다.
 - DB 변경
     - `member`, `member_oauth_account`
-    - (정책에 따라) refresh 저장소/블랙리스트
+    - refresh 저장소/블랙리스트(정책에 따라)
+- 비고
+    - Provider access token은 user info 조회에만 사용하며 프론트로 전달하지 않는다.
+    - 실패 시 실패 핸들러가 쿠키를 정리하고 `/login?error`로 리다이렉트한다.
+
+### **토큰 재발급(Refresh)**
+
+로그인 성공 후 프론트는 Refresh 쿠키를 가진 상태로 `/api/v1/auth/token/refresh`를 호출한다.
+블랙리스트 토큰 저장소는 Redis/DB 등 구현체를 추상화한 저장소를 의미한다.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant C as 사용자+프론트(SPA)
+  participant BE as 백엔드
+  participant BL as 블랙리스트 토큰 저장소
+
+  C->>BE: POST /api/v1/auth/token/refresh (refresh 쿠키 전송)
+  BE->>BE: refresh 토큰 유형/만료/재사용/회원 활성 검증
+  BE->>BL: 블랙리스트 조회
+  BL-->>BE: 블랙리스트 여부
+  BE->>BL: refresh 토큰 블랙리스트 등록(회전/재사용 감지 시)
+  BE-->>C: 200 JSON {accessToken} + Set-Cookie refreshToken(회전)
+  C->>BE: Authorization: Bearer accessToken (보호 API 호출)
+  BE->>BE: JwtAuthenticationFilter로 액세스 토큰 검증
+  BE-->>C: 보호 자원 응답
+```
 
 ### **Flow 3: 토큰 재발급(Refresh)**
 
-- API: `POST /auth/refresh`
+- API: `POST /api/v1/auth/token/refresh`
 - 처리(단계)
     1. HttpOnly Cookie에서 `refreshToken` 추출
     2. refresh 토큰 유형/만료 검증
@@ -271,10 +275,27 @@ sequenceDiagram
 - 실패/복구
     - 블랙리스트/만료/서명불일치: 401
     - 재사용 감지: 401(REFRESH_TOKEN_REUSED) + 블랙리스트 등록
+- 비고
+    - 발급된 Access 토큰은 동일 백엔드의 보호 API 호출에 사용된다.
+
+### **로그아웃**
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant C as 사용자+프론트(SPA)
+  participant BE as 백엔드
+  participant BL as 블랙리스트 토큰 저장소
+
+  C->>BE: POST /api/v1/auth/logout (refresh 쿠키 전송)
+  BE->>BL: refresh 토큰 블랙리스트 등록
+  BE->>BE: refresh 쿠키 삭제
+  BE-->>C: 200 또는 204 응답
+```
 
 ### **Flow 4: 로그아웃**
 
-- API: `POST /auth/logout`
+- API: `POST /api/v1/auth/logout`
 - 처리(요약)
     1. RefreshToken 식별
     2. 블랙리스트 등록
@@ -323,8 +344,8 @@ sequenceDiagram
 
 - **목차:**
     - `GET /api/v1/auth/oauth/{provider}`
-    - `POST /auth/refresh`
-    - `POST /auth/logout`
+    - `POST /api/v1/auth/token/refresh`
+    - `POST /api/v1/auth/logout`
     - (내부) `GET /login/oauth2/code/{provider}`
 
 <br>
@@ -393,7 +414,7 @@ sequenceDiagram
 1. Cookie에서 `refreshToken`을 추출한다(없으면 401).
 2. refresh 토큰을 검증한다(형식/서명/만료).
 3. 블랙리스트에서 차단 여부를 확인한다(차단이면 401).
-4. 토큰의 `sub`(= `member.id`)로 회원을 조회하고 `ACTIVE`만 허용한다.
+4. 토큰의 `memberId`로 회원을 조회하고 `ACTIVE`만 허용한다.
 5. (정책) 회전(Rotation)을 적용한다.
    - 성공 경로: 기존 RT를 즉시 차단 처리 + 신규 RT 발급(Set-Cookie)
    - 재사용 감지: 회전된 RT 재사용이면 401(`REFRESH_TOKEN_REUSED`) + 보안 이벤트 발행/전체 로그아웃(정책)
@@ -429,7 +450,7 @@ sequenceDiagram
 
 ### **[OAuth2 인증 시작(내부)]**
 
-**API 명세:** `GET /oauth2/authorization/{provider}`  
+**API 명세:** `GET /api/v1/auth/oauth/{provider}`  
 **권한:** 비로그인  
 **구현 상세:** Spring OAuth2 Client 엔드포인트(실제 공개/노출 방식은 라우팅 정책에 따름)
 
@@ -481,7 +502,7 @@ sequenceDiagram
 
 - [ ] **인가(Authorization)**
     - Role 정의(ERD): `USER`, `ADMIN` (`ADMIN`은 운영 관리자)
-    - 인증 도메인의 책임: 토큰 유효성 검증 및 `sub/role` 제공
+    - 인증 도메인의 책임: 토큰 유효성 검증 및 `memberId/role` 제공
     - 책임이 아닌 것: 그룹 소유자/서브그룹 관리자 등 도메인별 권한 판단은 각 도메인에서 수행
 - [ ] **보안 체크리스트(구현 기준)**
     - HTTPS 강제(운영): 적용
@@ -503,7 +524,7 @@ sequenceDiagram
     - refresh 요청만 저장소 접근(블랙리스트/회전).
     - 블랙리스트 저장소는 MVP RDB, 이후 Redis 전환 가능(무중단 전환 절차 필요).
 - [ ] **관측성**
-    - 주요 키: `sub`, `provider`, `oauth_error_code`, `request_id/trace_id`
+    - 주요 키: `memberId`, `provider`, `oauth_error_code`, `request_id/trace_id`
     - 범위: 본 문서(MVP)는 “보안/확장성” 구현이 목적이며, 아래 항목은 **추후 운영 단계에서 필요한 관측성 가이드(선택)** 이다.
     - 대시보드(추후 권장)
         - `POST /api/v1/auth/token/refresh`: 요청수/5xx 비율, 401 비율(원인 코드별 `REFRESH_TOKEN_*`), p95/p99 지연
@@ -552,8 +573,8 @@ sequenceDiagram
 6. **[AccessToken 전달 계약]**
    - OAuth 콜백에서 AccessToken을 직접 전달할지, refresh로만 발급받게 할지 계약을 확정한다. ([관련자: @TBD])
 7. **[API 스펙-테크스펙 불일치 정리]**
-   - `/api/v1/auth/oauth/kakao/authorize`의 `redirect_uri` 지원 여부(현재 API 명세 미기재)
-   - `/api/v1/auth/oauth/kakao/callback`의 `code` 전달 방식(body/query)(현재 API 명세 미기재)
+- `/api/v1/auth/oauth/kakao`의 `redirect_uri` 지원 여부(현재 API 명세 미기재)
+- `/login/oauth2/code/kakao`의 `code` 전달 방식(body/query)(현재 API 명세 미기재)
    - `/api/v1/auth/token/refresh` 응답 계약(`data.accessToken` vs `data: {}`)(현재 API 명세 불명확) ([관련자: @TBD])
 8. **[에러 코드 표준화]**
    - `FORBIDDEN` vs `ACCESS_DENIED`(403), OAuth 관련 code(`OAUTH_PROVIDER_ERROR` vs `OAUTH_*_FAILED`)를 문서/코드/API 명세에서 1개 체계로 고정한다. ([관련자: @TBD])
@@ -576,19 +597,6 @@ sequenceDiagram
 - **Rotation(회전):** refresh 재발급 시 기존 RT를 폐기하고 신규 RT를 발급하는 정책
 - **Blacklist:** 무효화된 토큰을 조회로 차단하기 위한 저장소/정책
 - **PKCE:** Authorization Code 흐름에서 코드 탈취 공격을 완화하기 위한 확장(도입 여부 Open)
-
-<br>
-
-
----
-
-# 관련 자료
-
-- [ERD/SQL](프로젝트 정의서/ERD/SQL.sql)
-- [API 명세(검토/수정본)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md)
-- [인증 테크 요구사항](도메인 설계서/required/인증 테크 요구사항.md)
-- [인증 테크 요구사항(상세)](도메인 설계서/required/인증 테크 요구사항_상세.md)
-- [확정된 기술/운영 전제](<백엔드 기술 의사결정 기록 /백엔드_기술_결정_요약(확정사항).md>)
 
 <br>
 
