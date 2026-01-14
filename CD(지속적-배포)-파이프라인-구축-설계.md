@@ -426,8 +426,8 @@ jobs:
           target: "/home/${{ secrets.PROD_USERNAME }}/backend"
           strip_components: 1 # ./rollback-temp 폴더 구조 제외하고 파일만 전송
 
-      # 3. 서버 내 애플리케이션 재시작
-      - name: Restart Spring Boot Application
+      # 3. 무중단 배포 스크립트 실행 (단순 재시작 대신 Blue-Green 로직 호출)
+      - name: Execute Blue-Green Rollback
         uses: appleboy/ssh-action@master
         with:
           host: ${{ secrets.PROD_HOST }}
@@ -435,8 +435,13 @@ jobs:
           key: ${{ secrets.PROD_KEY }}
           port: ${{ secrets.PROD_PORT || 22 }}
           script: |
-            cd /home/${{ secrets.PROD_USERNAME }}/backend
-            sh backend-startup.sh
+            # 전송된 JAR 파일 확인
+            JAR_NAME=$(ls -t /home/${{ secrets.PROD_USERNAME }}/backend/temp/*.jar | head -1)
+            DEPLOY_SCRIPT="/home/${{ secrets.PROD_USERNAME }}/deploy/deploy.sh"
+            
+            # 스크립트 실행 권한 부여 및 무중단 롤백 진행
+            chmod +x $DEPLOY_SCRIPT
+            $DEPLOY_SCRIPT $JAR_NAME
 
       # 4. 롤백 결과 알림 (Discord 알림 활용)
       - name: Notify Rollback Result to Discord
