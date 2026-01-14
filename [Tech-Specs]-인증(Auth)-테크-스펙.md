@@ -363,15 +363,25 @@ sequenceDiagram
 |---|---|---|---|
 | `refresh-token:current:{memberId}` | `sha256(refreshToken)` | refresh 만료까지 | 회원별 최신 refresh 해시 |
 
+
+<br>
+
+---
+
+
 ## **[7] API 명세 (API Specifications)**
 
 - **목차:**
-    - `GET /api/v1/auth/oauth/{provider}`
-    - `POST /api/v1/auth/token/refresh`
-    - `POST /api/v1/auth/logout`
-    - (내부) `GET /login/oauth2/code/{provider}`
+    - [7-1 카카오 OAuth 인증 시작](#7-1-카카오-oauth-인증-시작)
+    - [7-2 카카오 OAuth 인증 완료](#7-2-카카오-oauth-인증-완료)
+    - [7-3 액세스 토큰 재발급](#7-3-액세스-토큰-재발급)
+    - [7-4 로그아웃](#7-4-로그아웃)
+    - [7-5 OAuth2 인증 시작(내부)](#7-5-oauth2-인증-시작내부)
+    - [7-6 OAuth2 콜백(내부)](#7-6-oauth2-콜백내부)
 
----
+
+
+<br>
 
 ### **[7-1] 카카오 OAuth 인증 시작**
 
@@ -394,6 +404,8 @@ sequenceDiagram
 **트랜잭션 관리:** 없음  
 **동시성/멱등성:** 동일 요청 반복은 허용(단, rate limit 적용)  
 **에러 코드(주요):** `INVALID_REQUEST`(400), `UNAUTHORIZED`(401), `OAUTH_LOGIN_FAILED`(401), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500)
+
+<br>
 
 ### **[7-2] 카카오 OAuth 인증 완료**
 
@@ -424,6 +436,8 @@ sequenceDiagram
 - 동일 `provider_user_id`로 동시 가입/로그인이 들어오면 `UNIQUE(provider, provider_user_id)`로 중복 생성을 방지한다(충돌 시 재조회).
 
 **에러 코드(주요):** `INVALID_REQUEST`(400), `OAUTH_TOKEN_ISSUE_FAILED`(500), `OAUTH_USER_INFO_FETCH_FAILED`(500), `OAUTH_PROVIDER_ERROR`(502), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500). 실패 시 실패 핸들러가 인가 요청/redirect 쿠키를 삭제하고 `/login?error`로 리다이렉트한다.
+
+<br>
 
 ### **[7-3] 액세스 토큰 재발급**
 
@@ -458,6 +472,8 @@ sequenceDiagram
 
 **에러 코드(주요):** `INVALID_REQUEST`(400), `AUTHENTICATION_REQUIRED`(401), `UNAUTHORIZED`(401), `ACCESS_DENIED`(403), `REFRESH_TOKEN_INVALID`(401), `REFRESH_TOKEN_EXPIRED`(401), `REFRESH_TOKEN_REUSED`(401), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500)
 
+<br>
+
 ### **[7-4] 로그아웃**
 
 **API 명세:** `POST /api/v1/auth/logout`  
@@ -480,11 +496,15 @@ sequenceDiagram
 **동시성/멱등성:** 동일 RT로 중복 로그아웃 호출은 204(권장) 또는 200으로 멱등 처리  
 **에러 코드(주요):** `INVALID_REQUEST`(400), `AUTHENTICATION_REQUIRED`(401), `UNAUTHORIZED`(401), `ACCESS_DENIED`(403), `REFRESH_TOKEN_INVALID`(401), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500)
 
+<br>
+
 ### **[7-5] OAuth2 인증 시작(내부)**
 
 **API 명세:** `GET /api/v1/auth/oauth/{provider}`  
 **권한:** 비로그인  
 **구현 상세:** Spring OAuth2 Client 엔드포인트(실제 공개/노출 방식은 라우팅 정책에 따름)
+
+<br>
 
 ### **[7-6] OAuth2 콜백(내부)**
 
@@ -492,9 +512,6 @@ sequenceDiagram
 **권한:** 비로그인  
 **구현 상세:** Spring OAuth2 Client 콜백 엔드포인트(실제 처리 흐름은 “핵심 흐름/Flow” 참고)
 
-### **[7-7] Webhook/Event 처리**
-
-- 해당 없음
 
 <br>
 
