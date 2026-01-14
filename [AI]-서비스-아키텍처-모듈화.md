@@ -295,12 +295,9 @@
 - `analyze_all_reviews_vllm()`: vLLM을 사용한 비동기 배치 분석 (RunPod Pod 환경)
 - `analyze_multiple_restaurants_vllm()`: 여러 레스토랑을 비동기 큐 방식으로 감성 분석 (동적 배치 크기 + 세마포어)
 - `summarize_multiple_restaurants_vllm()`: 여러 레스토랑을 비동기 큐 방식으로 요약 (동적 배치 크기 + 세마포어)
-- `extract_strengths_multiple_restaurants_vllm()`: 여러 레스토랑을 비동기 큐 방식으로 강점 추출 (하이브리드 방식: 토큰 수 기준으로 단일/2단계 파이프라인 자동 선택, 동적 배치 크기 + 세마포어)
 - `expand_query_for_dense_search()`: LLM을 사용하여 쿼리를 Dense 검색에 적합한 키워드로 확장
 - `classify_reviews()`: 리뷰 텍스트 긍정/부정 분류
 - `summarize_reviews()`: 긍정/부정 리뷰 요약 (LLM 출력: overall_summary만)
-- `extract_strengths()`: 타겟 레스토랑의 강점 추출 (단일 단계 LLM 파이프라인)
-- `extract_absolute_strengths()`: 레스토랑의 절대적 강점 추출 (비교 없이, Phase 2)
 - **새로운 모듈**: `StrengthExtractionPipeline` (`src/strength_extraction.py`): 구조화된 강점 추출 파이프라인 (Step A~H)
 - `_generate_response()`: 로컬 모델 추론 (내부 메서드, 하위 호환용)
 - `_generate_with_vllm()`: 로컬 vLLM 비동기 추론 (내부 메서드, Prefill/Decode 분리 측정 및 메트릭 반환)
@@ -335,22 +332,11 @@ Prefill 비용 기반 우선순위 큐를 사용하여 작은 요청의 SLA를 �
 - **TPOT (Time Per Output Token)**: 토큰당 생성 시간
 - **메트릭 저장**: `MetricsCollector`를 통해 SQLite에 저장 및 Goodput 추적
 
-**강점 추출 하이브리드 방식:**
-
-비교 대상 리뷰의 총 토큰 수를 기준으로 파이프라인을 자동 선택합니다:
-- **단일 단계 파이프라인** (토큰 수 ≤ 임계점): `extract_strengths()` 직접 사용
-  - 비교 대상 리뷰가 적을 때 원본 리뷰를 직접 비교하여 정확도 향상
-  - 요약 단계 생략으로 처리 시간 단축
-- **2단계 파이프라인** (토큰 수 > 임계점): 비교 대상 리뷰 요약 후 강점 추출
-  - 비교 대상 리뷰가 많을 때 요약으로 컨텍스트 압축하여 효율성 향상
-  - OOM 방지 및 토큰 사용량 최적화
-
-임계점: `Config.STRENGTH_COMPARISON_TOKEN_THRESHOLD` (기본값: 2000 토큰)
 
 **의존성:**
 - `로컬 vLLM` - RunPod Pod 환경에서 vLLM 직접 사용
-- `SentenceTransformer` - 강점 임베딩 생성 (Phase 2)
-- `QdrantClient` - 대표 벡터 저장 및 검색 (Phase 1)
+- `SentenceTransformer` - 임베딩 생성
+- `QdrantClient` - 벡터 저장 및 검색
   - 네트워크 오버헤드 없음
   - 모델이 항상 메모리에 로드 (Cold Start 없음)
   - Continuous Batching 자동 활용
@@ -501,9 +487,7 @@ Prefill 비용 기반 우선순위 큐를 사용하여 작은 요청의 SLA를 �
 
 **분리 이유:**
 - 강점 추출 로직의 독립적 개선 가능
-- 기존 V1 방식과 병행 사용 가능
-- 새로운 파이프라인 테스트 및 검증 용이
-- 프로덕션 환경에서 점진적 전환 가능
+- 구조화된 파이프라인으로 근거 검증 및 중복 제거 적용
 
 자세한 내용은 [STREGNTH_PIPELINE.md](../STREGNTH_PIPELINE.md)를 참조하세요.
 
@@ -590,11 +574,11 @@ def analyze(
 def query_similar_reviews(self, query_text: str, restaurant_id: Optional[str] = None, limit: int = 3, min_score: float = 0.0) -> List[Dict]
 def upsert_review(self, restaurant_id: Union[int, str], restaurant_name: str, review: Dict, update_version: Optional[int] = None) -> Dict
 def delete_review(self, restaurant_id: Union[int, str], review_id: Union[int, str]) -> Dict
-def compute_restaurant_vector(self, restaurant_id: Union[int, str], weight_by_date: bool = True, weight_by_rating: bool = True) -> Optional[np.ndarray]  # Phase 1
-def upsert_restaurant_vector(self, restaurant_id: Union[int, str], restaurant_name: str, food_category_id: Optional[int] = None) -> bool  # Phase 1
-def find_similar_restaurants(self, target_restaurant_id: Union[int, str], top_n: int = 20, food_category_id: Optional[int] = None, exclude_self: bool = True) -> List[Dict]  # Phase 1
-def compute_strength_embeddings(self, strengths: List[str]) -> np.ndarray  # Phase 2
-def find_unique_strengths(self, target_strengths: List[str], comparison_strengths_list: List[List[str]], similarity_threshold: float = 0.7) -> List[str]  # Phase 2
+def compute_restaurant_vector(self, restaurant_id: Union[int, str], weight_by_date: bool = True, weight_by_rating: bool = True) -> Optional[np.ndarray]
+def upsert_restaurant_vector(self, restaurant_id: Union[int, str], restaurant_name: str, food_category_id: Optional[int] = None) -> bool
+def find_similar_restaurants(self, target_restaurant_id: Union[int, str], top_n: int = 20, food_category_id: Optional[int] = None, exclude_self: bool = True) -> List[Dict]
+def compute_strength_embeddings(self, strengths: List[str]) -> np.ndarray
+def find_unique_strengths(self, target_strengths: List[str], comparison_strengths_list: List[List[str]], similarity_threshold: float = 0.7) -> List[str]
 ```
 
 **의존성**: `SentenceTransformer` (벡터 인코딩), `QdrantClient` (벡터 DB)
@@ -608,7 +592,6 @@ def find_unique_strengths(self, target_strengths: List[str], comparison_strength
 def analyze_all_reviews(self, review_list: List[str], restaurant_id: int, max_retries: int = Config.MAX_RETRIES) -> Dict
 def analyze_multiple_restaurants_vllm(self, restaurants_data: List[Dict], max_tokens_per_batch: Optional[int] = None) -> List[Dict]
 def summarize_multiple_restaurants_vllm(self, restaurants_data: List[Dict], max_tokens_per_batch: Optional[int] = None) -> List[Dict]
-def extract_strengths_multiple_restaurants_vllm(self, restaurants_data: List[Dict], max_tokens_per_batch: Optional[int] = None) -> List[Dict]
 ```
 
 **의존성**: `로컬 vLLM` (RunPod Pod 환경)
@@ -622,9 +605,7 @@ def extract_strengths_multiple_restaurants_vllm(self, restaurants_data: List[Dic
 - `POST /api/v1/sentiment/analyze/batch` - 배치 감성 분석
 - `POST /api/v1/llm/summarize` - 리뷰 요약
 - `POST /api/v1/llm/summarize/batch` - 배치 리뷰 요약
-- `POST /api/v1/llm/extract/strengths` - 강점 추출 (기존 방식)
-- `POST /api/v1/llm/extract/strengths/batch` - 배치 강점 추출 (기존 방식)
-- `POST /api/v1/llm/extract/strengths/v2` - 강점 추출 V2 (새로운 구조화된 파이프라인)
+- `POST /api/v1/llm/extract/strengths` - 강점 추출 (구조화된 파이프라인: Step A~H)
 - `POST /api/v1/vector/search/similar` - 유사 리뷰 검색
 - `POST /api/v1/vector/reviews/upsert` - 리뷰 Upsert
 
