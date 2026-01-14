@@ -27,8 +27,7 @@
 - **필터링 지원**: restaurant_id, food_category_id 등 메타데이터 필터링
 - **실시간 업데이트**: 리뷰 추가/수정 시 벡터 인덱스 자동 업데이트
 - **배치 처리 최적화**: 대량 리뷰 처리 시 배치 인코딩 및 인덱싱
-- **하이브리드 강점 추출**: 토큰 수 기준 단일/2단계 파이프라인 자동 선택
-- **Phase 1, 2, 3 방식**: 대표 벡터 기반 비교군 선정, 임베딩 기반 차별점 계산
+- **구조화된 강점 추출**: Step A~H 파이프라인 (근거 수집, LLM 구조화 출력, 검증, Connected Components 클러스터링, 비교군 기반 차별 강점 계산)
 
 ---
 
@@ -197,169 +196,196 @@
 }
 ```
 
-#### 2.2. 강점 추출 (Strength Extraction) RAG 파이프라인 (하이브리드 + Phase 1,2,3)
+#### 2.2. 강점 추출 (Strength Extraction) RAG 파이프라인 (Step A~H 구조화된 파이프라인)
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│    강점 추출 RAG 파이프라인 (하이브리드 + Phase 1,2,3)        │
+│          강점 추출 RAG 파이프라인 (Step A~H)                  │
 └─────────────────────────────────────────────────────────────┘
 
-입력: target_restaurant_id, food_category_id, query
+입력: restaurant_id, strength_type, category_filter, ...
   │
   ▼
 ┌─────────────────────────────────────────────────────────────┐
-│              Phase 1: 대표 벡터 기반 비교군 선정             │
+│              Step A: 타겟 긍정 근거 후보 수집 (Retrieval)    │
 └─────────────────────────────────────────────────────────────┘
   │
   ▼
 ┌─────────────────┐
-│ 1. 타겟 레스토랑 │
-│    대표 벡터     │
-│    생성          │
-│ - 리뷰 임베딩    │
-│   평균/가중평균  │
-│ - restaurant_   │
-│   vectors       │
-│   컬렉션 저장    │
-└────────┬────────┘
-         │
-         ▼
-┌─────────────────┐
-│ 2. 유사 레스토랑 │
+│ 1. Qdrant 필터  │
 │    검색          │
-│ - food_category_│
-│   id 필터링     │
-│   (먼저 적용:    │
-│   같은 카테고리  │
-│   내에서만 검색) │
-│ - 대표 벡터로    │
-│   유사도 검색    │
-│   (필터링된      │
-│   결과 중 Top-N) │
-│   (Top-20)      │
-└────────┬────────┘
-         │
-         ▼
-┌─────────────────────────────────────────────────────────────┐
-│              Phase 3: Query 기반 리뷰 검색                    │
-└─────────────────────────────────────────────────────────────┘
-  │
-  ▼
-┌─────────────────┐
-│ 3. 타겟 레스토랑 │
-│    긍정 리뷰     │
-│    검색          │
-│ - query →       │
-│   벡터          │
-│ - restaurant_   │
-│   id = target   │
+│ - restaurant_id │
 │   필터          │
-│ - Query         │
-│   Expansion     │
-│   지원 (선택적)  │
-└────────┬────────┘
-  │
-  ▼
-┌─────────────────┐
-│ 4. 각 유사       │
-│    레스토랑      │
-│    긍정 리뷰     │
-│    검색          │
-│ - query 기반    │
-│   벡터 검색      │
-│ - Query         │
-│   Expansion     │
-│   지원 (선택적)  │
+│ - 최신 6개월     │
+│ - 상위 300개    │
+│ - (옵션) rating │
 └────────┬────────┘
          │
          ▼
 ┌─────────────────────────────────────────────────────────────┐
-│        하이브리드 방식: 토큰 수 기준 파이프라인 선택          │
+│              Step B: 강점 후보 생성 (LLM 구조화 출력)         │
 └─────────────────────────────────────────────────────────────┘
   │
-  ├─→ 토큰 수 ≤ 70,000
-  │   │
-  │   ▼
-  │ ┌─────────────────────────────────────────────────────┐
-  │ │     단일 단계 파이프라인 (Phase 2 방식)              │
-  │ └─────────────────────────────────────────────────────┘
-  │   │
-  │   ▼
-  │ ┌─────────────────┐
-  │ │ Phase 2-1:      │
-  │ │ 절대적 강점     │
-  │ │ 추출            │
-  │ │ - 타겟/비교     │
-  │ │   각각 추출     │
-  │ └────────┬────────┘
-  │          │
-  │          ▼
-  │ ┌─────────────────┐
-  │ │ Phase 2-2:      │
-  │ │ 임베딩 기반     │
-  │ │ 차별점 계산     │
-  │ │ - 강점 임베딩   │
-  │ │ - Set 비교      │
-  │ └────────┬────────┘
-  │          │
-  │          ▼
-  │ ┌─────────────────┐
-  │ │ Phase 2-3:      │
-  │ │ 최종 LLM 서술   │
-  │ └────────┬────────┘
-  │          │
-  │          ▼
-  │    출력 (단일 단계)
-  │
-  └─→ 토큰 수 > 70,000
-      │
-      ▼
-    ┌─────────────────────────────────────────────────────┐
-    │         2단계 파이프라인 (기존 방식)                 │
-    └─────────────────────────────────────────────────────┘
-  │
   ▼
 ┌─────────────────┐
-    │ 1단계:          │
-    │ Comparison      │
-    │ Summary 생성    │
-    │ - 우선순위 큐   │
-    │ - vLLM 추론     │
-└────────┬────────┘
-  │
-  ▼
-┌─────────────────┐
-    │ 2단계:          │
-    │ Target          │
-    │ Restaurant      │
-    │ Strength 생성   │
-    │ - 우선순위 큐   │
-    │ - vLLM 추론     │
+│ 1. LLM 추론     │
+│ - 프롬프트 생성  │
+│ - 구조화 출력    │
+│   (aspect,      │
+│   claim,        │
+│   evidence_     │
+│   quotes,       │
+│   evidence_     │
+│   review_ids)   │
 └────────┬────────┘
          │
          ▼
-        출력 (2단계)
-
+┌─────────────────────────────────────────────────────────────┐
+│              Step C: 강점별 근거 확장/검증 (Retrieval)        │
+└─────────────────────────────────────────────────────────────┘
+  │
+  ▼
+┌─────────────────┐
+│ 1. 각 aspect별  │
+│    Qdrant 검색  │
+│ - 쿼리 생성      │
+│   (aspect 기반) │
+│ - restaurant_id │
+│   필터          │
+│ - top-N 근거    │
+│   확보          │
+└────────┬────────┘
+         │
+         ▼
+┌─────────────────┐
+│ 2. Support      │
+│    계산         │
+│ - support_count │
+│ - support_ratio │
+│ - avg rating    │
+│ - recency       │
+└────────┬────────┘
+         │
+         ▼
+┌─────────────────────────────────────────────────────────────┐
+│              Step D: 의미 중복 제거 (Connected Components)   │
+└─────────────────────────────────────────────────────────────┘
+  │
+  ▼
+┌─────────────────┐
+│ 1. 유사도 그래프 │
+│    생성          │
+│ - 모든 pair     │
+│   cosine sim    │
+│ - T_high=0.88   │
+│   즉시 merge    │
+│ - T_low=0.82    │
+│   가드레일      │
+└────────┬────────┘
+         │
+         ▼
+┌─────────────────┐
+│ 2. Connected    │
+│    Components   │
+│    (Union-Find) │
+│ - 체인 케이스    │
+│   처리          │
+└────────┬────────┘
+         │
+         ▼
+┌─────────────────────────────────────────────────────────────┐
+│        Step E~H: 비교군 기반 차별 강점 계산 (distinct일 때만)│
+└─────────────────────────────────────────────────────────────┘
+  │
+  ▼
+┌─────────────────┐
+│ Step E: 비교군  │
+│    구성          │
+│ - category      │
+│   필터          │
+│ - 대표 벡터 기반 │
+│   유사 레스토랑  │
+│   검색          │
+│ - Top-20 선정   │
+└────────┬────────┘
+         │
+         ▼
+┌─────────────────┐
+│ Step F: 비교군  │
+│    강점 인덱스   │
+│    (실시간 계산) │
+│ - 각 비교군      │
+│   강점 추출      │
+│   (간단 요약)    │
+└────────┬────────┘
+         │
+         ▼
+┌─────────────────┐
+│ Step G: 타겟 vs │
+│    비교군 유사도 │
+│ - 각 타겟 aspect│
+│   벡터           │
+│ - 비교군 aspect  │
+│   풀에서 max_sim │
+│ - distinct =    │
+│   1 - max_sim   │
+└────────┬────────┘
+         │
+         ▼
+┌─────────────────┐
+│ Step H: 최종    │
+│    점수 계산     │
+│ - rep = log(1+  │
+│   support_count)│
+│   * recency     │
+│ - final = rep * │
+│   (1 + alpha *  │
+│   distinct)     │
+└────────┬────────┘
+         │
+         ▼
 출력: {
   restaurant_id,
-  comparison_summary,  // 2단계 파이프라인에서만
-  target_restaurant_strength,
-  target_reviews,
-  comparison_reviews,
-  target_count,
-  comparison_count
+  strength_type,
+  strengths: [
+    {
+      aspect,
+      claim,
+      strength_type,
+      support_count,
+      support_ratio,
+      distinct_score,      // distinct일 때만
+      closest_competitor_  // distinct일 때만
+      sim,
+      closest_competitor_id,
+      evidence: [          // 3~5개 스니펫
+        {
+          review_id,
+          snippet,
+          rating,
+          created_at
+        }
+      ],
+      final_score
+    }
+  ],
+  total_candidates,
+  validated_count
 }
 ```
 
-**하이브리드 방식:**
-- **토큰 수 기준 자동 선택**: 비교 대상 리뷰의 총 토큰 수를 계산하여 파이프라인 자동 선택
-- **단일 단계 파이프라인** (토큰 수 ≤ 70,000): Phase 2 방식 사용 (임베딩 기반 차별점 계산)
-- **2단계 파이프라인** (토큰 수 > 70,000): 기존 방식 사용 (comparison_summary 생성 후 strength 추출)
-
-**Phase 1, 2, 3 방식:**
-- **Phase 1**: 대표 벡터 기반 비교군 선정 (효율적 비교군 선정, 검색 횟수 79% 감소)
-- **Phase 2**: 임베딩 기반 차별점 계산 (객관적 차별점 도출, LLM 변동성 감소)
-- **Phase 3**: Query 기반 검색 (사용자 의도 반영, Query Expansion 지원)
+**Step A~H 파이프라인 특징:**
+- **Step A**: 타겟 긍정 근거 후보 수집 (Qdrant 필터링으로 효율적 수집)
+- **Step B**: LLM으로 구조화된 강점 후보 생성 (aspect, claim, evidence)
+- **Step C**: Qdrant 벡터 검색으로 근거 확장 및 검증 (support_count, support_ratio)
+- **Step D**: Connected Components (Union-Find)로 의미 중복 제거
+  - 이중 임계값 (T_high=0.88, T_low=0.82)
+  - Evidence overlap 가드레일 (30%)
+- **Step E~H**: 비교군 기반 차별 강점 계산 (representative vs distinct)
+  - Step E: 비교군 구성 (category 필터 + 대표 벡터 검색)
+  - Step F: 비교군 강점 인덱스 (실시간 계산 또는 캐시)
+  - Step G: 타겟 vs 비교군 유사도 (distinct = 1 - max_sim)
+  - Step H: 최종 점수 계산 (rep * (1 + alpha * distinct))
 
 ### 3. 전체 시스템 아키텍처
 
@@ -840,57 +866,49 @@ JSON 형식으로 응답하세요 (overall_summary만 반환):
     return prompt
 ```
 
-#### 1.2. 강점 추출 프롬프트 (하이브리드 방식)
+#### 1.2. 강점 추출 프롬프트 (Step A~H 구조화된 파이프라인)
 
-**단일 단계 파이프라인 (Phase 2 방식):**
-
-```python
-# Phase 2-1: 절대적 강점 추출
-absolute_strength_prompt = f"""다음 리뷰들을 보고 이 레스토랑의 강점을 리스트로 추출하세요.
-리뷰들:
-{chr(10).join([f"- {content}" for content in review_texts])}
-강점 리스트:"""
-
-# Phase 2-2: 임베딩 기반 차별점 계산 (코드에서 처리)
-unique_strengths = find_unique_strengths(
-    target_strengths=target_strengths,
-    comparison_strengths_list=comparison_strengths_list,
-    similarity_threshold=0.7
-)
-
-# Phase 2-3: 최종 LLM 서술
-final_prompt = f"""다음은 타겟 레스토랑이 경쟁군 대비 두드러지는 강점입니다:
-{chr(10).join([f"- {s}" for s in unique_strengths])}
-타겟 레스토랑 리뷰 예시:
-{chr(10).join([f"- {content}" for content in target_reviews[:5]])}
-위 강점들을 자연스러운 문장으로 서술하고, 근거가 되는 리뷰 예시를 포함하세요."""
-```
-
-**2단계 파이프라인 (기존 방식):**
-
-**1단계: Comparison Summary 프롬프트**
+**Step B: 강점 후보 생성 프롬프트 (구조화된 JSON 출력):**
 
 ```python
-comparison_prompt = f"""다음 리뷰들을 요약하세요:
+def _create_strength_candidate_prompt(evidence_texts: List[str]) -> str:
+    """
+    Step B: 강점 후보 생성 프롬프트 (구조화된 JSON 출력)
+    
+    LLM은 aspect, claim, evidence_quotes, evidence_review_ids를 포함한 구조화된 JSON을 반환합니다.
+    """
+    evidence_text = "\n".join([f"{i+1}. {text}" for i, text in enumerate(evidence_texts)])
+    
+    prompt = f"""다음 리뷰들을 읽고 이 레스토랑의 강점을 추출하세요.
 
 리뷰들:
-{chr(10).join([f"- {content}" for content in comparison_texts])}
+{evidence_text}
 
-요약:"""
+각 강점을 다음과 같은 구조화된 형식으로 출력하세요:
+- aspect: 강점의 카테고리 (예: "불맛", "서비스", "분위기")
+- claim: 구체적 주장 (1문장, 예: "숫불향과 화력이 좋아 불맛이 강함")
+- evidence_quotes: 근거가 되는 리뷰 문장들 (2~3개)
+- evidence_review_ids: 근거 리뷰 ID들
+
+JSON 형식으로 응답하세요:
+{{
+  "strengths": [
+    {{
+      "aspect": "불맛",
+      "claim": "숫불향과 화력이 좋아 불맛이 강함",
+      "evidence_quotes": ["숫불향이 진해서 맛있어요", "화력이 좋아 고기가 맛있네요"],
+      "evidence_review_ids": ["rev_1", "rev_2"]
+    }}
+  ]
+}}"""
+    
+    return prompt
 ```
 
-**2단계: Target Restaurant Strength 프롬프트**
-
-```python
-strength_prompt = f"""다음 타겟 레스토랑 리뷰와 비교 대상 요약을 보고 강점을 추출하세요:
-
-타겟 레스토랑 리뷰:
-{chr(10).join([f"- {text}" for text in target_texts])}
-
-비교 대상 요약:
-{comparison_summary}
-
-강점:"""
+**Step C~H: 근거 검증 및 차별점 계산 (코드에서 처리):**
+- Step C: Qdrant 벡터 검색으로 근거 확장 및 support_count 계산
+- Step D: Connected Components로 의미 중복 제거 (Union-Find 알고리즘)
+- Step E~H: 비교군 기반 차별 강점 계산 (distinct_score)
 ```
 
 ### 2. LLM 통합
@@ -1151,13 +1169,14 @@ messages = [
 - **효과**: 요약 품질 향상, 핵심 정보 보존
 
 **강점 추출:**
-- **도입 전**: 모든 레스토랑과 비교하여 비효율적, LLM만으로 차별점 계산 시 변동성 높음
+- **도입 전**: 모든 레스토랑과 비교하여 비효율적, LLM만으로 차별점 계산 시 변동성 높음, 근거 검증 없음
 - **도입 후**: 
-  - Phase 1: 대표 벡터 기반 유사 레스토랑만 선정 (검색 횟수 79% 감소)
-  - Phase 2: 임베딩 기반 차별점 계산으로 객관성 향상
-  - Phase 3: Query 기반 검색으로 사용자 의도 반영
-  - 하이브리드 방식: 토큰 수에 따라 최적 파이프라인 자동 선택
-- **효과**: 강점 추출 정확도 향상, 구체적 강점 도출, 처리 효율성 5배 향상
+  - Step A: Qdrant 필터링으로 타겟 긍정 근거 후보 수집
+  - Step B: LLM으로 구조화된 강점 후보 생성 (aspect, claim, evidence)
+  - Step C: Qdrant 벡터 검색으로 근거 확장 및 검증 (support_count, support_ratio)
+  - Step D: Connected Components로 의미 중복 제거 (이중 임계값 + Evidence overlap 가드레일)
+  - Step E~H: 비교군 기반 차별 강점 계산 (distinct_score)
+- **효과**: 강점 추출 정확도 향상, 일관성 향상, 객관성 향상, 구조화된 출력, 근거 검증
 
 #### 3.2. 성능 향상
 
@@ -1259,11 +1278,14 @@ LLM 추론 (전체 리뷰 분석)
 
 ## 결론
 
-본 프로젝트는 **RAG (Retrieval-Augmented Generation)** 패턴과 **Phase 1, 2, 3 방식**을 통해 다음과 같은 효과를 달성했습니다:
+본 프로젝트는 **RAG (Retrieval-Augmented Generation)** 패턴과 **Step A~H 구조화된 파이프라인**을 통해 다음과 같은 효과를 달성했습니다:
 
-1. **정확도 향상**: 관련 리뷰만 검색하여 정확도 향상, Phase 2 방식으로 객관적 차별점 계산
-2. **성능 향상**: 처리 시간 50-70% 단축, 토큰 사용량 60-80% 감소
-3. **효율성 향상**: Phase 1 방식으로 비교군 선정 효율 5배 향상 (검색 횟수 79% 감소)
+1. **정확도 향상**: Step C에서 Qdrant 벡터 검색으로 근거 검증 및 확장하여 정확도 향상
+2. **일관성 향상**: Step D에서 Connected Components로 의미 중복 제거하여 일관성 향상
+3. **객관성 향상**: Step E~H에서 벡터 기반 유사도 계산으로 객관적 차별점 도출
+4. **구조화된 출력**: Step B에서 JSON 형식 출력으로 파싱 안정성 및 일관성 확보
+5. **근거 검증**: Step C에서 support_count, support_ratio 계산으로 신뢰성 있는 강점만 추출
+6. **성능 향상**: Step A에서 Qdrant 필터링으로 효율적 근거 수집, 처리 시간 최적화
 4. **비용 절감**: GPU 사용 시간 및 API 호출 비용 60-80% 절감
 5. **확장성**: 대규모 데이터셋에서도 효율적 처리 가능
 6. **검색 품질 향상**: Query Expansion으로 검색 정확도 20-30% 향상
