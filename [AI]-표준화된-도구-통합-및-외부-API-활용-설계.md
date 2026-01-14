@@ -68,8 +68,8 @@
 
 **호출 목적:**
 - 리뷰 벡터 검색 (의미 기반 유사도 검색)
-- 레스토랑 대표 벡터 저장 및 검색 (Phase 1)
-- 강점 임베딩 비교 (Phase 2)
+- 레스토랑 대표 벡터 저장 및 검색
+- 강점 임베딩 비교
 
 **인터페이스:**
 - Qdrant Python Client (로컬 파일 시스템 접근)
@@ -89,7 +89,7 @@
 **호출 목적:**
 - 리뷰 텍스트 임베딩 생성
 - 쿼리 텍스트 임베딩 생성
-- 강점 텍스트 임베딩 생성 (Phase 2)
+- 강점 텍스트 임베딩 생성
 
 **인터페이스:**
 - SentenceTransformer Python 라이브러리
@@ -103,8 +103,7 @@
 │  │  API Routers                                                      │  │
 │  │  - /api/v1/sentiment/analyze                                     │  │
 │  │  - /api/v1/llm/summarize                                         │  │
-│  │  - /api/v1/llm/extract/strengths (V1)                           │  │
-│  │  - /api/v1/llm/extract/strengths/v2 (V2)                        │  │
+│  │  - /api/v1/llm/extract/strengths                                │  │
 │  │  - /api/v1/vector/search/similar                                 │  │
 │  └──────────────────────────────────────────────────────────────────┘  │
 │                              │                                           │
