@@ -110,14 +110,8 @@
     - OAuth Provider: code 교환/token/userinfo
     - Redis: 블랙리스트/최신 RT/세션성 데이터 저장소
 
-### **모듈 의존성(요약)**
-- `SecurityConfig` → `JwtSecurityConfig`(JWT 필터 등록), `OAuth2SecurityConfig`(OAuth2 클라이언트 설정) 호출
-- `OAuth2SecurityConfig` → `OAuthLoginService`(사용자 조회/등록), `HttpCookieOAuth2AuthorizationRequestRepository`(인가 요청 쿠키 저장), `OAuthLoginSuccessHandler`/`OAuthLoginFailureHandler`
-- `JwtSecurityConfig` → `JwtAuthenticationFilter`
-- JWT 서비스 계층: `TokenRefreshService` ↔ `JwtTokenProvider`/`TokenBlacklistService`/`RefreshTokenStore` (Redis), `AuthController`에서 사용
-- 공통 상수/설정: `SecurityConstants`(URL), `SecurityCookieProperties`(Secure/SameSite), `JwtProperties`(시크릿/만료)
 
-### **의존성 개요**
+### **모듈간 의존성**
 
 ```mermaid
 flowchart LR
