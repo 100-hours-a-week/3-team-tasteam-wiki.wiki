@@ -9,18 +9,13 @@
 
 <br>
 
-
 # 인증(Auth) - BE 테크스펙
 
 <br>
 
 ---
 
-<br>
-
 # **[1] 배경 (Background)**
-
-<br>
 
 ### [1-1] 프로젝트 목표 (Objective)
 
@@ -31,8 +26,6 @@
 - 보안/대응: “로그아웃/강제 만료/기기 분실” 요구를 RefreshToken 통제(회전/차단)로 충족.
 - 공격면 축소: OAuth `code` 교환/검증을 백엔드로 집중시켜 프론트가 provider 토큰을 직접 다루지 않게 한다.
 
-<br>
-
 ### [1-2] 문제 정의 (Problem)
 
 - 서버 세션 기반 인증은 수평 확장 시 세션 동기화 비용과 운영 복잡도를 증가시킨다.
@@ -40,13 +33,9 @@
 - OAuth2 로그인에서 프론트가 `code/provider` 토큰을 직접 다루면 공격면이 커진다.
 - 토큰 기반 인증에서도 “로그아웃/강제 만료” 요구는 반드시 발생한다.
 
-<br>
-
 ### [1-3] 가설 (Hypothesis)
 
 인증을 백엔드 중심(OAuth code 교환/토큰 발급/검증)으로 통제하고 RefreshToken 회전+차단 정책을 적용하면, 확장성과 보안/운영 대응력이 개선된다.
-
-<br>
 
 ### [1-4] 관련 자료
 
@@ -60,8 +49,6 @@
 
 ---
 
-<br>
-
 # **[2] 목표가 아닌 것 (Non-goals)**
 
 <!--
@@ -74,20 +61,18 @@
 
 **이번 작업에서 다루지 않는 내용:**
 
-- MFA(다단계 인증) 도입 
-    — 1차 범위는 OAuth2+JWT 로그인/재발급 안정화에 집중, MFA는 후속 보안 단계에서 별도 설계
-- SSO 확장 
-    — 현재 단일 도메인 기준, 다중 서비스/프로바이더 통합은 추후 SSO 과제로 분리
-- 권한(Role/Permission) 모델 전면 개편 
-    — 현행 ROLE 기반을 유지, RBAC/ABAC 재설계는 인증 범위 밖
-- 관측성 대시보드/알람 운영 체계 
-    — 런타임 모니터링/알람은 운영 단계에서 별도 프로젝트로 정의
+- MFA(다단계 인증) 도입<br>
+  -> 1차 범위는 OAuth2+JWT 로그인/재발급 안정화에 집중, MFA는 후속 보안 단계에서 별도 설계
+- SSO 확장<br>
+  -> 현재 단일 도메인 기준, 다중 서비스/프로바이더 통합은 추후 SSO 과제로 분리
+- 권한(Role/Permission) 모델 전면 개편<br>
+  -> 현행 ROLE 기반을 유지, RBAC/ABAC 재설계는 인증 범위 밖
+- 관측성 대시보드/알람 운영 체계<br>
+  -> 런타임 모니터링/알람은 운영 단계에서 별도 프로젝트로 정의
 
 <br>
 
 ---
-
-<br>
 
 # **[3] 설계 및 기술 자료 (Architecture and Technical Documentation)**
 
@@ -95,8 +80,6 @@
 이 섹션에 무엇을 작성하나요?
 - 인증 관련 정책/모델/데이터/흐름/API를 한 문서에서 “구현 가능한 수준”으로 고정합니다.
 -->
-
-<br>
 
 ## **[3-1] 인증 모델 개요**
 
@@ -143,9 +126,7 @@
     - OAuth Provider: code 교환/token/userinfo
     - Redis: 블랙리스트/최신 RT 저장소
 
-<br>
-
-### **[3-4] 의존성 개요**
+#### [3-3-1] 의존성 개요
 
 ```mermaid
 flowchart LR
@@ -163,9 +144,7 @@ flowchart LR
   JWT --> JWT_PROVIDER["JWT Provider<br/>signing key"]
 ```
 
-<br>
-
-### **[3-5] OAuth2 Provider 확장성**
+#### [3-3-2] OAuth2 Provider 확장성
 - Provider 추상화: `OAuthUserInfo` 인터페이스 + 팩토리(`OAuthUserInfoFactory`)로 구현. 현재 `google`, `github` 구현체 존재.
 - 확장 방법: 새 provider 추가 시 팩토리 분기 + Provider별 `*UserInfo` 구현체 추가로 user-info 파싱만 확장하면 된다.
 - 엔드포인트는 공통(`/api/v1/auth/oauth/{provider}` / `/login/oauth2/code/{provider}`)을 재사용하므로 Swagger 문서만 추가하면 된다.
@@ -173,8 +152,6 @@ flowchart LR
 <br>
 
 ## **[4] 토큰/세션 정책**
-
-<br>
 
 ### **[4-1] Access Token**
 
@@ -187,8 +164,6 @@ flowchart LR
 | 블랙리스트 | 정책에 따라 적용(선택)<br/>- 기본: 블랙리스트 미사용(현 구현), 짧은 TTL로 피해 최소화<br/>- 필요 시: `jti` 기반 블랙리스트(저장소는 Redis 등 후속) |
 | 클레임(권장) | `memberId`, `role`, `iat`, `exp`, `jti`(선택) |
 
-<br>
-
 ### **[4-2] Refresh Token**
 
 | 항목 | 내용 |
@@ -200,8 +175,6 @@ flowchart LR
 | 서버 신뢰(통제) | 회전: 재발급 시 기존 RT 블랙리스트 등록 + 신규 RT 발급/쿠키 재발급<br/>재사용 감지: 회원별 최신 RT 해시와 불일치 시 재사용 오류로 차단<br/>블랙리스트: 로그아웃/탈퇴/보안 이벤트 시 즉시 차단 |
 | 저장 | 블랙리스트/최신 RT 해시는 Redis에 저장(TTL은 토큰 만료 기준), 필요 시 DB 전환 |
 
-<br>
-
 ### **[4-3] 로그아웃/세션 종료**
 
 - 무효화 범위: `<단일 디바이스/전체 디바이스>` (정책 확정 필요)
@@ -210,8 +183,6 @@ flowchart LR
 <br>
 
 ## **[5] 인증 핵심 Flow**
-
-<br>
 
 ### **[5-1] OAuth2 로그인**
 
@@ -252,8 +223,6 @@ sequenceDiagram
   end
 ```
 
-<br>
-
 ### **[5-2] OAuth 로그인(시작~콜백)**
 
 - API: `GET /api/v1/auth/oauth/{provider}` → `GET /login/oauth2/code/{provider}`
@@ -274,8 +243,6 @@ sequenceDiagram
 - 비고
     - Provider access token은 user info 조회에만 사용하며 프론트로 전달하지 않는다.
     - 실패 시 실패 핸들러가 쿠키를 정리하고 `/login?error`로 리다이렉트한다.
-
-<br>
 
 ### **[5-3] 토큰 재발급(Refresh)**
 
@@ -318,8 +285,6 @@ sequenceDiagram
 - 비고
     - 발급된 Access 토큰은 동일 백엔드의 보호 API 호출에 사용된다.
 
-<br>
-
 ### **[5-4] 로그아웃**
 
 ```mermaid
@@ -352,11 +317,7 @@ sequenceDiagram
 
 - ERD 소스: [ERD/SQL](프로젝트 정의서/ERD/SQL.sql)
 
-<br>
-
 ### [6-1] 주요 테이블
-
-<br>
 
 #### [6-1-1] `member`
 
@@ -401,11 +362,7 @@ sequenceDiagram
     - `POST /api/v1/auth/logout`
     - (내부) `GET /login/oauth2/code/{provider}`
 
-<br>
-
 ---
-
-<br>
 
 ### **[7-1] 카카오 OAuth 인증 시작**
 
@@ -415,6 +372,9 @@ sequenceDiagram
 
 **요청**
 - query `redirect_uri` (선택, API 명세에는 미기재)
+
+**응답(요약)**
+- 성공: 302 Provider authorize 리다이렉트
 
 **처리 로직**
 1. `redirect_uri`가 있으면 allowlist 기준으로 검증한다(불일치 시 400).
@@ -426,8 +386,6 @@ sequenceDiagram
 **동시성/멱등성:** 동일 요청 반복은 허용(단, rate limit 적용)  
 **에러 코드(주요):** `INVALID_REQUEST`(400), `UNAUTHORIZED`(401), `OAUTH_LOGIN_FAILED`(401), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500)
 
-<br>
-
 ### **[7-2] 카카오 OAuth 인증 완료**
 
 **API 명세:** `GET /login/oauth2/code/{provider}` (Spring Security 내부 엔드포인트)  
@@ -436,6 +394,9 @@ sequenceDiagram
 
 **요청**
 - body: provider `code`(API 명세에는 미기재)
+
+**응답(요약)**
+- 성공: 302 프론트 redirect
 
 **처리 로직**
 1. 쿠키에서 OAuth2 Authorization Request를 복원한다(TTL 만료면 실패).
@@ -455,36 +416,17 @@ sequenceDiagram
 
 **에러 코드(주요):** `INVALID_REQUEST`(400), `OAUTH_TOKEN_ISSUE_FAILED`(500), `OAUTH_USER_INFO_FETCH_FAILED`(500), `OAUTH_PROVIDER_ERROR`(502), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500). 실패 시 실패 핸들러가 인가 요청/redirect 쿠키를 삭제하고 `/login?error`로 리다이렉트한다.
 
-<br>
-
 ### **[7-3] 액세스 토큰 재발급**
 
-| 항목 | 내용 |
-|---|---|
-| API 명세 | `POST /api/v1/auth/token/refresh` |
-| API 문서 링크 | [API 명세(섹션 3)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md) |
-| 권한 | RefreshToken 필요 |
+**API 명세:** `POST /api/v1/auth/token/refresh`  
+**API 문서 링크:** [API 명세(섹션 3)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md)  
+**권한:** RefreshToken 필요
 
-**요청 헤더/쿠키**
+**요청**
+- Cookie `refreshToken`
 
-| 구분 | 이름 | 타입 | 필수 | 설명 |
-|---|---|---|---|---|
-| Cookie | `refreshToken` | string (JWT) | Y | HttpOnly 쿠키로 전달되는 Refresh 토큰 |
-| Header | `Content-Type` | string | N | `application/json` (요청 본문 없음) |
-
-**요청 바디**
-
-| 필드 | 타입 | 필수 | 범위/형식 | 설명 |
-|---|---|---|---|---|
-| 없음 | - | - | - | 본문 사용하지 않음 |
-
-**응답**
-
-| 항목 | 타입 | 설명 |
-|---|---|---|
-| Status | number | 200 |
-| Header | `Set-Cookie` | 회전된 `refreshToken` 쿠키 |
-| Body | JSON | `data.accessToken` 포함 |
+**응답(요약)**
+- 성공: 200 (`data.accessToken: string`)
 
 **응답 바디 스키마**
 - `data.accessToken`: string (JWT), 보호 API 호출용 Access 토큰
@@ -505,36 +447,29 @@ sequenceDiagram
 **동시성/멱등성**
 - 동일 RT로 동시 요청 시 1개만 성공하고 나머지는 실패 처리한다.
 
-**에러 코드(주요)**
-
-| 코드 | HTTP | 설명 |
-|---|---:|---|
-| `INVALID_REQUEST` | 400 | 요청 값 오류 |
-| `AUTHENTICATION_REQUIRED` | 401 | 인증 필요 |
-| `UNAUTHORIZED` | 401 | 인증 실패 |
-| `ACCESS_DENIED` | 403 | 권한 없음 |
-| `REFRESH_TOKEN_INVALID` | 401 | refresh 토큰 위변조/형식 오류/차단 |
-| `REFRESH_TOKEN_EXPIRED` | 401 | refresh 만료 |
-| `REFRESH_TOKEN_REUSED` | 401 | 회전된 refresh 재사용 감지 |
-| `TOO_MANY_REQUESTS` | 429 | 요청 과다 |
-| `INTERNAL_SERVER_ERROR` | 500 | 서버 오류 |
-
-<br>
+**에러 코드(주요):** `INVALID_REQUEST`(400), `AUTHENTICATION_REQUIRED`(401), `UNAUTHORIZED`(401), `ACCESS_DENIED`(403), `REFRESH_TOKEN_INVALID`(401), `REFRESH_TOKEN_EXPIRED`(401), `REFRESH_TOKEN_REUSED`(401), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500)
 
 ### **[7-4] 로그아웃**
 
-| 항목 | 내용 |
-|---|---|
-| API 명세 | `POST /api/v1/auth/logout` |
-| API 문서 링크 | [API 명세(섹션 4)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md) |
-| 권한 | RefreshToken 필요(정책 확정) |
-| 요청 | Cookie `refreshToken` |
-| 처리 로직 | 1) Cookie에서 `refreshToken` 추출(없으면 401 또는 204 멱등 처리; 정책 확정)<br/>2) 블랙리스트 등록(중복 등록은 멱등 처리)<br/>3) `refreshToken` 쿠키 삭제<br/>4) 200 또는 204 응답 |
-| 트랜잭션 관리 | 블랙리스트 등록은 DB 단일 트랜잭션 |
-| 동시성/멱등성 | 동일 RT로 중복 로그아웃 호출은 204(권장) 또는 200으로 멱등 처리 |
-| 에러 코드(주요) | `INVALID_REQUEST`(400), `AUTHENTICATION_REQUIRED`(401), `UNAUTHORIZED`(401), `ACCESS_DENIED`(403), `REFRESH_TOKEN_INVALID`(401), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500) |
+**API 명세:** `POST /api/v1/auth/logout`  
+**API 문서 링크:** [API 명세(섹션 4)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md)  
+**권한:** RefreshToken 필요(정책 확정)
 
-<br>
+**요청**
+- Cookie `refreshToken`
+
+**응답(요약)**
+- 성공: 200 또는 204
+
+**처리 로직**
+1. Cookie에서 `refreshToken`을 추출한다(없으면 401 또는 204 멱등 처리; 정책 확정).
+2. 블랙리스트에 등록한다(이미 등록되어 있어도 멱등하게 처리).
+3. `refreshToken` 쿠키를 삭제한다.
+4. 200 또는 204로 응답한다.
+
+**트랜잭션 관리:** 블랙리스트 등록은 DB 단일 트랜잭션  
+**동시성/멱등성:** 동일 RT로 중복 로그아웃 호출은 204(권장) 또는 200으로 멱등 처리  
+**에러 코드(주요):** `INVALID_REQUEST`(400), `AUTHENTICATION_REQUIRED`(401), `UNAUTHORIZED`(401), `ACCESS_DENIED`(403), `REFRESH_TOKEN_INVALID`(401), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500)
 
 ### **[7-5] OAuth2 인증 시작(내부)**
 
@@ -542,15 +477,11 @@ sequenceDiagram
 **권한:** 비로그인  
 **구현 상세:** Spring OAuth2 Client 엔드포인트(실제 공개/노출 방식은 라우팅 정책에 따름)
 
-<br>
-
 ### **[7-6] OAuth2 콜백(내부)**
 
 **API 명세:** `GET /login/oauth2/code/{provider}`  
 **권한:** 비로그인  
 **구현 상세:** Spring OAuth2 Client 콜백 엔드포인트(실제 처리 흐름은 “핵심 흐름/Flow” 참고)
-
-<br>
 
 ### **[7-7] Webhook/Event 처리**
 
@@ -590,11 +521,7 @@ sequenceDiagram
 - **Infrastructure:** AWS(운영 기준)
 - **외부 연동:** OAuth Provider(예: Kakao/Google)
 
-<br>
-
 ---
-
-<br>
 
 # **[10] 이외 고려사항들 (Other Considerations)**
 
@@ -652,11 +579,7 @@ sequenceDiagram
 - **OAuth Provider 장애 전파**: 로그인 성공률이 외부 장애에 직접 영향을 받는다
   - 대응: timeout/retry/backoff 정책 + 에러 코드 표준화(`OAUTH_PROVIDER_ERROR`) + 알람 + 운영 수동 대응 가이드(필요 시)를 정의한다.
 
-<br>
-
 ---
-
-<br>
 
 # **[11] 함께 논의하고 싶은 내용 (Open Questions)**
 
@@ -681,11 +604,7 @@ sequenceDiagram
 8. **[에러 코드 표준화]**
    - `FORBIDDEN` vs `ACCESS_DENIED`(403), OAuth 관련 code(`OAUTH_PROVIDER_ERROR` vs `OAUTH_*_FAILED`)를 문서/코드/API 명세에서 1개 체계로 고정한다. ([관련자: @TBD])
 
-<br>
-
 ---
-
-<br>
 
 # **[12] 용어 정의 (Glossary)**
 
@@ -701,8 +620,6 @@ sequenceDiagram
 - **Rotation(회전):** refresh 재발급 시 기존 RT를 폐기하고 신규 RT를 발급하는 정책
 - **Blacklist:** 무효화된 토큰을 조회로 차단하기 위한 저장소/정책
 - **PKCE:** Authorization Code 흐름에서 코드 탈취 공격을 완화하기 위한 확장(도입 여부 Open)
-
-<br>
 
 ---
 
