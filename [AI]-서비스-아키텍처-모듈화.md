@@ -301,6 +301,7 @@
 - `summarize_reviews()`: 긍정/부정 리뷰 요약 (LLM 출력: overall_summary만)
 - `extract_strengths()`: 타겟 레스토랑의 강점 추출 (단일 단계 LLM 파이프라인)
 - `extract_absolute_strengths()`: 레스토랑의 절대적 강점 추출 (비교 없이, Phase 2)
+- **새로운 모듈**: `StrengthExtractionPipeline` (`src/strength_extraction.py`): 구조화된 강점 추출 파이프라인 (Step A~H)
 - `_generate_response()`: 로컬 모델 추론 (내부 메서드, 하위 호환용)
 - `_generate_with_vllm()`: 로컬 vLLM 비동기 추론 (내부 메서드, Prefill/Decode 분리 측정 및 메트릭 반환)
 - `_call_runpod()`: RunPod API 호출 (내부 메서드)
@@ -444,6 +445,9 @@ Prefill 비용 기반 우선순위 큐를 사용하여 작은 요청의 SLA를 �
 - `extract_image_urls()`: 이미지 URL 추출
 - `validate_review_data()`: 리뷰 데이터 검증
 - `validate_restaurant_data()`: 레스토랑 데이터 검증
+- `preprocess_review_text()`: 리뷰 텍스트 전처리 (언어 정규화)
+- `split_sentences()`: 텍스트를 문장 단위로 분리
+- `preprocess_reviews()`: 리뷰 전처리 (언어 정규화, 문장 분리, 메타데이터 정리)
 
 **의존성:**
 - 없음 (순수 유틸리티 함수)
@@ -452,6 +456,56 @@ Prefill 비용 기반 우선순위 큐를 사용하여 작은 요청의 SLA를 �
 - 데이터 구조 변경 시 중앙 집중화된 수정
 - 재사용 가능한 유틸리티 함수 제공
 - 테스트 용이성 향상
+
+---
+
+#### 2.7. Strength Extraction Pipeline Module (`src/strength_extraction.py`)
+
+**책임**: 구조화된 강점 추출 파이프라인 (Step A~H)
+
+**도메인**: 강점 추출 (Strength Extraction Domain)
+
+**주요 기능:**
+- `collect_positive_evidence_candidates()`: 타겟 긍정 근거 후보 수집 (Step A)
+  - restaurant_id로 필터링
+  - 최신/별점 기준으로 샘플링 (최신 6개월 + 상위 300개)
+  - 긍정 리뷰만 선별
+- `extract_strength_candidates()`: LLM으로 강점 후보 생성 (Step B)
+  - 구조화 출력: `[{aspect, claim, evidence_quotes[], evidence_review_ids[]}]`
+- `expand_and_validate_evidence()`: 강점별 근거 확장/검증 (Step C)
+  - Qdrant 벡터 검색으로 support 계산
+  - consistency, recency 가중치 계산
+  - `support_count < min_support` 또는 `consistency < 0.5`면 버림
+- `merge_similar_strengths()`: 의미 중복 제거 (Step D)
+  - Connected Components (Union-Find) 방식
+  - 이중 임계값 가드레일 (T_high=0.88, T_low=0.82)
+  - Evidence overlap 가드레일 (30% 이상 겹치면 merge)
+  - 대표 aspect명 선정 (support_count 가장 큰 member)
+  - 대표 벡터 재계산 (evidence 리뷰 벡터의 centroid)
+- `calculate_distinct_strengths()`: 비교군 기반 차별 강점 계산 (Step E~H)
+  - 비교군 구성 (같은 카테고리/지역/가격대)
+  - 타겟 aspect vs 비교군 aspect 유사도 계산
+  - `distinct = 1 - max_sim`
+  - 최종 점수: `rep × (1 + alpha × distinct)`
+- `extract_strengths()`: 전체 파이프라인 실행
+
+**강점 타입:**
+- **대표 강점 (representative)**: 자주 언급되는 장점 (Step A~D만 실행)
+- **차별 강점 (distinct)**: 비교군 대비 희소/유니크한 장점 (Step A~H 모두 실행)
+- **Both**: 대표 강점 + 차별 강점 모두 반환
+
+**의존성:**
+- `LLMUtils`: LLM 구조화 출력 (Step B)
+- `VectorSearch`: Qdrant 벡터 검색 및 임베딩 (Step A, C, D, E~H)
+- `Config`: 설정값
+
+**분리 이유:**
+- 강점 추출 로직의 독립적 개선 가능
+- 기존 V1 방식과 병행 사용 가능
+- 새로운 파이프라인 테스트 및 검증 용이
+- 프로덕션 환경에서 점진적 전환 가능
+
+자세한 내용은 [STREGNTH_PIPELINE.md](../STREGNTH_PIPELINE.md)를 참조하세요.
 
 ---
 
@@ -568,8 +622,9 @@ def extract_strengths_multiple_restaurants_vllm(self, restaurants_data: List[Dic
 - `POST /api/v1/sentiment/analyze/batch` - 배치 감성 분석
 - `POST /api/v1/llm/summarize` - 리뷰 요약
 - `POST /api/v1/llm/summarize/batch` - 배치 리뷰 요약
-- `POST /api/v1/llm/extract/strengths` - 강점 추출
-- `POST /api/v1/llm/extract/strengths/batch` - 배치 강점 추출
+- `POST /api/v1/llm/extract/strengths` - 강점 추출 (기존 방식)
+- `POST /api/v1/llm/extract/strengths/batch` - 배치 강점 추출 (기존 방식)
+- `POST /api/v1/llm/extract/strengths/v2` - 강점 추출 V2 (새로운 구조화된 파이프라인)
 - `POST /api/v1/vector/search/similar` - 유사 리뷰 검색
 - `POST /api/v1/vector/reviews/upsert` - 리뷰 Upsert
 
