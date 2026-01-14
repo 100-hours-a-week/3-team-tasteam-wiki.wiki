@@ -484,10 +484,10 @@
    - `distinct = 1 - max_sim`
    - 최종 점수: `rep × (1 + alpha × distinct)`
 
-**하이브리드 파이프라인:**
-- **대표 강점 (representative)**: Step A~D만 실행
-- **차별 강점 (distinct)**: Step A~H 모두 실행
-- **Both**: 대표 강점 + 차별 강점 모두 반환
+**Step A~H 파이프라인 실행 조건:**
+- **대표 강점 (representative)**: Step A~D만 실행 (근거 수집 → LLM 추출 → 검증 → 중복 제거)
+- **차별 강점 (distinct)**: Step A~H 모두 실행 (Step A~D + 비교군 기반 차별점 계산)
+- **Both**: 대표 강점 + 차별 강점 모두 반환 (representative와 distinct를 합쳐서 반환)
 
 #### 응답: `StrengthResponseV2`
 
