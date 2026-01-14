@@ -20,8 +20,6 @@
 ### 프로젝트 목표 (Objective)
 
 세션 기반 인증의 확장/운영 복잡도를 줄이고, OAuth2 Authorization Code + JWT 기반 인증으로 **사용자 보안(토큰 탈취 대비/무효화/강제 로그아웃)** 과 **서비스 확장성(Stateless)** 을 확보한다.
-
-**목표 적절성(검증)**
 - 확장성: 세션 스토어/스티키 세션/동기화 부담 없이 수평 확장 가능(AccessToken stateless).
 - 보안/대응: “로그아웃/강제 만료/기기 분실” 요구를 RefreshToken 통제(회전/차단)로 충족.
 - 공격면 축소: OAuth `code` 교환/검증을 백엔드로 집중시켜 프론트가 provider 토큰을 직접 다루지 않게 한다.
@@ -35,15 +33,7 @@
 
 ### 가설 (Hypothesis)
 
-인증을 백엔드 중심(OAuth code 교환/토큰 발급/검증)으로 통제하고 RefreshToken 회전+차단 정책을 적용하면, 확장성과 보안/운영 대응력이 개선된다.
-
-### 관련 자료
-
-- [ERD/SQL](프로젝트 정의서/ERD/SQL.sql)
-- [API 명세(검토/수정본)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md)
-- [인증 테크 요구사항](도메인 설계서/required/인증 테크 요구사항.md)
-- [인증 테크 요구사항(상세)](도메인 설계서/required/인증 테크 요구사항_상세.md)
-- [확정된 기술/운영 전제](<백엔드 기술 의사결정 기록 /백엔드_기술_결정_요약(확정사항).md>)
+=> 인증을 백엔드 중심(OAuth code 교환/토큰 발급/검증)으로 통제하고 RefreshToken 회전+차단 정책을 적용하면, 확장성과 보안/운영 대응력이 개선된다.
 
 <br>
 
@@ -61,14 +51,12 @@
 
 **이번 작업에서 다루지 않는 내용:**
 
-- MFA(다단계 인증) 도입 
-    — 1차 범위는 OAuth2+JWT 로그인/재발급 안정화에 집중, MFA는 후속 보안 단계에서 별도 설계
-- SSO 확장 
-    — 현재 단일 도메인 기준, 다중 서비스/프로바이더 통합은 추후 SSO 과제로 분리
-- 권한(Role/Permission) 모델 전면 개편 
-    — 현행 ROLE 기반을 유지, RBAC/ABAC 재설계는 인증 범위 밖
-- 관측성 대시보드/알람 운영 체계 
-    — 런타임 모니터링/알람은 운영 단계에서 별도 프로젝트로 정의
+| 항목 | 제외 사유/범위 |
+|---|---|
+| MFA(다단계 인증) 도입 | 1차 범위는 OAuth2+JWT 로그인/재발급 안정화에 집중하며, MFA는 후속 보안 단계에서 별도 설계한다. |
+| SSO 확장 | 현재 단일 도메인 기준이며, 다중 서비스/프로바이더 통합은 추후 SSO 과제로 분리한다. |
+| 권한(Role/Permission) 모델 전면 개편 | 현행 Role 기반을 유지하며, RBAC/ABAC 재설계는 인증 범위 밖으로 둔다. |
+| 관측성 대시보드/알람 운영 체계 | 런타임 모니터링/알람은 운영 단계에서 별도 프로젝트로 정의한다. |
 
 <br>
 
@@ -93,6 +81,19 @@
     - OAuth2 Authorization Request는 쿠키에 저장(단기 TTL, HMAC 서명) 후 콜백에서 복원
     - Spring Security Filter Chain에서 JWT 검증 후 `SecurityContext` 세팅
 
+## **인증 필터/예외 설계 (JWT/OAuth2)**
+
+- 필터 체인 배치
+    - `FilterChainExceptionFilter`: 전역 필터 예외 캐치 → 공통 500 JSON 응답
+    - `JwtAuthenticationFilter`: `Authorization: Bearer <access>` 검증 후 `SecurityContext` 설정 (유효하지 않으면 로그만 남기고 통과)
+    - OAuth2 클라이언트 필터(스프링 내장): `/api/v1/auth/oauth/{provider}` 시작 → `/login/oauth2/code/{provider}` 콜백 처리
+- 예외 처리
+    - 401: `CustomAuthenticationEntryPoint` (JSON 에러)
+    - 403: `CustomAccessDeniedHandler`
+    - 필터 체인 예외: `FilterChainExceptionFilter`
+- 범위
+    - 일반 로그인(이메일/비밀번호) 필터는 현 단계 문서에서 의도적으로 제외
+
 ## **모듈 구성(구현 단서)**
 
 - HTTP 레이어
@@ -109,24 +110,43 @@
     - OAuth Provider: code 교환/token/userinfo
     - Redis: 블랙리스트/최신 RT/세션성 데이터 저장소
 
+### **모듈 의존성(요약)**
+- `SecurityConfig` → `JwtSecurityConfig`(JWT 필터 등록), `OAuth2SecurityConfig`(OAuth2 클라이언트 설정) 호출
+- `OAuth2SecurityConfig` → `OAuthLoginService`(사용자 조회/등록), `HttpCookieOAuth2AuthorizationRequestRepository`(인가 요청 쿠키 저장), `OAuthLoginSuccessHandler`/`OAuthLoginFailureHandler`
+- `JwtSecurityConfig` → `JwtAuthenticationFilter`
+- JWT 서비스 계층: `TokenRefreshService` ↔ `JwtTokenProvider`/`TokenBlacklistService`/`RefreshTokenStore` (Redis), `AuthController`에서 사용
+- 공통 상수/설정: `SecurityConstants`(URL), `SecurityCookieProperties`(Secure/SameSite), `JwtProperties`(시크릿/만료)
+
 ### **의존성 개요**
 
 ```mermaid
 flowchart LR
-  FE["클라이언트<br/>Web/PWA"] --> AUTH_API["Auth API<br/>Spring MVC"]
-  AUTH_API --> OAUTH_CLIENT["OAuth2 Client<br/>Authorization Code"]
-  OAUTH_CLIENT --> OAUTH_PROVIDER["OAuth Provider"]
+  FE["클라이언트<br/>Web/PWA"]
+  API["Auth/Resource API<br/>Spring MVC + Security"]
+  SEC_FILTER["Security Filter Chain<br/>JwtAuthenticationFilter + OAuth2 Filters"]
+  CTRL["Protected Controllers<br/>(JWT 인증 필요)"]
+  OAUTH_CLIENT["OAuth2 Client\n(Authorization Code)"]
+  OAUTH_PROVIDER["OAuth Provider"]
+  AUTH_APP["Auth Application<br/>Use Cases"]
+  MEMBER_REPO["Member Repository<br/>RDB"]
+  OAUTH_REPO["OAuthAccount Repository<br/>RDB"]
+  RT_POLICY["RefreshToken Policy<br/>rotation/재사용 감지/블랙리스트"]
+  RT_STORE["RefreshToken Store<br/>Redis (latest RT hash)"]
+  RT_BLACK["RefreshToken Blacklist<br/>Redis (SHA256 + TTL)"]
+  JWT_ISSUER["JWT Issuer/Verifier<br/>HS256 secret"]
 
-  AUTH_API --> AUTH_APP["Auth Application<br/>Use Cases"]
-  AUTH_APP --> MEMBER_REPO["Member Repository<br/>RDB"]
-  AUTH_APP --> OAUTH_REPO["OAuthAccount Repository<br/>RDB"]
+  FE --> API
+  API --> SEC_FILTER
+  SEC_FILTER --> CTRL
 
-  AUTH_APP --> RT_POLICY["RefreshToken Policy<br/>rotation/blacklist"]
-  RT_POLICY --> RT_STORE["RefreshToken Store<br/>RDB now, Redis later"]
-
-  FE --> RS_API["Protected APIs<br/>Resource Server"]
-  RS_API --> SEC_FILTER["Security Filter Chain<br/>JWT verify"]
-  SEC_FILTER --> JWT_ISSUER["JWT Issuer/Verifier<br/>signing key"]
+  API --> OAUTH_CLIENT --> OAUTH_PROVIDER
+  API --> AUTH_APP
+  AUTH_APP --> MEMBER_REPO
+  AUTH_APP --> OAUTH_REPO
+  AUTH_APP --> RT_POLICY
+  RT_POLICY --> RT_STORE
+  RT_POLICY --> RT_BLACK
+  SEC_FILTER --> JWT_ISSUER
 ```
 
 ### **OAuth2 Provider 확장성**
@@ -143,9 +163,9 @@ flowchart LR
 - 전달: `Authorization` Header
 - 검증: 서명/만료/issuer/audience(사용 시) 검증
 - 블랙리스트: 정책에 따라 적용(선택)
-    - 기본: 블랙리스트 미사용(현 구현) — 짧은 TTL로 피해 최소화
+    - 기본: 블랙리스트 미사용 — 짧은 TTL로 피해 최소화
     - 필요 시: `jti` 기반 블랙리스트(저장소는 Redis 등 후속)로 강제 만료 지원
-- 클레임(권장): `memberId`, `role`, `iat`, `exp`, `jti`(선택)
+- 클레임: `sub`, `role`, `iat`, `exp`, `jti`
 
 ### **Refresh Token**
 
@@ -155,7 +175,7 @@ flowchart LR
 - 쿠키: `refreshToken`
     - `HttpOnly`
     - `SameSite=Strict`
-    - `Path=/auth`
+    - `Path=/api/v1/auth`
     - `Secure`: 운영 필수(환경별 적용)
 - 서버 신뢰(통제)
     - 회전(Rotation): 재발급 시 기존 RT 블랙리스트 등록 + 신규 RT 발급/쿠키 재발급
@@ -189,7 +209,7 @@ sequenceDiagram
   BE->>BE: 쿠키 기반 auth request 복원 후 code 교환
 
   alt OAuth 로그인 성공
-    BE->>BE: refreshToken 발급 및 Set-Cookie (HttpOnly, SameSite=Strict, Path=/auth)
+    BE->>BE: refreshToken 발급 및 Set-Cookie (HttpOnly, SameSite=Strict, Path=/api/v1/auth)
     BE->>BE: oauth2_auth_request/redirect_uri 쿠키 삭제
     BE-->>FE: 302 redirect_uri 또는 기본 /oauth/callback
     FE->>BE: POST /auth/refresh (refresh 쿠키 전송)
@@ -235,7 +255,7 @@ sequenceDiagram
     2. authorization code → provider access token 교환(백엔드에서만)
     3. provider user info 조회
     4. `member` 조회/생성 + `member_oauth_account` upsert
-    5. RefreshToken(JWT) 발급 및 Set-Cookie(`refreshToken`, HttpOnly, SameSite=Strict, Path=/auth)
+    5. RefreshToken(JWT) 발급 및 Set-Cookie(`refreshToken`, HttpOnly, SameSite=Strict, Path=/api/v1/auth)
     6. 회원별 최신 RefreshToken을 저장소(Redis 어댑터)에 기록(회전/재사용 감지용)
     7. `oauth2_auth_request`, `redirect_uri` 쿠키 삭제
     8. 프론트로 리다이렉트(302)
@@ -379,7 +399,7 @@ sequenceDiagram
 1. Cookie에서 `refreshToken`을 추출한다(없으면 401).
 2. refresh 토큰을 검증한다(형식/서명/만료).
 3. 블랙리스트에서 차단 여부를 확인한다(차단이면 401).
-4. 토큰의 `memberId`로 회원을 조회하고 `ACTIVE`만 허용한다.
+4. 토큰의 `sub`(= `member.id`)로 회원을 조회하고 `ACTIVE`만 허용한다.
 5. (정책) 회전(Rotation)을 적용한다.
    - 성공 경로: 기존 RT를 즉시 차단 처리 + 신규 RT 발급(Set-Cookie)
    - 재사용 감지: 회전된 RT 재사용이면 401(`REFRESH_TOKEN_REUSED`) + 보안 이벤트 발행/전체 로그아웃(정책)
@@ -467,7 +487,7 @@ sequenceDiagram
 
 - [ ] **인가(Authorization)**
     - Role 정의(ERD): `USER`, `ADMIN` (`ADMIN`은 운영 관리자)
-    - 인증 도메인의 책임: 토큰 유효성 검증 및 `memberId/role` 제공
+    - 인증 도메인의 책임: 토큰 유효성 검증 및 `sub/role` 제공
     - 책임이 아닌 것: 그룹 소유자/서브그룹 관리자 등 도메인별 권한 판단은 각 도메인에서 수행
 - [ ] **보안 체크리스트(구현 기준)**
     - HTTPS 강제(운영): 적용
@@ -475,7 +495,7 @@ sequenceDiagram
         - `refreshToken`이 Cookie이므로 refresh endpoint의 CSRF 방어 방식을 고정해야 한다(정책 확정 필요)
         - 쿠키 정책(초안)
             - `oauth2_auth_request`, `redirect_uri`: HttpOnly + SameSite=Lax + TTL 180s
-            - `refreshToken`: HttpOnly + SameSite=Strict + Path=/auth + Secure(운영 필수)
+            - `refreshToken`: HttpOnly + SameSite=Strict + Path=/api/v1/auth + Secure(운영 필수)
     - 시크릿 관리
         - OAuth client secret/JWT signing key는 리포지토리 저장 금지(Secret Manager 사용)
         - signing key 교체(회전) 시 “기발급 토큰 검증” 전략 포함(키 버전/키셋 등)
@@ -489,7 +509,7 @@ sequenceDiagram
     - refresh 요청만 저장소 접근(블랙리스트/회전).
     - 블랙리스트 저장소는 MVP RDB, 이후 Redis 전환 가능(무중단 전환 절차 필요).
 - [ ] **관측성**
-    - 주요 키: `memberId`, `provider`, `oauth_error_code`, `request_id/trace_id`
+    - 주요 키: `sub`, `provider`, `oauth_error_code`, `request_id/trace_id`
     - 범위: 본 문서(MVP)는 “보안/확장성” 구현이 목적이며, 아래 항목은 **추후 운영 단계에서 필요한 관측성 가이드(선택)** 이다.
     - 대시보드(추후 권장)
         - `POST /api/v1/auth/token/refresh`: 요청수/5xx 비율, 401 비율(원인 코드별 `REFRESH_TOKEN_*`), p95/p99 지연
@@ -562,6 +582,19 @@ sequenceDiagram
 - **Rotation(회전):** refresh 재발급 시 기존 RT를 폐기하고 신규 RT를 발급하는 정책
 - **Blacklist:** 무효화된 토큰을 조회로 차단하기 위한 저장소/정책
 - **PKCE:** Authorization Code 흐름에서 코드 탈취 공격을 완화하기 위한 확장(도입 여부 Open)
+
+<br>
+
+
+---
+
+# 관련 자료
+
+- [ERD/SQL](프로젝트 정의서/ERD/SQL.sql)
+- [API 명세(검토/수정본)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md)
+- [인증 테크 요구사항](도메인 설계서/required/인증 테크 요구사항.md)
+- [인증 테크 요구사항(상세)](도메인 설계서/required/인증 테크 요구사항_상세.md)
+- [확정된 기술/운영 전제](<백엔드 기술 의사결정 기록 /백엔드_기술_결정_요약(확정사항).md>)
 
 <br>
 
