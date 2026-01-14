@@ -103,7 +103,8 @@
 │  │  API Routers                                                      │  │
 │  │  - /api/v1/sentiment/analyze                                     │  │
 │  │  - /api/v1/llm/summarize                                         │  │
-│  │  - /api/v1/llm/extract/strengths                                 │  │
+│  │  - /api/v1/llm/extract/strengths (V1)                           │  │
+│  │  - /api/v1/llm/extract/strengths/v2 (V2)                        │  │
 │  │  - /api/v1/vector/search/similar                                 │  │
 │  └──────────────────────────────────────────────────────────────────┘  │
 │                              │                                           │
