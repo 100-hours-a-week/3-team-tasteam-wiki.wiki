@@ -1,23 +1,48 @@
 | 항목 | 내용 |
 |---|---|
 | 문서 제목 | 그룹/하위그룹(+그룹가입) 테크 스펙 |
-| 문서 목적 | 그룹/하위그룹/가입(Join) 도메인의 데이터·흐름·API·운영 정책을 “문서만 보고 개발 가능한 수준”으로 고정한다. |
+| 문서 목적 | 그룹/하위그룹/가입(Join) 도메인의 요구사항·데이터 모델·API 계약·처리 흐름·운영 기준을 정의하여 구현/리뷰/테스트 기준으로 활용한다. |
 | 작성 및 관리 | Devon(우승화) - Backend |
 | 최초 작성일 | 2026.01.12 |
-| 최종 수정일 | 2026.01.13 |
-| 문서 버전 | v1.5 |
+| 최종 수정일 | 2026.01.14 |
+| 문서 버전 | v1.7 |
 
-<br>
+<!--
+작성 규약
+
+- `(선택)` / `(필요시)`가 붙은 블록은 필요한 경우에만 작성하고, 필요 없으면 해당 블록 자체를 삭제한다.
+- 제목/문장에 붙는 `(...)` 형태의 부연 설명은 제거한다.
+- API 요청/응답은 구현 가능한 수준으로 작성한다.
+  - 필드별로 `타입`, `필수 여부`, `기본값`, `제약(min/max/enum/regex)`, `설명`을 포함한다.
+- 문서 구조(섹션/항목)는 변경하지 말고, 스타일/표현만 수정한다.
+-->
 
 # 그룹/하위그룹(+그룹가입) - BE 테크스펙
 
-<br>
-
 ---
 
-# **배경 (Background)**
+# **[1] 배경 (Background)**
 
-### 프로젝트 목표 (Objective)
+<!--
+이 섹션에 무엇을 작성하나요?
+- 도메인이 “왜 필요한지”를 합의된 문장으로 고정합니다.
+- 목표/문제/가설을 짧고 검증 가능하게 적어, 이후 설계 선택의 근거로 사용합니다.
+
+주의할 점
+- “좋아질 것이다”가 아니라 어떤 지표/현상이 어떻게 바뀌는지까지 적습니다.
+- 개인 의견이 아니라 팀 합의/근거(데이터/로그/요구사항)를 우선합니다.
+-->
+
+## **[1-1] 프로젝트 목표 (Objective)**
+
+<!--
+이 섹션에 무엇을 작성하나요?
+- 이번 문서/구현의 목적을 1~2문장으로 요약합니다.
+- 측정 가능한 결과(Key Result)를 2~5개 정도로 제시합니다.
+
+주의할 점
+- 결과는 “정량 지표”가 우선이며, 가능하면 기준값/목표값을 함께 적습니다.
+-->
 
 사용자 커뮤니티(그룹/하위그룹) 진입 장벽을 낮추고, 운영 관리자 관점에서 안정적으로 관리 가능한 그룹 시스템을 제공한다.
 
@@ -25,21 +50,68 @@
 - **핵심 결과 (Key Result) 2:** 그룹 가입 관련 4xx/5xx 비율 모니터링 및 급증 알람 운영
 - **핵심 결과 (Key Result) 3:** “내 그룹 조회” p95 `TBD`ms 목표 달성
 
-### 문제 정의 (Problem)
+<br>
+
+## **[1-2] 문제 정의 (Problem)**
+
+<!--
+이 섹션에 무엇을 작성하나요?
+- 현재 겪는 문제(사용자/운영/성능/보안)를 사실 기반으로 나열합니다.
+- 문제가 발생하는 조건(언제/어디서/얼마나 자주)을 적습니다.
+
+주의할 점
+- 해결책을 먼저 쓰지 말고, 관측 가능한 문제를 먼저 고정합니다.
+-->
 
 - 그룹/하위그룹/가입 기능이 여러 도메인에 흩어지면 멤버십 정합성(중복/탈퇴/복구)이 쉽게 깨진다.
 - “내 그룹 조회”가 그룹+하위그룹을 중첩 포함하는 구조라 조회 성능/페이징 정책이 필요하다.
 - 이메일 인증/외부 벤더 연동은 장애가 기본값이므로 재시도/제한/관측이 필수다.
 
-### 가설 (Hypothesis)
+<br>
+
+## **[1-3] 가설 (Hypothesis)**
+
+<!--
+이 섹션에 무엇을 작성하나요?
+- “무엇을 바꾸면 어떤 지표가 개선되는가”를 원인-결과로 표현합니다.
+- 설계 선택(예: 캐시/인덱스/토큰 정책)의 판단 기준을 제공합니다.
+
+주의할 점
+- 너무 많은 가설을 나열하지 말고 핵심 1~3개로 제한합니다.
+-->
 
 그룹/하위그룹/가입의 책임과 데이터 변경 지점을 한 문서로 고정하고, 인증 코드/멤버십 중복/삭제 정책을 명확히 하면 구현·리뷰·테스트의 해석 차이를 줄이고 운영 안정성이 올라간다.
 
 <br>
 
+## **[1-4] 관련 자료**
+
+<!--
+이 섹션에 무엇을 작성하나요?
+- 구현/리뷰에 필요한 외부 문서를 연결합니다(요구사항/디자인/ERD/API 공통 규약 등).
+
+주의할 점
+- 죽은 링크를 남기지 말고, 문서 위치가 변할 수 있으면 저장소 경로를 우선합니다.
+-->
+
+- [ERD/DDL](프로젝트 정의서/ERD/SQL.sql)
+- [API 명세서](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C)
+- [API 공통 컨벤션](프로젝트 정의서/API/API%20공통%20컨벤션%20문서.md)
+- [확정된 기술/운영 전제](백엔드%20기술%20의사결정%20기록%20/백엔드_기술_결정_요약(확정사항).md)
+
 ---
 
-# **목표가 아닌 것 (Non-goals)**
+# **[2] 목표가 아닌 것 (Non-goals)**
+
+<!--
+이 섹션에 무엇을 작성하나요?
+- “이번에 하지 않는 것”을 기능/업무 단위로 명시합니다.
+- 스코프가 커질 여지가 큰 항목(예: 정기배송, 추천 시스템, 관리자 UI 전면 개편 등)을 미리 제외로 박아둡니다.
+
+주의할 점
+- “추후 논의”처럼 모호한 표현만 적지 말고, 제외 사유/경계(어디까지가 이번 범위인지)를 함께 씁니다.
+- 범위 충돌이 예상되는 다른 도메인/팀의 책임 경계가 있으면 여기에서 선을 긋습니다.
+-->
 
 **이번 작업에서 다루지 않는 내용:**
 
@@ -48,13 +120,22 @@
 - 알림 발송/설정(알림 도메인)
 - 회원 계정/프로필 변경, 로그인/토큰(인증/회원 도메인)
 
-<br>
-
 ---
 
-# **설계 및 기술 자료 (Architecture and Technical Documentation)**
+# **[3] 설계 및 기술 자료 (Architecture and Technical Documentation)**
 
-## **모듈 구성(구현 단서)**
+<!--
+이 섹션에 무엇을 작성하나요?
+- ERD 링크/이미지 + 도메인 주요 테이블과 관계를 요약합니다.
+- DDL(테이블 생성/수정)과 주요 제약조건(Unique/FK 등), 인덱스 등 “구현/리뷰에 필요한 근거”를 남깁니다.
+- API는 “목차(링크) → API별 상세” 순서로, METHOD/PATH·권한·요청/응답·처리 단계·트랜잭션 경계·동시성/멱등성까지 적어 문서만 보고 구현 가능하게 합니다.
+
+주의할 점
+- 추상적인 설명(“저장한다/검증한다”)만 적으면 구현 시 해석이 갈립니다. DB 변경(어떤 테이블/컬럼)과 실패/복구(재시도/보상/롤백)까지 연결합니다.
+- 외부 연동은 장애가 기본값입니다. 타임아웃/재시도/backoff/폴백과 멱등성 키 기준을 반드시 명시합니다.
+-->
+
+## **[3-1] 모듈 구성**
 
 - HTTP 레이어
     - Public API: 그룹/하위그룹 조회, 내 그룹/내 하위그룹 조회, 탈퇴, 가입(Join), 그룹 생성 신청
@@ -72,7 +153,9 @@
     - 이메일 발송 모듈: 타임아웃/재시도/실패 관측(메트릭/알람)
     - 이미지 조회/연결(정책 확정 시): 로고/프로필/썸네일의 “어떤 형태(id/url)”로 노출할지에 맞춘 조회 전략
 
-## **의존성 관계(Dependency Graph)**
+<br>
+
+## **[3-2] 의존성 관계 (Dependency Graph)**
 
 ```mermaid
 flowchart LR
@@ -101,23 +184,159 @@ flowchart LR
 
 <br>
 
-## **데이터베이스 스키마 (ERD)**
+## **[3-3] 데이터베이스 스키마 (ERD)**
 
-- 도메인 책임 요약
-    - Group: 그룹 자체의 상태/정책(가입 방식/상태/주소/로고)
-    - Subgroup: 그룹 하위 소모임
-    - Membership: 그룹/하위그룹 소속(탈퇴는 soft delete)
-    - Join(가입): 이메일 인증 또는 비밀번호 검증을 통해 멤버십 생성
-- **주요 테이블:**
-    - `group`: 그룹 기본 정보 및 가입 정책
-    - `subgroup`: 하위그룹 기본 정보 및 가입 정책
-    - `group_member`: 회원의 그룹 소속(soft delete)
-    - `subgroup_member`: 회원의 하위그룹 소속(soft delete)
-    - `group_request`: 그룹 생성 신청
-    - `group_auth_code`: 이메일 인증 코드(현재 스키마로는 email 매핑 불가 → Open Questions 참고)
-- **DDL (Data Definition Language):** `프로젝트 정의서/ERD/SQL.sql`
+<!--
+이 섹션에 무엇을 작성하나요?
+- ERD 링크/이미지를 제공하고, 핵심 테이블/관계를 요약합니다.
+- 구현 가능한 수준의 테이블 정의(컬럼 타입/nullable/PK/FK/기본값)를 정리합니다.
 
-## **API 명세 (API Specifications)**
+주의할 점
+- 추정이 아니라 실제 DDL/엔티티/마이그레이션 기준으로 작성합니다.
+- 동시성/중복을 막는 제약조건(UNIQUE/INDEX)은 확정된 것만 적고, “권장”은 별도로 표시합니다.
+-->
+
+- ERD 링크/이미지: `프로젝트 정의서/ERD/SQL.sql`
+- DDL: `프로젝트 정의서/ERD/SQL.sql`
+
+**도메인 책임 요약**
+
+- Group: 그룹 자체의 상태/정책(가입 방식/상태/주소/로고)
+- Subgroup: 그룹 하위 소모임
+- Membership: 그룹/하위그룹 소속(탈퇴는 soft delete)
+- Join(가입): 이메일 인증 또는 비밀번호 검증을 통해 멤버십 생성
+
+**주요 테이블 요약**
+
+| 테이블 | 설명 | 비고 |
+|---|---|---|
+| `group` | 그룹 기본 정보 및 가입 정책 | `join_type`, `email_domain`, `location(geometry)` 포함 |
+| `subgroup` | 하위그룹 기본 정보 및 가입 정책 | `join_type`, `join_password` 포함 |
+| `group_member` | 회원의 그룹 소속 | `deleted_at` 기반 soft delete |
+| `subgroup_member` | 회원의 하위그룹 소속 | `deleted_at` 기반 soft delete |
+| `group_request` | 그룹 생성 신청 | 신청 상태/요청 타입/요청자/주소 포함 |
+| `group_auth_code` | 그룹 가입 인증 코드(스키마) | `email` 매핑 컬럼 없음(정책 확정 필요) |
+
+**관계 요약**
+
+| From 테이블 | From 컬럼 | 관계 | To 테이블 | To 컬럼 | 삭제 정책 | 비고 |
+|---|---|---|---|---|---|---|
+| `subgroup` | `group_id` | `N:1` | `group` | `id` | 정책 확정 | 하위그룹은 `deleted_at` 없음 |
+| `group_member` | `group_id` | `N:1` | `group` | `id` | soft delete | 멤버십은 `deleted_at`으로 탈퇴 처리 |
+| `group_member` | `member_id` | `N:1` | `member` | `id` | - | Member 도메인 |
+| `subgroup_member` | `subgroup_id` | `N:1` | `subgroup` | `id` | soft delete | 멤버십은 `deleted_at`으로 탈퇴 처리 |
+| `subgroup_member` | `member_id` | `N:1` | `member` | `id` | - | Member 도메인 |
+| `group_request` | `member_id` | `N:1` | `member` | `id` | - | 신청자 |
+| `group_request` | `request_result_group_id` | `N:1` | `group` | `id` | - | 승인 결과 그룹(선택) |
+| `group_auth_code` | `group_id` | `N:1` | `group` | `id` | - | 코드 저장 정책 확정 필요 |
+
+**테이블 정의서**
+
+#### `group`
+
+| 컬럼 | 타입 | Nullable | 키 | 기본값 | 인덱스/제약 | 설명 |
+|---|---|---|---|---|---|---|
+| `id` | `BIGINT` | N | PK | `SEQUENCE` | - | 그룹 식별자 |
+| `name` | `VARCHAR(100)` | N | - | - | - | 그룹명 |
+| `type` | `VARCHAR(20)` | N | - | - | `ENUM('OFFICIAL','UNOFFICIAL')` | 그룹 타입 |
+| `logo_image_url` | `VARCHAR(500)` | Y | - | - | - | 로고 이미지 URL |
+| `address` | `VARCHAR(255)` | N | - | - | - | 주소 |
+| `detail_address` | `VARCHAR(255)` | Y | - | - | - | 상세 주소 |
+| `location` | `geometry(Point, 4326)` | Y | - | - | PostGIS | 위치 좌표 |
+| `join_type` | `VARCHAR(20)` | N | - | - | `ENUM('EMAIL','PASSWORD')` | 가입 방식 |
+| `email_domain` | `VARCHAR(100)` | Y | - | - | - | 이메일 가입 도메인 제한 |
+| `status` | `VARCHAR(20)` | N | - | `'ACTIVE'` | `ENUM('ACTIVE','INACTIVE')` | 그룹 상태 |
+| `created_at` | `TIMESTAMP` | N | - | - | - | 생성 시각 |
+| `updated_at` | `TIMESTAMP` | N | - | - | - | 수정 시각 |
+| `deleted_at` | `TIMESTAMP` | Y | - | - | - | 삭제 시각(soft delete) |
+
+#### `subgroup`
+
+| 컬럼 | 타입 | Nullable | 키 | 기본값 | 인덱스/제약 | 설명 |
+|---|---|---|---|---|---|---|
+| `id` | `BIGINT` | N | PK | `SEQUENCE` | - | 하위그룹 식별자 |
+| `group_id` | `BIGINT` | N | FK | - | `FK -> group.id` | 상위 그룹 |
+| `name` | `VARCHAR(100)` | N | - | - | - | 하위그룹명 |
+| `description` | `VARCHAR(500)` | Y | - | - | - | 소개 |
+| `profile_image_url` | `VARCHAR(500)` | Y | - | - | - | 프로필 이미지 URL |
+| `join_type` | `VARCHAR(20)` | N | - | - | `ENUM('OPEN','PASSWORD')` | 가입 방식 |
+| `join_password` | `VARCHAR(255)` | Y | - | - | - | 비밀번호(가입 방식이 PASSWORD일 때) |
+| `status` | `VARCHAR(20)` | N | - | `'ACTIVE'` | `ENUM('ACTIVE','INACTIVE')` | 하위그룹 상태 |
+| `created_at` | `TIMESTAMP` | N | - | - | - | 생성 시각 |
+| `updated_at` | `TIMESTAMP` | N | - | - | - | 수정 시각 |
+
+#### `group_member`
+
+| 컬럼 | 타입 | Nullable | 키 | 기본값 | 인덱스/제약 | 설명 |
+|---|---|---|---|---|---|---|
+| `id` | `BIGINT` | N | PK | `SEQUENCE` | - | 멤버십 식별자 |
+| `group_id` | `BIGINT` | N | FK | - | `FK -> group.id` | 그룹 |
+| `member_id` | `BIGINT` | N | FK | - | `FK -> member.id` | 회원 |
+| `created_at` | `TIMESTAMP` | N | - | - | - | 가입 시각 |
+| `deleted_at` | `TIMESTAMP` | Y | - | - | - | 탈퇴 시각(soft delete) |
+
+#### `subgroup_member`
+
+| 컬럼 | 타입 | Nullable | 키 | 기본값 | 인덱스/제약 | 설명 |
+|---|---|---|---|---|---|---|
+| `id` | `BIGINT` | N | PK | `SEQUENCE` | - | 멤버십 식별자 |
+| `member_id` | `BIGINT` | N | FK | - | `FK -> member.id` | 회원 |
+| `subgroup_id` | `BIGINT` | N | FK | - | `FK -> subgroup.id` | 하위그룹 |
+| `created_at` | `TIMESTAMP` | N | - | - | - | 가입 시각 |
+| `deleted_at` | `TIMESTAMP` | Y | - | - | - | 탈퇴 시각(soft delete) |
+
+#### `group_request`
+
+| 컬럼 | 타입 | Nullable | 키 | 기본값 | 인덱스/제약 | 설명 |
+|---|---|---|---|---|---|---|
+| `id` | `BIGINT` | N | PK | `SEQUENCE` | - | 그룹 생성 신청 식별자 |
+| `member_id` | `BIGINT` | N | FK | - | `FK -> member.id` | 신청자 |
+| `status` | `VARCHAR(20)` | N | - | - | `ENUM('PENDING','APPROVED','REJECTED')` | 신청 상태 |
+| `email` | `VARCHAR(255)` | N | - | - | - | 신청 이메일 |
+| `request_type` | `VARCHAR(20)` | N | - | - | `ENUM('OFFICIAL','UNOFFICIAL')` | 신청 타입 |
+| `company_name` | `VARCHAR(30)` | N | - | - | - | 그룹명(회사명) |
+| `address` | `VARCHAR(255)` | N | - | - | - | 주소 |
+| `detail_address` | `VARCHAR(255)` | Y | - | - | - | 상세 주소 |
+| `postal_code` | `VARCHAR(16)` | Y | - | - | - | 우편번호 |
+| `agreed_terms_at` | `TIMESTAMP` | Y | - | - | - | 약관 동의 시각 |
+| `agreed_privacy_at` | `TIMESTAMP` | Y | - | - | - | 개인정보 동의 시각 |
+| `created_at` | `TIMESTAMP` | N | - | - | - | 생성 시각 |
+| `request_result_group_id` | `BIGINT` | Y | FK | - | `FK -> group.id` | 승인 결과 그룹(선택) |
+
+#### `group_auth_code`
+
+| 컬럼 | 타입 | Nullable | 키 | 기본값 | 인덱스/제약 | 설명 |
+|---|---|---|---|---|---|---|
+| `id` | `BIGINT` | N | PK | `SEQUENCE` | - | 코드 식별자 |
+| `group_id` | `BIGINT` | N | FK | - | `FK -> group.id` | 그룹 |
+| `code` | `VARCHAR(20)` | N | - | - | - | 인증 코드 |
+| `expires_at` | `TIMESTAMP` | N | - | - | - | 만료 시각 |
+| `created_at` | `TIMESTAMP` | N | - | - | - | 생성 시각 |
+
+**ERD(Mermaid, 선택)**
+
+```mermaid
+erDiagram
+  GROUP ||--o{ SUBGROUP : "has"
+  GROUP ||--o{ GROUP_MEMBER : "has"
+  SUBGROUP ||--o{ SUBGROUP_MEMBER : "has"
+  MEMBER ||--o{ GROUP_MEMBER : "joins"
+  MEMBER ||--o{ SUBGROUP_MEMBER : "joins"
+  MEMBER ||--o{ GROUP_REQUEST : "requests"
+  GROUP ||--o{ GROUP_AUTH_CODE : "codes"
+```
+
+## **[3-4] API 명세 (API Specifications)**
+
+<!--
+이 섹션에 무엇을 작성하나요?
+- “목차(앵커 링크) → API별 상세” 순서로 작성합니다.
+- 각 API는 최소한 METHOD/PATH, 권한, 요청/응답, 처리 단계, 트랜잭션 경계, 동시성/멱등성, 에러 코드를 포함합니다.
+
+주의할 점
+- API 계약이 모호하지 않도록 요청/응답 스키마를 가능한 한 명시합니다.
+- 외부 연동이 있으면 타임아웃/재시도/backoff/폴백/멱등성 키까지 포함합니다.
+-->
 
 - **목차:**
     - [그룹 생성 신청](#그룹-생성-신청)
@@ -146,7 +365,7 @@ flowchart LR
 ### **[그룹 생성 신청]**
 
 **API 명세:** `POST /api/v1/group-creation-requests`  
-**API 문서 링크:** [API 명세(섹션 18)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md)  
+**API 문서 링크:** [API 명세서(3-18)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#3-18-그룹-생성-신청-post-group-requests)  
 **권한:** 로그인 사용자  
 **요청:** body `name`, `joinType`, `email`, `address`, `detail_address`, `postal_code`
 
@@ -167,7 +386,7 @@ flowchart LR
 ### **[그룹 상세 조회]**
 
 **API 명세:** `GET /api/v1/groups/{groupId}`  
-**API 문서 링크:** [API 명세(섹션 19)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md)  
+**API 문서 링크:** [API 명세서(3-19)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#3-19-그룹-생성-관리자-post-groups)  
 **권한:** 로그인 사용자
 
 **처리 로직**
@@ -180,7 +399,7 @@ flowchart LR
 ### **[그룹 정보 수정(운영 관리자)]**
 
 **API 명세:** `PATCH /api/v1/groups/{groupId}`  
-**API 문서 링크:** [API 명세(섹션 20)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md)  
+**API 문서 링크:** [API 명세서(3-20)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#3-20-그룹-상세-조회-get-groupsgroupid)  
 **권한:** 운영 관리자(`member.role=ADMIN`)  
 **요청:** body `name?`, `address?`, `detail_address?`, `emailDomain?`, `status?`, `(임시) imageIds?`
 
@@ -198,7 +417,7 @@ flowchart LR
 ### **[그룹 삭제(운영 관리자)]**
 
 **API 명세:** `DELETE /api/v1/groups/{groupId}`  
-**API 문서 링크:** [API 명세(섹션 21)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md)  
+**API 문서 링크:** [API 명세서(3-21)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#3-21-그룹-정보-수정-관리자-patch-groupsgroupid)  
 **권한:** 운영 관리자
 
 **처리 로직**
@@ -215,7 +434,7 @@ flowchart LR
 ### **[그룹 탈퇴(본인)]**
 
 **API 명세:** `DELETE /api/v1/groups/{groupId}/members/me`  
-**API 문서 링크:** [API 명세(섹션 22)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md)  
+**API 문서 링크:** [API 명세서(3-22)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#3-22-그룹-삭제-delete-groupsgroupid)  
 **권한:** 로그인 사용자(본인)
 
 **처리 로직**
@@ -232,7 +451,7 @@ flowchart LR
 ### **[그룹 멤버 조회(운영 관리자)]**
 
 **API 명세:** `GET /api/v1/groups/{groupId}/members`  
-**API 문서 링크:** [API 명세(섹션 23)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md)  
+**API 문서 링크:** [API 명세서(3-23)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#3-23-그룹-탈퇴-delete-groupsgroupidmembersme)  
 **권한:** 운영 관리자  
 **요청:** query `cursor?`, `size?`(기본 10, 최대 100)
 
@@ -251,7 +470,7 @@ flowchart LR
 ### **[그룹 멤버 삭제(운영 관리자)]**
 
 **API 명세:** `DELETE /api/v1/groups/{groupId}/members/{userId}`  
-**API 문서 링크:** [API 명세(섹션 24)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md)  
+**API 문서 링크:** [API 명세서(3-24)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#3-24-그룹-멤버-조회-관리자-get-groupsgroupidmembers)  
 **권한:** 운영 관리자
 
 **처리 로직**
@@ -270,7 +489,7 @@ flowchart LR
 ### **[그룹 리뷰 목록 조회]**
 
 **API 명세:** `GET /api/v1/groups/{groupId}/reviews`  
-**API 문서 링크:** [API 명세(섹션 25)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md)  
+**API 문서 링크:** [API 명세서(3-25)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#3-25-그룹-멤버-삭제-관리자-get-groupsgroupidmembersuserid)  
 **권한:** 로그인 사용자  
 **요청:** query `cursor?`, `size?`(기본 10, 최대 100)
 
@@ -290,7 +509,7 @@ flowchart LR
 ### **[내 그룹 조회]**
 
 **API 명세:** `GET /api/v1/me/groups`  
-**API 문서 링크:** [API 명세(섹션 26)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md)  
+**API 문서 링크:** [API 명세서(3-26)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#3-26-그룹-리뷰-목록-조회-get-groupsgroupidreviews)  
 **권한:** 로그인 사용자  
 **요청:** query `cursor?`, `size?`(기본 10, 최대 100)
 
@@ -307,7 +526,7 @@ flowchart LR
 ### **[내 하위그룹 목록 조회]**
 
 **API 명세:** `GET /api/v1/me/groups/{groupId}/subgroups`  
-**API 문서 링크:** [API 명세(섹션 27)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md)  
+**API 문서 링크:** [API 명세서(3-27)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#3-27-내-그룹-조회-get-membersmegroups)  
 **권한:** 로그인 사용자  
 **요청:** query `cursor?`, `size?`
 
@@ -325,7 +544,7 @@ flowchart LR
 ### **[하위그룹 목록 조회]**
 
 **API 명세:** `GET /api/v1/groups/{groupId}/subgroups`  
-**API 문서 링크:** [API 명세(섹션 28)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md)  
+**API 문서 링크:** [API 명세서(3-28)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#3-28-내-하위그룹-목록-조회-get-membersmegroupsgroupidsubgroups)  
 **권한:** 로그인 사용자  
 **요청:** query `cursor?`, `size?`
 
@@ -342,7 +561,7 @@ flowchart LR
 ### **[하위그룹 상세 조회]**
 
 **API 명세:** `GET /api/v1/subgroups/{subgroupId}`  
-**API 문서 링크:** [API 명세(섹션 29)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md)  
+**API 문서 링크:** [API 명세서(3-29)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#3-29-하위그룹-목록-조회-get-groupsgroupidsubgroups)  
 **권한:** 로그인 사용자
 
 **처리 로직**
@@ -357,7 +576,7 @@ flowchart LR
 ### **[하위그룹 생성]**
 
 **API 명세:** `POST /api/v1/groups/{groupId}/subgroups`  
-**API 문서 링크:** [API 명세(섹션 32)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md)  
+**API 문서 링크:** [API 명세서(3-32)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#3-32-하위-그룹-리뷰-전체-조회-get-subgroupssubgroupidreviews)  
 **권한:** 정책 확정 필요(후보: 그룹 멤버, 운영 관리자)  
 **요청:** body `name`, `description`, `profileImageId`, `joinType`, `groupPassword`
 
@@ -376,7 +595,7 @@ flowchart LR
 ### **[하위그룹 탈퇴(본인)]**
 
 **API 명세:** `DELETE /api/v1/subgroups/{subgroupId}/members/me`  
-**API 문서 링크:** [API 명세(섹션 30)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md)  
+**API 문서 링크:** [API 명세서(3-30)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#3-30-하위그룹-상세-조회-get-subgroupssubgroupid)  
 **권한:** 로그인 사용자(본인)
 
 **처리 로직**
@@ -391,7 +610,7 @@ flowchart LR
 ### **[하위그룹 리뷰 목록 조회]**
 
 **API 명세:** `GET /api/v1/subgroups/{subgroupId}/reviews`  
-**API 문서 링크:** [API 명세(섹션 31)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md)  
+**API 문서 링크:** [API 명세서(3-31)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#3-31-하위그룹-탈퇴-delete-subgroupssubgroupidmembersme)  
 **권한:** 로그인 사용자  
 **요청:** query `cursor?`, `size?`
 
@@ -407,7 +626,7 @@ flowchart LR
 ### **[그룹 가입: 이메일 인증번호 발송]**
 
 **API 명세:** `POST /api/v1/groups/{groupId}/join/auth-email`  
-**API 문서 링크:** [API 명세(섹션 40)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md)  
+**API 문서 링크:** [API 명세서(3-40)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#3-40-하위-그룹-찜-삭제-delete-subgroupssubgroupidfavoritesrestaurantid)  
 **권한:** 로그인 사용자  
 **요청:** body `email`
 
@@ -429,7 +648,7 @@ flowchart LR
 ### **[그룹 가입: 이메일 인증번호 검증 후 가입]**
 
 **API 명세:** `POST /api/v1/groups/{groupId}/join/auth-email/verify`  
-**API 문서 링크:** [API 명세(섹션 41)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md)  
+**API 문서 링크:** [API 명세서(3-41)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#3-41-이메일-인증번호-발송-post-groupsgroupidemail-verifications)  
 **권한:** 로그인 사용자  
 **요청:** body `code`(명세 기준)
 
@@ -448,7 +667,7 @@ flowchart LR
 ### **[그룹 가입: 비밀번호 검증 후 가입]**
 
 **API 명세:** `POST /api/v1/groups/{groupId}/join/password`  
-**API 문서 링크:** [API 명세(섹션 42)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md)  
+**API 문서 링크:** [API 명세서(3-42)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#3-42-이메일-인증번호-검증-후-가입-post-groupsgroupidemail-authentications)  
 **권한:** 로그인 사용자  
 **요청:** body `code`(명세 기준이나 실제 의미는 비밀번호/초대코드로 해석)
 
@@ -462,7 +681,13 @@ flowchart LR
 **동시성/멱등성:** `(group_id, member_id)` 유니크로 중복 가입 방지  
 **에러 코드(주요):** `INVALID_REQUEST`(400), `UNAUTHORIZED`(401), `GROUP_NOT_FOUND`(404), `GROUP_PASSWORD_MISMATCH`(409), `INTERNAL_SERVER_ERROR`(500)
 
-## **도메인 에러 코드(공통 정의)**
+## **[3-5] 도메인 에러 코드(공통 정의)**
+
+<!--
+이 섹션에 무엇을 작성하나요?
+- API 섹션에서는 endpoint별로 “이 API에서 쓰는 코드”만 나열하고,
+  이 섹션에서 code/status/의미/재시도 가능 여부(retryable)를 단일 출처로 정의합니다.
+-->
 
 > API 섹션에서는 “이 API에서 쓰는 코드”만 나열하고, 의미/재시도/UX는 아래 정의를 따른다.
 
@@ -481,20 +706,28 @@ flowchart LR
 | `GROUP_PASSWORD_MISMATCH` | 409 | 비밀번호 불일치 | no |  |
 | `INTERNAL_SERVER_ERROR` | 500 | 서버 오류 | yes | 관측/알람 |
 
-## **기술 스택 (Technology Stack)**
+<br>
+
+## **[3-6] 기술 스택 (Technology Stack)**
 
 - **Backend:** Spring Boot 3, JPA
-- **Database:** PostgreSQL (PostGIS 사용 가능성: `geometry(Point, 4326)`), 확정 필요
+- **Database:** PostgreSQL + PostGIS (`geometry(Point, 4326)`)
 - **Cache:** Redis
 - **Async/Queue:** Redis Streams(기본), 필요 시 Kafka
 - **Infrastructure:** AWS(S3, CloudFront)
 - **외부 연동:** 이메일 벤더(인증번호 발송), FCM
 
-<br>
-
 ---
 
-# **이외 고려사항들 (Other Considerations)**
+# **[4] 이외 고려사항들 (Other Considerations)**
+
+<!--
+이 섹션에 무엇을 작성하나요?
+- “확정된 설계/운영 기준”을 체크리스트 형태로 고정합니다.
+- 여기의 내용은 구현에 반영되는 “결정/기준/수치”여야 하며, 논의가 끝나지 않았다면 Open Questions로 올립니다.
+-->
+
+## **[4-1] 고려사항 체크리스트(성능/외부연동/정합성/보안)**
 
 - [ ] **성능**
     - `GET /api/v1/me/groups`는 그룹 목록 + 하위그룹 중첩 응답으로 N+1 위험이 있어 “배치 조회 + in-memory join”을 기본으로 한다.
@@ -518,18 +751,57 @@ flowchart LR
         - 204 멱등: 클라이언트 단순, 대신 “이미 처리됨”을 구분하기 어려움
         - 409 충돌: 상태를 명확히 알 수 있으나, 클라이언트 UX가 복잡해질 수 있음
 
-## **리스크 및 대응 (Risks & Mitigations)**
+## **[4-2] 리스크 및 대응 (Risks & Mitigations)**
 
-> 이 섹션은 “재질문 없이 구현 가능한가?”를 판단하기 위한 체크다. 리스크가 남아있다면 Open Questions로 끌어올려 결정해야 한다.
+<!--
+이 섹션에 무엇을 작성하나요?
+- [4-1]의 기준을 적용해도 남는 “잔여 리스크(residual risk)”만 적습니다.
+- 리스크는 장황하기보다 “무슨 문제가 생길 수 있는지”와 “생각해 본 제안”을 1~2문단으로 정리합니다.
+-->
 
-- **외부 메일 벤더 장애 전파**: 발송 실패가 Join 플로우 성공률/사용자 경험에 직접 영향
-  - 대응: timeout/retry/backoff 정책 + 알람 + 재발송 제한(429/409 등) + 운영 수동 처리 플로우(필요 시)를 정의한다.
-
-<br>
+- **리스크:** 외부 메일 벤더 장애 전파로 인해 인증 코드 발송 실패가 Join 플로우 성공률/사용자 경험에 직접 영향  
+  **제안:** timeout/retry/backoff + 알람 + 재발송 제한(429/409 등) + 운영 수동 처리 플로우(필요 시) 정의  
+  **관측:** 발송 성공률/벤더 에러율/재시도 횟수 -> **대응:** 벤더 장애 시 발송 차단/대체 채널/공지 및 운영 대응
 
 ---
 
-# **함께 논의하고 싶은 내용 (Open Questions)**
+# **[5] 테스트 (Testing)**
+
+<!--
+이 섹션에 무엇을 작성하나요?
+- 이 도메인에서 “무엇을 테스트해야 하는지”와, 테스트를 위해 “무엇을 추가로 준비해야 하는지(테스트 객체/데이터)”를 남깁니다.
+- 테스트 프레임워크/드라이버/공통 원칙 같은 내용은 여기에서 반복하지 말고 공통 문서 링크로 대체합니다.
+-->
+
+- **공통 테스트 규약 링크**
+    - `<프로젝트 테스트 컨벤션/드라이버/원칙 문서 링크>`
+
+- **이 도메인에서 테스트해야 하는 것**
+    - Group/Subgroup 목록/상세 조회에서 `deleted_at` 정책과 노출 정책(예: `status=ACTIVE`만 노출 여부)
+    - Join(EMAIL/PASSWORD) 가입 처리 시 멤버십 생성 vs soft delete 복구 정책
+    - 탈퇴/삭제/중복 호출 시 멱등성 정책(204 vs 409) 일관성
+    - 이메일 인증 코드 발송/검증의 TTL/재발송 제한/시도 제한 및 실패 케이스 재현
+
+- **테스트에 필요한 준비물(추가해야 하는 것)**
+    - 테스트 데이터(fixture/seed): `group`, `subgroup`, `group_member`, `subgroup_member`, `group_request`
+    - 테스트 더블(fake/mock/stub): 이메일 벤더 클라이언트, Redis 코드 저장소/Clock
+    - 테스트 유틸/빌더: 인증 컨텍스트(로그인 사용자/운영 관리자), cursor pagination 요청 빌더
+
+- **핵심 시나리오**
+    1. 그룹 생성 신청 성공/중복(409) 시나리오
+    2. EMAIL 가입: 코드 발송(재발송 제한) -> 코드 검증 -> 멤버십 생성/복구
+    3. PASSWORD 가입: 비밀번호 검증 -> 멤버십 생성/복구
+    4. 탈퇴/멤버 삭제 중복 호출 시 정책에 따른 응답 확인
+
+---
+
+# **[6] 함께 논의하고 싶은 내용 (Open Questions)**
+
+<!--
+이 섹션에 무엇을 작성하나요?
+- 아직 확정되지 않은 설계/정책 중 “합의가 없으면 구현이 막히는 것(블로커)”을 질문 형태로 정리합니다.
+- 우선순위/기한/관련자를 명시합니다.
+-->
 
 1. **[그룹 생성 신청 매핑]** API `joinType`(예: `WORK-EMAIL`)과 DB `request_type(OFFICIAL|UNOFFICIAL)`, `group.join_type(EMAIL|PASSWORD)`의 관계 확정 ([관련자: @TBD])
 2. **[그룹 비밀번호 저장 위치]** `group.join_type=PASSWORD`일 때 비밀번호/초대코드 저장 방식(ERD 부재) 확정 ([관련자: @TBD])
@@ -540,11 +812,9 @@ flowchart LR
 7. **[memberCount 집계 방식]** 실시간 group by vs 캐시(TTL/무효화) vs 비동기 집계(이벤트/배치) 중 선택 및 일관성 수준 고정 ([관련자: @TBD])
 8. **[NOT_FOUND 에러 코드 네이밍]** `RESOURCE_NOT_FOUND`(포괄) vs `*_NOT_FOUND`(세분화) 표준 확정 ([관련자: @TBD])
 
-<br>
-
 ---
 
-# **용어 정의 (Glossary)**
+# **[7] 용어 정의 (Glossary)**
 
 - **Group.status**
     - `ACTIVE`: 활성
@@ -560,15 +830,14 @@ flowchart LR
     - `APPROVED`: 승인
     - `REJECTED`: 반려
 
-<br>
-
-<br>
-
 ---
 
-<br>
+# **[8] 변경이력**
 
-## 변경이력
+<!--
+이 섹션에 무엇을 작성하나요?
+- 문서 변경 사항을 버전 단위로 기록합니다.
+-->
 
 | 버전 | 일자 | 작성자 | 변경 내역 | 비고 |
 |---|---|---|---|---|
@@ -578,3 +847,5 @@ flowchart LR
 | v1.3 | 2026.01.13 | Devon(우승화) - Backend | 리스크/대응 섹션 추가 및 잔여 불확실성 명시 | - |
 | v1.4 | 2026.01.13 | Devon(우승화) - Backend | 리스크 중 “미결정” 항목을 Open Questions로 이동 | - |
 | v1.5 | 2026.01.13 | Devon(우승화) - Backend | 구분선 `<br>` 규칙 반영, 배경 섹션 헤더화, API 섹션 가독성 리팩터링, Open Questions 번호화 | - |
+| v1.6 | 2026.01.13 | Devon(우승화) - Backend | DB(PostgreSQL+PostGIS) 확정 반영 | - |
+| v1.7 | 2026.01.14 | Devon(우승화) - Backend | 템플릿 반영(섹션 번호 체계 정리, ERD 정의서 보강, 테스트 섹션 추가) | - |
