@@ -20,6 +20,7 @@
 
 세션 기반 인증의 확장/운영 복잡도를 줄이고, OAuth2 Authorization Code + JWT 기반 인증으로 **사용자 보안(토큰 탈취 대비/무효화/강제 로그아웃)** 과 **서비스 확장성(Stateless)** 을 확보한다.
 
+**목표 적절성(검증)**
 - 확장성: 세션 스토어/스티키 세션/동기화 부담 없이 수평 확장 가능(AccessToken stateless).
 - 보안/대응: “로그아웃/강제 만료/기기 분실” 요구를 RefreshToken 통제(회전/차단)로 충족.
 - 공격면 축소: OAuth `code` 교환/검증을 백엔드로 집중시켜 프론트가 provider 토큰을 직접 다루지 않게 한다.
@@ -191,7 +192,7 @@ flowchart LR
 
 ## **[3-9] 인증 핵심 Flow**
 
-### **[3-9-1] OAuth2 로그인**
+### **OAuth2 로그인**
 
 아래 다이어그램은 OAuth2 로그인 완료까지의 전체 흐름을 요약한다.
 사용자 자격 입력은 Provider 로그인/동의 페이지에서 이루어지고,
@@ -232,8 +233,6 @@ sequenceDiagram
 
 <br>
 
-### **[3-9-2] OAuth 로그인(시작~콜백)**
-
 - API: `GET /api/v1/auth/oauth/{provider}` → `GET /login/oauth2/code/{provider}`
 - 처리(mermaid 번호 기준)
     1. (1~2) 사용자가 프론트에서 소셜 로그인을 시작하고, 프론트가 `/api/v1/auth/oauth/{provider}`를 호출한다.
@@ -255,7 +254,7 @@ sequenceDiagram
 
 <br>
 
-### **[3-9-3] 토큰 재발급(Refresh)**
+### **토큰 재발급(Refresh)**
 
 로그인 성공 후 프론트는 Refresh 쿠키를 가진 상태로 `/api/v1/auth/token/refresh`를 호출한다.
 블랙리스트 저장소와 RefreshToken 저장소는 Redis/DB 등 구현체를 추상화한 저장소를 의미한다.
@@ -282,7 +281,6 @@ sequenceDiagram
   BE-->>C: 보호 자원 응답
 ```
 
-처리(mermaid 번호 기준)
 1. (1) `/api/v1/auth/token/refresh` 호출 시 쿠키에서 `refreshToken`을 추출한다.
 2. (2) refresh 토큰 유형/만료/회원 활성 여부를 검증한다.
 3. (3~4) 블랙리스트 조회 후 차단된 토큰이면 401로 종료한다.
@@ -298,7 +296,7 @@ sequenceDiagram
 
 <br>
 
-### **[3-9-4] 로그아웃**
+### **로그아웃**
 
 ```mermaid
 sequenceDiagram
@@ -315,7 +313,6 @@ sequenceDiagram
   BE-->>C: 200 응답
 ```
 
-처리(mermaid 번호 기준)
 1. (1) `/api/v1/auth/logout` 요청에서 `refreshToken`을 식별한다.
 2. (2) refresh 토큰을 블랙리스트에 등록한다.
 3. (3) 회원별 최신 refresh 저장소 항목을 삭제한다.
