@@ -11,7 +11,6 @@
 <br>
 
 
-
 ## 공통 베이스
 
 - Base URL: `/api/v1`
@@ -113,9 +112,18 @@
 
 - **목록 조회 API는 반드시 Pagination 사용** (전체 반환 금지)
 
-### 4.1.1 기본: Cursor 기반 (무한 스크롤 UI 표준)
+### 4.1.1 Page 기반 (기본)
 
-- 본 프로젝트 UI 대부분이 무한 스크롤이므로 **기본은 Cursor 기반**을 표준으로 채택
+```
+GET /api/v1/admin/users?page=1&size=20
+```
+
+규칙:
+
+- page는 1부터 시작
+- `totalCount` 제공 여부는 API별로 문서에 명시(기본은 미제공)
+
+### 4.1.2 Cursor 기반 (무한 스크롤 UI)
 
 ```
 GET /api/v1/reviews?cursor=...&size=10
@@ -127,24 +135,13 @@ GET /api/v1/reviews?cursor=...&size=10
 - `cursor`: 서버가 발급한 opaque 값(클라 조작 금지)
 - page 방식과 혼용 금지
 
-### 4.1.2 Page 기반 (관리자/백오피스 등 필요 시)
-
-```
-GET /api/v1/admin/users?page=1&size=20
-```
-
-규칙:
-
-- page는 1부터 시작
-- `totalCount` 제공 여부는 API별로 문서에 명시(기본은 미제공)
-
 ## 4.2 목록 응답 포맷 표준
 
 Cursor 기반:
 
 ```json
 {
-	"data":[],
+	"items":[],
 	"page":{
 		"nextCursor":"opaque",
 		"size":10,
@@ -153,11 +150,11 @@ Cursor 기반:
 }
 ```
 
-페이지네이션
+Page 기반
 
 ```json
 {
-    "data":[],
+    "items":[],
     "page": {
       "page": 1,
       "size": 10,
@@ -235,4 +232,4 @@ GET /api/v1/reviews?sort=createdAt,desc
 | 버전 | 일자 | 작성자 | 비고 |
 |---|---|---|---|
 | v1.0 | 2026.01.07 | Deveon(우승화) - Backend | API 설계 컨벤션 문서 작성 |
-
+| v1.1 | 2026.01.14 | Deveon(우승화) - Backend | Pagination 순서 재정리(Page → Cursor), 목록 응답 키 `data` → `items`, Cursor 강제 문구 제거 |
