@@ -520,7 +520,7 @@ erDiagram
 
 - **API 명세:**
   - `POST /api/v1/auth/token/refresh`
-  - API 문서 링크: [API 명세서(3-2)](API%20명세서/API_명세서.md#api-2)
+  - API 문서 링크: [API 명세서(3-2)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-2)
 - **권한:** `PUBLIC` (단, Refresh Token Cookie 필요)
 - **구현 상세:**
   - **요청**
@@ -569,7 +569,7 @@ erDiagram
 - **API 명세:**
   - `DELETE /api/v1/auth/token` (API 명세서)
   - `POST /api/v1/auth/logout` (구현/문서 표기)
-  - API 문서 링크: [API 명세서(3-3)](API%20명세서/API_명세서.md#api-3)
+  - API 문서 링크: [API 명세서(3-3)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-3)
 - **권한:** `USER`(API 명세서) / RefreshToken 필요(구현 표기, 정책 확정)
 - **구현 상세:**
   - **요청**
