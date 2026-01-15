@@ -1,7 +1,7 @@
 | 항목 | 내용 |
 |---|---|
 | 문서 제목 | 알림(Notification) 테크 스펙 |
-| 문서 목적 | 알림 생성/조회/읽음 처리/선호도/푸시 대상(FCM 토큰) 관리 기능의 요구사항·데이터 모델·API 계약·처리 흐름·운영 <br> 기준을 정의하여 구현/리뷰/테스트 기준으로 활용한다. |
+| 문서 목적 | 알림 생성/조회/읽음 처리/선호도/푸시 대상(FCM 토큰) 관리 기능의 요구사항·데이터 모델·API 계약·처리 흐름·운영 기준을 정의하여 구현/리뷰/테스트 기준으로 활용한다. |
 | 작성 및 관리 | Backend Team |
 | 최초 작성일 | 2026.01.13 |
 | 최종 수정일 | 2026.01.15 |
@@ -42,14 +42,6 @@
 알림을 “DB가 단일 진실”로 두고, 읽음 처리의 멱등성과 선호도/토큰 관리 정책을 명문화하면 운영 안정성과 UX가 개선된다.
 
 <br>
-
-## **[1-4] 관련 자료**
-
-- [ERD/DDL](프로젝트%20정의서/ERD/SQL.sql)
-- [API 명세서](API%20명세서/API_명세서.md)
-- [API 인터페이스 공통 규약](API%20명세서/규약/API인터페이스%20공통%20규약.md)
-- [확정된 기술/운영 전제](백엔드%20기술%20의사결정%20기록%20/백엔드_기술_결정_요약(확정사항).md)
-- (연계) [음식점+리뷰 도메인 테크스펙](도메인%20설계서/음식점+리뷰(Restaurant+Review)/음식점+리뷰(Restaurant+Review)_테크스펙.md)
 
 <br>
 
@@ -443,181 +435,217 @@ CREATE INDEX idx_notification_outbox_pending
 
 ---
 
-### **[알림 목록 조회]**
+### **알림 목록 조회**
 
-**API 명세:** `GET /api/v1/members/me/notifications`  
-**API 문서 링크:** [API 명세서(3-47)](API%20명세서/API_명세서.md#api-47)  
-**권한:** `USER`
-
-**요청**
-- query: API 명세서에는 미기재(필요 시 `cursor/size` 추가를 Open Questions로 관리)
-
-**처리 로직**
-1. 인증/인가: access token 검증
-2. `notification`에서 `member_id=me`의 알림을 최신순으로 조회(`id desc`)
-3. 응답 매핑
-   - `notificationType`은 `notification.notification_type` 매핑
-   - `deepLink`는 그대로 노출(없으면 null)
-   - `readAt`은 `notification.read_at` 매핑
-4. `data[]`로 응답(API 명세서 기준)
-
-**트랜잭션 관리:** 없음(읽기)  
-**동시성/멱등성:** 읽기 API(해당 없음)
-
-**인덱스(권장):** `notification(member_id, id)`  
-**에러 코드(주요, API 명세서 기준):** `AUTHENTICATION_REQUIRED`(401), `ACCESS_DENIED`(403), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500)
-
-<br>
-
-### **[개별 알림 읽음]**
-
-**API 명세:** `PATCH /api/v1/members/me/notifications/{id}`  
-**API 문서 링크:** [API 명세서(3-48)](API%20명세서/API_명세서.md#api-48)  
-**권한:** `USER`
-
-**요청**
-- path: `id: number`
-- body: `readAt: string(ISO-8601)`
-
-**처리 로직**
-1. 인증/인가
-2. `notification`에 대해 “본인 소유” 조건으로 update(멱등)
-   - `update notification set read_at = :readAt where id=:id and member_id=:me and read_at is null`
-   - rowCount=1이면 정상 처리(204)
-   - rowCount=0이면 아래 중 하나
-     - 이미 읽은 알림: 204(멱등)
-     - 존재하지 않거나(또는 본인 소유가 아닌) 알림: 404(정책 확정 필요)
-3. 204 반환
-
-**트랜잭션 관리:** update 단일 트랜잭션  
-**동시성/멱등성:** `read_at is null` 조건부 업데이트로 “최초 1회만” 읽음 처리되도록 한다.
-
-**에러 코드(주요):**
-- `INVALID_REQUEST`(400): `readAt` 누락/포맷 오류
-- `AUTHENTICATION_REQUIRED`(401)
-- `ACCESS_DENIED`(403)
-- `TOO_MANY_REQUESTS`(429)
-- `INTERNAL_SERVER_ERROR`(500)
+- **API 명세:**
+  - `GET /api/v1/members/me/notifications`
+  - API 문서 링크: [API 명세서(3-47)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-47)
+- **권한:** `USER`
+- **구현 상세:**
+  - **요청**
+    - **Query Params(선택):** API 명세서에는 미기재(필요 시 `cursor/size` 추가를 Open Questions로 관리)
+  - **응답**
+    - status: `200`
+    - body 스키마(요약)
+      - `data[]`: array
+        - `id`: number
+        - `notificationType`: string (예: `CHAT|SYSTEM|NOTICE`)
+        - `title`: string
+        - `body`: string
+        - `deepLink`: string | null
+        - `createdAt`: string (ISO-8601)
+        - `readAt`: string | null (ISO-8601)
+    - 예시(JSON)
+      ```json
+      {
+        "data": [
+          {
+            "id": 101,
+            "notificationType": "CHAT",
+            "title": "새 메시지가 도착했습니다",
+            "body": "팀 채팅방에 새로운 메시지가 있습니다.",
+            "deepLink": "/chat/rooms/12",
+            "createdAt": "2026-01-09T10:15:30Z",
+            "readAt": null
+          }
+        ]
+      }
+      ```
+  - **처리 로직:**
+    1. 인증/인가: access token 검증
+    2. `notification`에서 `member_id=me`의 알림을 최신순으로 조회(`id desc`)
+    3. 응답 매핑
+       - `notificationType`은 `notification.notification_type` 매핑
+       - `deepLink`는 그대로 노출(없으면 null)
+       - `readAt`은 `notification.read_at` 매핑
+    4. `data[]`로 응답(API 명세서 기준)
+- **트랜잭션 관리:** 없음(읽기)
+- **동시성/멱등성(필요시):** 조회 API는 멱등
+- **비고(성능):** 인덱스(권장) `notification(member_id, id)`
+- **에러 코드(주요, API 명세서 기준):** `AUTHENTICATION_REQUIRED`(401), `ACCESS_DENIED`(403), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500)
 
 <br>
 
-### **[전체 알림 읽음]**
+### **개별 알림 읽음**
 
-**API 명세:** `PATCH /api/v1/members/me/notifications`  
-**API 문서 링크:** [API 명세서(3-49)](API%20명세서/API_명세서.md#api-49)  
-**권한:** `USER`
-
-**요청**
-- body: `readAt: string(ISO-8601)`
-
-**처리 로직**
-1. 인증/인가
-2. `notification`에서 `member_id=me AND read_at is null` 대상만 bulk update
-   - `read_at = :readAt`
-3. 204 반환
-
-**트랜잭션 관리:** bulk update 단일 트랜잭션  
-**동시성/멱등성:** 중복 요청은 204(멱등). “동시 전송된 신규 알림”의 read_at 적용 범위를 확정해야 한다(요청 시점 기준 vs update 시점 기준).
-
-**인덱스(권장):** `notification(member_id, read_at, id)` (대량 update 대상 검색 최적화)  
-**에러 코드(주요, API 명세서 기준):** `INVALID_REQUEST`(400), `AUTHENTICATION_REQUIRED`(401), `ACCESS_DENIED`(403), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500)
-
-<br>
-
-### **[읽지 않은 알림 개수 조회]**
-
-**API 명세:** `GET /api/v1/members/me/notifications/unread`  
-**API 문서 링크:** [API 명세서(3-50)](API%20명세서/API_명세서.md#api-50)  
-**권한:** `USER`
-
-**응답(요약, API 명세서 기준)**
-- body: `{ count: number }`
-
-**처리 로직**
-1. 인증/인가
-2. `notification`에서 `member_id=me AND read_at is null` count
-3. 200 반환(`count`)
-
-**트랜잭션 관리:** 없음(읽기)  
-**성능 고려:** 미읽음이 많아지는 경우를 대비해 인덱스/캐시 여부를 결정(Open Questions)
-
-**에러 코드(주요, API 명세서 기준):** `AUTHENTICATION_REQUIRED`(401), `ACCESS_DENIED`(403), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500)
+- **API 명세:**
+  - `PATCH /api/v1/members/me/notifications/{id}`
+  - API 문서 링크: [API 명세서(3-48)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-48)
+- **권한:** `USER`
+- **구현 상세:**
+  - **요청**
+    - **Path Params:** `id: number`
+    - **Request Body:** `readAt: string(ISO-8601)`
+  - **응답**
+    - status: `204`
+  - **처리 로직:**
+    1. 인증/인가
+    2. `notification`에 대해 “본인 소유” 조건으로 update(멱등)
+       - `update notification set read_at = :readAt where id=:id and member_id=:me and read_at is null`
+       - rowCount=1이면 정상 처리(204)
+       - rowCount=0이면 아래 중 하나
+         - 이미 읽은 알림: 204(멱등)
+         - 존재하지 않거나(또는 본인 소유가 아닌) 알림: 404(정책 확정 필요)
+    3. 204 반환
+- **트랜잭션 관리:** update 단일 트랜잭션
+- **동시성/멱등성(필요시):** `read_at is null` 조건부 업데이트로 “최초 1회만” 읽음 처리
+- **에러 코드(주요):** `INVALID_REQUEST`(400), `AUTHENTICATION_REQUIRED`(401), `ACCESS_DENIED`(403), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500) *(404 정책 확정 필요)*
 
 <br>
 
-### **[알림 선호도 목록 조회]**
+### **전체 알림 읽음**
 
-**API 명세:** `GET /api/v1/members/me/notification-preferences`  
-**API 문서 링크:** [API 명세서(3-51)](API%20명세서/API_명세서.md#api-51)  
-**권한:** `USER`
-
-**요청**
-- query: (없음/미기재)
-
-**처리 로직**
-1. 인증/인가
-2. `member_notification_preference`에서 `member_id=me` 조회
-3. (정책) 누락 조합(채널×유형)은 기본값을 어떻게 제공할지 결정
-   - 예: 저장된 row가 없으면 `isEnabled=true`(기본 수신)로 응답에 포함
-4. 200 반환(`data[]`)(API 명세서 기준)
-
-**트랜잭션 관리:** 없음(읽기)  
-**에러 코드(주요, API 명세서 기준):** `AUTHENTICATION_REQUIRED`(401), `ACCESS_DENIED`(403), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500)
-
-<br>
-
-### **[알림 선호도 목록 수정]**
-
-**API 명세:** `PUT /api/v1/members/me/notification-preferences`  
-**API 문서 링크:** [API 명세서(3-52)](API%20명세서/API_명세서.md#api-52)  
-**권한:** `USER`
-
-**요청**
-- body: `notificationPreferences: [{channel, notificationType, isEnabled}]`
-
-**명세 이슈:** method가 `PUT`인데, 예시/요구는 “일부만 수정”처럼 보인다.  
-**권장:** `PATCH`로 변경하거나, `PUT`을 유지한다면 “전달된 항목만 upsert(부분 업데이트)”로 의미를 명문화한다(현재 문서는 후자 기준).
-
-**처리 로직**
-1. 인증/인가
-2. 요청 검증
-   - `notificationPreferences` 필수
-   - enum 값 검증(`channel`, `notificationType`)
-3. upsert 수행(권장)
-   - `(member_id, channel, notification_type)` 기준으로 insert or update
-   - `is_enabled`, `updated_at` 갱신
-4. 204 반환
-
-**트랜잭션 관리:** upsert(여러 row) 단일 트랜잭션  
-**동시성/멱등성:** 동일 요청 반복은 멱등. 동시 수정 충돌은 “마지막 쓰기 승리”로 단순화(정책 확정).
-
-**유니크(권장):** `UNIQUE(member_id, channel, notification_type)`  
-**에러 코드(주요, API 명세서 기준):** `INVALID_REQUEST`(400), `AUTHENTICATION_REQUIRED`(401), `ACCESS_DENIED`(403), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500)
+- **API 명세:**
+  - `PATCH /api/v1/members/me/notifications`
+  - API 문서 링크: [API 명세서(3-49)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-49)
+- **권한:** `USER`
+- **구현 상세:**
+  - **요청**
+    - **Request Body:** `readAt: string(ISO-8601)`
+  - **응답**
+    - status: `204`
+  - **처리 로직:**
+    1. 인증/인가
+    2. `notification`에서 `member_id=me AND read_at is null` 대상만 bulk update
+       - `read_at = :readAt`
+    3. 204 반환
+- **트랜잭션 관리:** bulk update 단일 트랜잭션
+- **동시성/멱등성(필요시):** 중복 요청은 204(멱등). “동시 전송된 신규 알림”의 read_at 적용 범위를 확정해야 한다(요청 시점 기준 vs update 시점 기준).
+- **비고(성능):** 인덱스(권장) `notification(member_id, read_at, id)` (대량 update 대상 검색 최적화)
+- **에러 코드(주요, API 명세서 기준):** `INVALID_REQUEST`(400), `AUTHENTICATION_REQUIRED`(401), `ACCESS_DENIED`(403), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500)
 
 <br>
 
-### **[푸시 알림 대상 등록(FCM 토큰)]**
+### **읽지 않은 알림 개수 조회**
 
-**API 명세:** `POST /api/v1/members/me/push-notification-targets`  
-**API 문서 링크:** [API 명세서(3-53)](API%20명세서/API_명세서.md#api-53)  
-**권한:** `USER`
+- **API 명세:**
+  - `GET /api/v1/members/me/notifications/unread`
+  - API 문서 링크: [API 명세서(3-50)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-50)
+- **권한:** `USER`
+- **구현 상세:**
+  - **요청:** 없음
+  - **응답(요약, API 명세서 기준):** body `{ count: number }`
+  - **처리 로직:**
+    1. 인증/인가
+    2. `notification`에서 `member_id=me AND read_at is null` count
+    3. 200 반환(`count`)
+- **트랜잭션 관리:** 없음(읽기)
+- **동시성/멱등성(필요시):** 조회 API는 멱등
+- **비고(성능):** 미읽음이 많아지는 경우를 대비해 인덱스/캐시 여부를 결정(Open Questions)
+- **에러 코드(주요, API 명세서 기준):** `AUTHENTICATION_REQUIRED`(401), `ACCESS_DENIED`(403), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500)
 
-**요청**
-- body: `fcmToken: string`
+<br>
 
-**처리 로직**
-1. 인증/인가
-2. 요청 검증: `fcmToken` 필수, 길이 제한(예: 최대 255)
-3. 저장 정책(결정 필요)
-   - (안) 토큰 전역 유니크: 동일 토큰이 다른 member에 있으면 이전 row를 삭제/이전(계정 전환 대응)
-   - (안) member 기준 허용: 한 member가 여러 token을 가질 수 있음(멀티 디바이스)
-4. insert 또는 upsert 후 204 반환
+### **알림 선호도 목록 조회**
 
-**트랜잭션 관리:** insert/upsert 단일 트랜잭션  
-**동시성/멱등성:** 동일 토큰 반복 등록은 204(멱등) 처리(유니크 제약 기반)
+- **API 명세:**
+  - `GET /api/v1/members/me/notification-preferences`
+  - API 문서 링크: [API 명세서(3-51)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-51)
+- **권한:** `USER`
+- **구현 상세:**
+  - **요청:** 없음
+  - **응답**
+    - status: `200`
+    - body 스키마(요약)
+      - `data[]`: array
+        - `channel`: string (예: `PUSH`)
+        - `notificationType`: string (예: `CHAT`)
+        - `isEnabled`: boolean
+    - 예시(JSON)
+      ```json
+      {
+        "data": [
+          {
+            "channel": "PUSH",
+            "notificationType": "CHAT",
+            "isEnabled": false
+          }
+        ]
+      }
+      ```
+  - **처리 로직:**
+    1. 인증/인가
+    2. `member_notification_preference`에서 `member_id=me` 조회
+    3. (정책) 누락 조합(채널×유형)은 기본값을 어떻게 제공할지 결정
+       - 예: 저장된 row가 없으면 `isEnabled=true`(기본 수신)로 응답에 포함
+    4. 200 반환(`data[]`)(API 명세서 기준)
+- **트랜잭션 관리:** 없음(읽기)
+- **동시성/멱등성(필요시):** 조회 API는 멱등
+- **에러 코드(주요, API 명세서 기준):** `AUTHENTICATION_REQUIRED`(401), `ACCESS_DENIED`(403), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500)
 
-**유니크(권장):** `UNIQUE(fcm_token)` 또는 `UNIQUE(member_id, fcm_token)`  
-**에러 코드(주요, API 명세서 기준):** `INVALID_REQUEST`(400), `AUTHENTICATION_REQUIRED`(401), `ACCESS_DENIED`(403), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500)
+<br>
+
+### **알림 선호도 목록 수정**
+
+- **API 명세:**
+  - `PUT /api/v1/members/me/notification-preferences`
+  - API 문서 링크: [API 명세서(3-52)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-52)
+- **권한:** `USER`
+- **구현 상세:**
+  - **요청**
+    - **Request Body:** `notificationPreferences: [{channel, notificationType, isEnabled}]`
+  - **응답**
+    - status: `204`
+  - **명세 이슈:** method가 `PUT`인데, 예시/요구는 “일부만 수정”처럼 보인다.
+  - **권장:** `PATCH`로 변경하거나, `PUT`을 유지한다면 “전달된 항목만 upsert(부분 업데이트)”로 의미를 명문화한다(현재 문서는 후자 기준).
+  - **처리 로직:**
+    1. 인증/인가
+    2. 요청 검증
+       - `notificationPreferences` 필수
+       - enum 값 검증(`channel`, `notificationType`)
+    3. upsert 수행(권장)
+       - `(member_id, channel, notification_type)` 기준으로 insert or update
+       - `is_enabled`, `updated_at` 갱신
+    4. 204 반환
+- **트랜잭션 관리:** upsert(여러 row) 단일 트랜잭션
+- **동시성/멱등성(필요시):** 동일 요청 반복은 멱등. 동시 수정 충돌은 “마지막 쓰기 승리”로 단순화(정책 확정).
+- **비고(정합성):** 유니크(권장) `UNIQUE(member_id, channel, notification_type)`
+- **에러 코드(주요, API 명세서 기준):** `INVALID_REQUEST`(400), `AUTHENTICATION_REQUIRED`(401), `ACCESS_DENIED`(403), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500)
+
+<br>
+
+### **푸시 알림 대상 등록(FCM 토큰)**
+
+- **API 명세:**
+  - `POST /api/v1/members/me/push-notification-targets`
+  - API 문서 링크: [API 명세서(3-53)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-53)
+- **권한:** `USER`
+- **구현 상세:**
+  - **요청**
+    - **Request Body:** `fcmToken: string`
+  - **응답**
+    - status: `204`
+  - **처리 로직:**
+    1. 인증/인가
+    2. 요청 검증: `fcmToken` 필수, 길이 제한(예: 최대 255)
+    3. 저장 정책(결정 필요)
+       - (안) 토큰 전역 유니크: 동일 토큰이 다른 member에 있으면 이전 row를 삭제/이전(계정 전환 대응)
+       - (안) member 기준 허용: 한 member가 여러 token을 가질 수 있음(멀티 디바이스)
+    4. insert 또는 upsert 후 204 반환
+- **트랜잭션 관리:** insert/upsert 단일 트랜잭션
+- **동시성/멱등성(필요시):** 동일 토큰 반복 등록은 204(멱등) 처리(유니크 제약 기반)
+- **비고(정합성):** 유니크(권장) `UNIQUE(fcm_token)` 또는 `UNIQUE(member_id, fcm_token)`
+- **에러 코드(주요, API 명세서 기준):** `INVALID_REQUEST`(400), `AUTHENTICATION_REQUIRED`(401), `ACCESS_DENIED`(403), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500)
 
 <br>
 
