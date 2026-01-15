@@ -162,8 +162,8 @@ flowchart LR
 | 만료 | 10~30분(운영값 확정 필요) |
 | 전달 | `Authorization` Header |
 | 검증 | 서명/만료/issuer/audience(사용 시) |
-| 블랙리스트 | 정책에 따라 적용(선택)<br/>- 기본: 블랙리스트 미사용(현 구현), 짧은 TTL로 피해 최소화<br/>- 필요 시: `jti` 기반 블랙리스트(저장소는 Redis 등 후속) |
-| 클레임(권장) | `memberId`, `role`, `iat`, `exp`, `jti`(선택) |
+| 블랙리스트 | 정책에 따라 적용<br/>- 기본: 블랙리스트 미사용(현 구현), 짧은 TTL로 피해 최소화<br/>- 필요 시: `jti` 기반 블랙리스트(저장소는 Redis 등 후속) |
+| 클레임 | `memberId`, `role`, `iat`, `exp`, `jti` |
 
 <br>
 
@@ -333,7 +333,7 @@ sequenceDiagram
 
 - ERD/DDL 소스(저장소): `프로젝트 정의서/ERD/SQL.sql`
 - ERD 참고(외부 문서): [ERD 테이블 정의서](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BERD%5D-%ED%85%8C%EC%9D%B4%EB%B8%94-%EC%A0%95%EC%9D%98%EC%84%9C)
-- ERD 링크/이미지(선택): (외부) `ERD 테이블 정의서` 참고
+- ERD 링크/이미지: (외부) `ERD 테이블 정의서` 참고
 - DDL: `프로젝트 정의서/ERD/SQL.sql`
 
 <br>
@@ -343,7 +343,7 @@ sequenceDiagram
 | 테이블 | 설명 | 비고 |
 |---|---|---|
 | `member` | 서비스 회원(인증 주체) | `status`, `role` 기반 권한 |
-| `member_oauth_account` | OAuth 계정 연동 정보(`member` ↔ provider) | (권장) `UNIQUE(provider, provider_user_id)` |
+| `member_oauth_account` | OAuth 계정 연동 정보(`member` ↔ provider) |  `UNIQUE(provider, provider_user_id)` |
 | `notification` | (참고) 알림 테이블 | 인증 도메인 소유 아님 |
 
 **관계 요약**
@@ -390,7 +390,7 @@ sequenceDiagram
 | `created_at` | TIMESTAMP | N | - | - | - | 생성 시각 |
 
 **제약/인덱스**
-- (권장) `UNIQUE(provider, provider_id)`로 중복 가입/로그인을 방지한다.
+-  `UNIQUE(provider, provider_id)`로 중복 가입/로그인을 방지한다.
 
 <br>
 
@@ -403,8 +403,8 @@ sequenceDiagram
 | `id` | BIGINT | N | PK | SEQUENCE | - | 식별자 |
 | `member_id` | BIGINT | N | FK | - | FK(`member.id`) | 회원 |
 | `provider` | VARCHAR(20) | N | - | - | - | provider(`KAKAO|GOOGLE`) |
-| `provider_user_id` | VARCHAR(100) | N | - | - | (권장) UNIQUE | provider 사용자 식별자 |
-| `provider_user_email` | VARCHAR(255) | Y | - | - | - | provider 이메일(선택) |
+| `provider_user_id` | VARCHAR(100) | N | - | - |  UNIQUE | provider 사용자 식별자 |
+| `provider_user_email` | VARCHAR(255) | Y | - | - | - | provider 이메일 |
 | `created_at` | TIMESTAMP | N | - | - | - | 생성 시각 |
 
 <br>
@@ -442,7 +442,7 @@ erDiagram
 
 ## **[3-2] API 명세 (API Specifications)**
 
-**목차:**
+- **목차:**
   - [3-2-1 카카오 OAuth 인증 시작 (GET /api/v1/auth/oauth/{provider})](#3-2-1-카카오-oauth-인증-시작)
   - [3-2-2 카카오 OAuth 인증 완료 (GET /login/oauth2/code/{provider})](#3-2-2-카카오-oauth-인증-완료)
   - [3-2-3 액세스 토큰 재발급 (POST /api/v1/auth/token/refresh)](#3-2-3-액세스-토큰-재발급)
@@ -462,17 +462,17 @@ erDiagram
 - **권한:** `PUBLIC`
 - **구현 상세:**
   - **요청**
-    - **Query Params(선택):**
+    - **Query Params:**
       - `redirect_uri`: string (선택, 기본값: 없음) - 로그인 완료 후 프론트 redirect 목적지(allowlist 검증 필요)
   - **응답**
     - status: `302`
     - headers:
       - `Location`: provider authorize URL
-      - `Set-Cookie`: `oauth2_auth_request`, (선택) `redirect_uri` (TTL 180s)
+      - `Set-Cookie`: `oauth2_auth_request`,  `redirect_uri` (TTL 180s)
   - **처리 로직:**
     1. `redirect_uri`가 있으면 allowlist 기준으로 검증한다(불일치 시 400).
     2. OAuth2 Authorization Request 정보를 쿠키에 저장한다(TTL 180s).
-    3. (선택) `redirect_uri`도 쿠키에 저장한다(TTL 180s).
+    3.  `redirect_uri`도 쿠키에 저장한다(TTL 180s).
     4. OAuth Provider authorize로 302 리다이렉트한다.
   - **트랜잭션 관리:** 없음
   - **동시성/멱등성(필요시):** 동일 요청 반복은 허용(단, rate limit 적용)
@@ -488,10 +488,10 @@ erDiagram
 - **권한:** `PUBLIC`
 - **구현 상세:**
   - **요청**
-    - **Query Params(선택):**
+    - **Query Params:**
       - `code`: string (필수, provider가 전달) - Authorization Code
       - `state`: string (필수, provider가 전달) - CSRF 방지/요청 매칭
-    - **Cookies(선택):**
+    - **Cookies:**
       - `oauth2_auth_request`: string (필수, TTL 180s) - Authorization Request 복원용
       - `redirect_uri`: string (선택, TTL 180s) - 로그인 완료 후 redirect 목적지
   - **응답**
@@ -524,10 +524,10 @@ erDiagram
 - **권한:** `PUBLIC` (단, Refresh Token Cookie 필요)
 - **구현 상세:**
   - **요청**
-    - **Cookies(선택):**
+    - **Cookies:**
       - `refresh_token`: string (필수, API 명세서 기준) - Refresh Token
       - `refreshToken`: string (필수, 구현/문서 기준) - Refresh Token(쿠키명 정합성 확정 필요)
-    - **Headers(선택):**
+    - **Headers:**
       - `Authorization`: string (선택, API 명세서 기준) - `Bearer {accessToken}`
     - 예시
       ```
@@ -538,7 +538,7 @@ erDiagram
     - status: `201`(API 명세서) / `200`(문서/구현 표기)
     - body 스키마(문서 기준)
       - `data.accessToken`: string (JWT), 보호 API 호출용 Access 토큰
-      - `message`: string (선택)
+      - `message`: string 
     - 예시(JSON, 문서 기준)
       ```json
       {
@@ -573,9 +573,9 @@ erDiagram
 - **권한:** `USER`(API 명세서) / RefreshToken 필요(구현 표기, 정책 확정)
 - **구현 상세:**
   - **요청**
-    - **Headers(선택):**
+    - **Headers:**
       - `Authorization`: string (필수, API 명세서 기준) - `Bearer {accessToken}`
-    - **Cookies(선택):**
+    - **Cookies:**
       - `refresh_token` 또는 `refreshToken`: string (선택, 정책 확정) - Refresh Token(로그아웃 무효화 범위/정책에 따라 사용)
     - 예시(API 명세서)
       ```
@@ -591,7 +591,7 @@ erDiagram
     3. `refreshToken` 쿠키를 삭제한다.
     4. 200 또는 204로 응답한다.
   - **트랜잭션 관리:** 블랙리스트 등록은 DB 단일 트랜잭션
-  - **동시성/멱등성(필요시):** 동일 RT로 중복 로그아웃 호출은 204(권장) 또는 200으로 멱등 처리
+  - **동시성/멱등성(필요시):** 동일 RT로 중복 로그아웃 호출은 204 또는 200으로 멱등 처리
   - **에러 코드(주요):** `INVALID_REQUEST`(400), `AUTHENTICATION_REQUIRED`(401), `UNAUTHORIZED`(401), `ACCESS_DENIED`(403), `REFRESH_TOKEN_INVALID`(401), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500)
 
 <br>
@@ -685,7 +685,7 @@ erDiagram
     - 블랙리스트 저장소는 MVP RDB, 이후 Redis 전환 가능(무중단 전환 절차 필요).
 - [ ] **관측성**
     - 주요 키: `memberId`, `provider`, `oauth_error_code`, `request_id/trace_id`
-    - 범위: 본 문서(MVP)는 “보안/확장성” 구현이 목적이며, 아래 항목은 **추후 운영 단계에서 필요한 관측성 가이드(선택)** 이다.
+    - 범위: 본 문서(MVP)는 “보안/확장성” 구현이 목적이며, 아래 항목은 **추후 운영 단계에서 필요한 관측성 가이드** 이다.
     - 대시보드(추후 권장)
         - `POST /api/v1/auth/token/refresh`: 요청수/5xx 비율, 401 비율(원인 코드별 `REFRESH_TOKEN_*`), p95/p99 지연
         - 보호 API: `Authorization` 헤더 존재 요청 중 401 비율
