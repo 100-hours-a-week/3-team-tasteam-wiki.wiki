@@ -202,7 +202,7 @@ flowchart LR
 
 > “저장 row가 없을 때 어떻게 보이게 할지”를 확정해야 UX가 고정된다.
 
-- 권장 기본값: `WEB=true`, `PUSH=true`, `EMAIL=false`, `SMS=false`
+- 기본값: `WEB=true`, `PUSH=true`, `EMAIL=false`, `SMS=false`
 - 단, `SYSTEM` 중 “중요 알림”은 EMAIL까지 기본 on으로 둘지 정책 확정(Open Questions)
 
 ### 3) 적용 우선순위
@@ -308,8 +308,6 @@ sequenceDiagram
 
 ### 인덱스/제약
 
-> `SQL.sql`에는 인덱스/유니크 제약이 거의 정의되어 있지 않으므로, 구현/성능을 위해 아래를 “권장 마이그레이션”으로 명시한다.
-
 - `notification(member_id, id)` 또는 `notification(member_id, created_at, id)`
   - 목록 조회(cursor 페이징) 및 정렬 기준과 일치하도록 선택
 - `notification(member_id, read_at, id)` (선택)
@@ -400,7 +398,7 @@ CREATE INDEX idx_notification_outbox_pending
 ### 확장 설계(제안) — event_key 규칙(멱등/중복 방지)
 
 - 원칙: “같은 도메인 이벤트로 같은 사용자에게 같은 채널로 보내는 전송”은 1번만 수행된다.
-- 권장 규칙
+- 규칙
   - 채팅 새 메시지: `CHAT_MESSAGE:{chatMessageId}:TO:{memberId}`
   - 시스템 공지: `NOTICE:{noticeId}:TO:{memberId}`
   - 보안 경고: `SECURITY_ALERT:{alertId}:TO:{memberId}`
