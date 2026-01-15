@@ -1,7 +1,7 @@
 | 항목 | 내용 |
 |---|---|
 | 문서 제목 | 알림(Notification) 테크 스펙 |
-| 문서 목적 | 알림 생성/조회/읽음 처리/선호도/푸시 대상(FCM 토큰) 관리 기능의 요구사항·데이터 모델·API 계약·처리 흐름·운영 기준을 정의하여 구현/리뷰/테스트 기준으로 활용한다. |
+| 문서 목적 | 알림 생성/조회/읽음 처리/선호도/푸시 대상(FCM 토큰) 관리 기능의 요구사항·데이터 모델·API 계약·처리 흐름·운영 <br> 기준을 정의하여 구현/리뷰/테스트 기준으로 활용한다. |
 | 작성 및 관리 | Backend Team |
 | 최초 작성일 | 2026.01.13 |
 | 최종 수정일 | 2026.01.15 |
@@ -203,7 +203,6 @@ flowchart LR
 > “저장 row가 없을 때 어떻게 보이게 할지”를 확정해야 UX가 고정된다.
 
 - 기본값: `WEB=true`, `PUSH=true`, `EMAIL=false`, `SMS=false`
-- 단, `SYSTEM` 중 “중요 알림”은 EMAIL까지 기본 on으로 둘지 정책 확정(Open Questions)
 
 ### 3) 적용 우선순위
 
@@ -275,14 +274,14 @@ sequenceDiagram
 
 - 공통
   - 타임아웃: 3~5s(채널별 조정)
-  - 최대 재시도: 3회(총 4회 시도, 정책 확정)
-  - backoff: 1s → 5s → 30s(지수/선형 중 선택, 정책 확정)
-  - 최대 지연 한도: 5분(정책 확정)
+  - 최대 재시도: 3회(총 4회 시도)
+  - backoff: 1s → 5s → 30s(지수)
+  - 최대 지연 한도: 5분
   - 실패 확정 시: `notification_delivery.status=FAILED`로 저장 + 알람/대시보드에 집계
 - PUSH 토큰 무효 처리
   - “영구 실패”로 분류되면 `push_notification_target`에서 토큰 삭제(또는 비활성화 컬럼을 추가해 soft disable)
 - EMAIL/SMS 영구 실패 처리
-  - 단일 실패로 즉시 채널 off를 할지, 누적 기준으로 off를 할지(예: N회 연속 실패) 정책 확정 필요
+  - 누적 기준으로 off
 
 <br>
 
@@ -510,11 +509,11 @@ CREATE INDEX idx_notification_outbox_pending
        - rowCount=1이면 정상 처리(204)
        - rowCount=0이면 아래 중 하나
          - 이미 읽은 알림: 204(멱등)
-         - 존재하지 않거나(또는 본인 소유가 아닌) 알림: 404(정책 확정 필요)
+         - 존재하지 않거나(또는 본인 소유가 아닌) 알림: 404
     3. 204 반환
 - **트랜잭션 관리:** update 단일 트랜잭션
 - **동시성/멱등성(필요시):** `read_at is null` 조건부 업데이트로 “최초 1회만” 읽음 처리
-- **에러 코드(주요):** `INVALID_REQUEST`(400), `AUTHENTICATION_REQUIRED`(401), `ACCESS_DENIED`(403), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500) *(404 정책 확정 필요)*
+- **에러 코드(주요):** `INVALID_REQUEST`(400), `AUTHENTICATION_REQUIRED`(401), `ACCESS_DENIED`(403), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500)
 
 <br>
 
