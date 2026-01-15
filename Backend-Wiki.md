@@ -61,15 +61,14 @@
 
 ## 도메인 테크 스펙
  
-[인증 도메인](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTech-Specs%5D-%EC%9D%B8%EC%A6%9D(Auth)-%ED%85%8C%ED%81%AC-%EC%8A%A4%ED%8E%99)
-[회원 도메인](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTech-Specs%5D-%ED%9A%8C%EC%9B%90(Member)-%ED%85%8C%ED%81%AC-%EC%8A%A4%ED%8E%99)
-[음식점-리뷰 도메인](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTech-Specs%5D-%EC%9D%8C%EC%8B%9D%EC%A0%90%C2%B7%EB%A6%AC%EB%B7%B0(Restaurant%C2%B7Review)-%ED%85%8C%ED%81%AC-%EC%8A%A4%ED%8E%99)
-[그룹-하위그룹 도메인](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTech-Specs%5D-%EA%B7%B8%EB%A3%B9-%ED%95%98%EC%9C%84%EA%B7%B8%EB%A3%B9(%EA%B7%B8%EB%A3%B9%EA%B0%80%EC%9E%85))
-[채팅 도메인](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTech-Specs%5D-%EC%B1%84%ED%8C%85(Chat)-%ED%85%8C%ED%81%AC-%EC%8A%A4%ED%8E%99)
-[알림 도메인](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTech-Specs%5D-%EC%95%8C%EB%A6%BC(Notification)-%ED%85%8C%ED%81%AC-%EC%8A%A4%ED%8E%99)
-[검색 도메인]()
-
-[배치 도메인]()
+- [인증 도메인](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTech-Specs%5D-%EC%9D%B8%EC%A6%9D(Auth)-%ED%85%8C%ED%81%AC-%EC%8A%A4%ED%8E%99)
+- [회원 도메인](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTech-Specs%5D-%ED%9A%8C%EC%9B%90(Member)-%ED%85%8C%ED%81%AC-%EC%8A%A4%ED%8E%99)
+- [음식점-리뷰 도메인](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTech-Specs%5D-%EC%9D%8C%EC%8B%9D%EC%A0%90%C2%B7%EB%A6%AC%EB%B7%B0(Restaurant%C2%B7Review)-%ED%85%8C%ED%81%AC-%EC%8A%A4%ED%8E%99)
+- [그룹-하위그룹 도메인](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTech-Specs%5D-%EA%B7%B8%EB%A3%B9-%ED%95%98%EC%9C%84%EA%B7%B8%EB%A3%B9(%EA%B7%B8%EB%A3%B9%EA%B0%80%EC%9E%85))
+- [채팅 도메인](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTech-Specs%5D-%EC%B1%84%ED%8C%85(Chat)-%ED%85%8C%ED%81%AC-%EC%8A%A4%ED%8E%99)
+- [알림 도메인](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTech-Specs%5D-%EC%95%8C%EB%A6%BC(Notification)-%ED%85%8C%ED%81%AC-%EC%8A%A4%ED%8E%99)
+- [검색 도메인](/net/com)
+- [배치 도메인](/net/com)
 
 <br />
 
