@@ -285,7 +285,7 @@ sequenceDiagram
 2. (2) refresh 토큰 유형/만료/회원 활성 여부를 검증한다.
 3. (3~4) 블랙리스트 조회 후 차단된 토큰이면 401로 종료한다.
 4. (5~6) 회원별 최신 refresh 해시와 비교해 재사용 여부를 판정한다.
-5. (7~8) 기존 refresh를 블랙리스트에 등록하고, 신규 refresh를 저장한다.
+5. (7~8) 기존 refresh를 블랙리스트에 등록
 6. (9) AccessToken을 JSON으로 응답하고 refresh 쿠키를 회전한다.
 7. (10~12) 이후 보호 API 호출 시 `JwtAuthenticationFilter`가 Access 토큰을 검증한다.
 - 실패/복구
