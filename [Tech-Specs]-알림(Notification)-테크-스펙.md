@@ -1,851 +1,765 @@
 | 항목 | 내용 |
 |---|---|
-| 문서 제목 | 그룹/하위그룹(+그룹가입) 테크 스펙 |
-| 문서 목적 | 그룹/하위그룹/가입(Join) 도메인의 요구사항·데이터 모델·API 계약·처리 흐름·운영 기준을 정의하여 <br> 구현/리뷰/테스트 기준으로 활용한다. |
-| 작성 및 관리 | Devon(우승화) - Backend |
-| 최초 작성일 | 2026.01.12 |
-| 최종 수정일 | 2026.01.14 |
-| 문서 버전 | v1.7 |
+| 문서 제목 | 알림(Notification) 테크 스펙 |
+| 문서 목적 | 알림 생성/조회/읽음 처리/선호도/푸시 대상(FCM 토큰) 관리 기능의 요구사항·데이터 모델·API 계약·처리 흐름·운영 기준을 정의하여 구현/리뷰/테스트 기준으로 활용한다. |
+| 작성 및 관리 | Backend Team |
+| 최초 작성일 | 2026.01.13 |
+| 최종 수정일 | 2026.01.15 |
+| 문서 버전 | v1.5 |
 
-<!--
-작성 규약
+<br>
 
-- `(선택)` / `(필요시)`가 붙은 블록은 필요한 경우에만 작성하고, 필요 없으면 해당 블록 자체를 삭제한다.
-- 제목/문장에 붙는 `(...)` 형태의 부연 설명은 제거한다.
-- API 요청/응답은 구현 가능한 수준으로 작성한다.
-  - 필드별로 `타입`, `필수 여부`, `기본값`, `제약(min/max/enum/regex)`, `설명`을 포함한다.
-- 문서 구조(섹션/항목)는 변경하지 말고, 스타일/표현만 수정한다.
--->
-
-# 그룹/하위그룹(+그룹가입) - BE 테크스펙
+# 알림(Notification) - BE 테크스펙
 
 ---
 
 # **[1] 배경 (Background)**
 
-<!--
-이 섹션에 무엇을 작성하나요?
-- 도메인이 “왜 필요한지”를 합의된 문장으로 고정합니다.
-- 목표/문제/가설을 짧고 검증 가능하게 적어, 이후 설계 선택의 근거로 사용합니다.
-
-주의할 점
-- “좋아질 것이다”가 아니라 어떤 지표/현상이 어떻게 바뀌는지까지 적습니다.
-- 개인 의견이 아니라 팀 합의/근거(데이터/로그/요구사항)를 우선합니다.
--->
-
 ## **[1-1] 프로젝트 목표 (Objective)**
 
-<!--
-이 섹션에 무엇을 작성하나요?
-- 이번 문서/구현의 목적을 1~2문장으로 요약합니다.
-- 측정 가능한 결과(Key Result)를 2~5개 정도로 제시합니다.
+사용자에게 중요한 이벤트를 “지연/누락 없이” 전달하고, 앱 내에서 조회·읽음 처리·선호도 설정이 가능한 알림 시스템을 제공한다.
 
-주의할 점
-- 결과는 “정량 지표”가 우선이며, 가능하면 기준값/목표값을 함께 적습니다.
--->
-
-사용자 커뮤니티(그룹/하위그룹) 진입 장벽을 낮추고, 운영 관리자 관점에서 안정적으로 관리 가능한 그룹 시스템을 제공한다.
-
-- **핵심 결과 (Key Result) 1:** 그룹 가입(Join) 성공률 `TBD`% 이상(코드 인증/비밀번호 검증 포함)
-- **핵심 결과 (Key Result) 2:** 그룹 가입 관련 4xx/5xx 비율 모니터링 및 급증 알람 운영
-- **핵심 결과 (Key Result) 3:** “내 그룹 조회” p95 `TBD`ms 목표 달성
+- **핵심 결과 (Key Result) 1:** 알림 목록 조회 p95 `TBD`ms, p99 `TBD`ms 달성(기본 `size=10`, 최대 `100`)
+- **핵심 결과 (Key Result) 2:** 알림 읽음 처리(개별/전체) 성공률 `TBD`% 이상(5xx `TBD`% 이하) + 중복 요청 멱등 보장
+- **핵심 결과 (Key Result) 3:** 푸시 발송(FCM) 성공률 `TBD`% 이상 + retry 후 최종 실패율 `TBD`% 이하
+- **핵심 결과 (Key Result) 4:** “실시간성” 기준: 트리거 발생 → 인앱 알림 생성까지 p95 `TBD`s, 푸시 수신까지 p95 `TBD`s(채널별 SLA 정의)
+- **핵심 결과 (Key Result) 5:** 관측성: `notification_delivery` 기준으로 채널/에러코드/벤더 응답 분포 대시보드 + 5xx/429 급증 알람 운영
+- **핵심 결과 (Key Result) 6:** 토큰/채널 위생: 무효 토큰 정리율 `TBD`%(영구 실패 시 자동 삭제/비활성화) + 토큰 중복률 `TBD`% 이하
+- **핵심 결과 (Key Result) 7:** 데이터 품질: unread-count와 목록의 미읽음 상태(`readAt`) 불일치율 `TBD`% 이하(동시성 이슈 방지)
 
 <br>
 
 ## **[1-2] 문제 정의 (Problem)**
 
-<!--
-이 섹션에 무엇을 작성하나요?
-- 현재 겪는 문제(사용자/운영/성능/보안)를 사실 기반으로 나열합니다.
-- 문제가 발생하는 조건(언제/어디서/얼마나 자주)을 적습니다.
-
-주의할 점
-- 해결책을 먼저 쓰지 말고, 관측 가능한 문제를 먼저 고정합니다.
--->
-
-- 그룹/하위그룹/가입 기능이 여러 도메인에 흩어지면 멤버십 정합성(중복/탈퇴/복구)이 쉽게 깨진다.
-- “내 그룹 조회”가 그룹+하위그룹을 중첩 포함하는 구조라 조회 성능/페이징 정책이 필요하다.
-- 이메일 인증/외부 벤더 연동은 장애가 기본값이므로 재시도/제한/관측이 필수다.
+- 알림은 “조회/읽음 처리”가 빈번하므로 인덱스/페이징/동시성 정책이 없으면 UX가 급격히 악화된다.
+- 알림 읽음은 동시 요청(멀티 디바이스/재시도)에서 정합성이 깨지기 쉽다.
+- 푸시는 토큰 만료/무효가 필연적으로 발생하므로, 토큰 관리/정리/관측이 필요하다.
 
 <br>
 
 ## **[1-3] 가설 (Hypothesis)**
 
-<!--
-이 섹션에 무엇을 작성하나요?
-- “무엇을 바꾸면 어떤 지표가 개선되는가”를 원인-결과로 표현합니다.
-- 설계 선택(예: 캐시/인덱스/토큰 정책)의 판단 기준을 제공합니다.
-
-주의할 점
-- 너무 많은 가설을 나열하지 말고 핵심 1~3개로 제한합니다.
--->
-
-그룹/하위그룹/가입의 책임과 데이터 변경 지점을 한 문서로 고정하고, 인증 코드/멤버십 중복/삭제 정책을 명확히 하면 구현·리뷰·테스트의 해석 차이를 줄이고 운영 안정성이 올라간다.
+알림을 “DB가 단일 진실”로 두고, 읽음 처리의 멱등성과 선호도/토큰 관리 정책을 명문화하면 운영 안정성과 UX가 개선된다.
 
 <br>
 
 ## **[1-4] 관련 자료**
 
-<!--
-이 섹션에 무엇을 작성하나요?
-- 구현/리뷰에 필요한 외부 문서를 연결합니다(요구사항/디자인/ERD/API 공통 규약 등).
-
-주의할 점
-- 죽은 링크를 남기지 말고, 문서 위치가 변할 수 있으면 저장소 경로를 우선합니다.
--->
-
-- [ERD/DDL](프로젝트 정의서/ERD/SQL.sql)
-- [API 명세(검토/수정본)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md)
-- [API 공통 컨벤션](프로젝트 정의서/API/API%20공통%20컨벤션%20문서.md)
+- [ERD/DDL](프로젝트%20정의서/ERD/SQL.sql)
+- [API 명세서](API%20명세서/API_명세서.md)
+- [API 인터페이스 공통 규약](API%20명세서/규약/API인터페이스%20공통%20규약.md)
 - [확정된 기술/운영 전제](백엔드%20기술%20의사결정%20기록%20/백엔드_기술_결정_요약(확정사항).md)
+- (연계) [음식점+리뷰 도메인 테크스펙](도메인%20설계서/음식점+리뷰(Restaurant+Review)/음식점+리뷰(Restaurant+Review)_테크스펙.md)
+
+<br>
 
 ---
 
 # **[2] 목표가 아닌 것 (Non-goals)**
 
-<!--
-이 섹션에 무엇을 작성하나요?
-- “이번에 하지 않는 것”을 기능/업무 단위로 명시합니다.
-- 스코프가 커질 여지가 큰 항목(예: 정기배송, 추천 시스템, 관리자 UI 전면 개편 등)을 미리 제외로 박아둡니다.
-
-주의할 점
-- “추후 논의”처럼 모호한 표현만 적지 말고, 제외 사유/경계(어디까지가 이번 범위인지)를 함께 씁니다.
-- 범위 충돌이 예상되는 다른 도메인/팀의 책임 경계가 있으면 여기에서 선을 긋습니다.
--->
-
 **이번 작업에서 다루지 않는 내용:**
 
-- 그룹/하위그룹에 대한 리뷰 작성/수정(Review 도메인)
-- 채팅 메시지/채팅방(채팅 도메인)
-- 알림 발송/설정(알림 도메인)
-- 회원 계정/프로필 변경, 로그인/토큰(인증/회원 도메인)
+- 알림 발송 파이프라인의 “생성 트리거 전체”(리뷰/채팅/시스템 이벤트에서 어떤 알림을 언제 생성하는지 상세 정의)
+- 알림 템플릿(다국어/i18n, 개인화 템플릿, 변수 치환 규칙)
+- 마케팅/광고성 알림(수신 동의/법적 고지)
+- 푸시 발송 재시도/지연 큐/배치(outbox, DLQ 등)의 상세 구현(필요 시 Open Questions로 관리)
+
+<br>
 
 ---
 
 # **[3] 설계 및 기술 자료 (Architecture and Technical Documentation)**
 
-<!--
-이 섹션에 무엇을 작성하나요?
-- ERD 링크/이미지 + 도메인 주요 테이블과 관계를 요약합니다.
-- DDL(테이블 생성/수정)과 주요 제약조건(Unique/FK 등), 인덱스 등 “구현/리뷰에 필요한 근거”를 남깁니다.
-- API는 “목차(링크) → API별 상세” 순서로, METHOD/PATH·권한·요청/응답·처리 단계·트랜잭션 경계·동시성/멱등성까지 적어 문서만 보고 구현 가능하게 합니다.
+- 인증: `Authorization: Bearer {accessToken}`
+- API Prefix: `/api/v1`
+- 단일 진실(Source of Truth): `notification`(인앱 알림, WEB)
+- 역할 경계
+  - Notification 도메인: 알림 저장/조회/읽음/선호도/푸시 대상(토큰) 관리
+  - Source 도메인(예: 채팅/리뷰): 이벤트 발생 시 수신자 결정 + `notification` 생성(정책은 각 도메인 테크스펙에 고정)
 
-주의할 점
-- 추상적인 설명(“저장한다/검증한다”)만 적으면 구현 시 해석이 갈립니다. DB 변경(어떤 테이블/컬럼)과 실패/복구(재시도/보상/롤백)까지 연결합니다.
-- 외부 연동은 장애가 기본값입니다. 타임아웃/재시도/backoff/폴백과 멱등성 키 기준을 반드시 명시합니다.
--->
+## **알림 종류/채널(요약)**
 
-## **[3-1] 모듈 구성**
+> 이 섹션은 “어떤 알림이 존재하는지”와 “어떤 채널로 전달되는지”를 빠르게 합의하기 위한 상단 요약이다.
+
+### 알림 채널(Channel)
+
+- `WEB`: 앱/웹 인앱 알림(알림함/배지) — **DB(`notification`)가 단일 진실**
+- `PUSH`: 모바일 Push(FCM). iOS는 FCM이 내부적으로 APNs로 전달
+- `EMAIL`: 이메일 알림(벤더 확정 필요)
+- `SMS`: 문자 알림(벤더 확정 필요)
+
+### 알림 유형(NotificationType)
+
+> 현재 ERD/명세상 `notification_type`은 아래 3종으로 제한된다.
+
+- `CHAT`: 채팅 관련 알림(예: 새 메시지, 멘션 등)
+- `SYSTEM`: 시스템 이벤트(예: 정책 변경, 보안 알림, 점검)
+- `NOTICE`: 공지/운영 알림(예: 운영 공지, 공지사항)
+
+### “알림 카탈로그”(이벤트 → 타입/채널/딥링크) 초안
+
+| 이벤트(예시) | notificationType | WEB | PUSH | EMAIL | SMS | deepLink(예시) |
+|---|---|---:|---:|---:|---:|---|
+| 새 채팅 메시지 | `CHAT` | on | on | off | off | `/chat/rooms/{chatRoomId}` |
+| 새 리뷰 작성(하위그룹) | `NOTICE` | on | on | off | off | `/restaurants/{restaurantId}?tab=reviews&reviewId={reviewId}` |
+| 시스템 공지 | `NOTICE` | on | on | off | off | `/notices/{noticeId}` |
+| 보안 경고(중요) | `SYSTEM` | on | on | on | (선택) | `/settings/security` |
+
+> 위 카탈로그는 “최소 세트”이며, 실제 트리거/템플릿/채널은 확정 후 본 문서에 고정한다.
+
+## **모듈 구성(구현 단서)**
 
 - HTTP 레이어
-    - Public API: 그룹/하위그룹 조회, 내 그룹/내 하위그룹 조회, 탈퇴, 가입(Join), 그룹 생성 신청
-    - Admin API: 그룹 수정/삭제, 그룹 멤버 조회/삭제(운영 관리자)
+  - Public API: 알림 목록, 읽지 않은 개수, 개별/전체 읽음, 선호도 조회/수정, 푸시 대상 등록
 - Application 레이어(유스케이스)
-    - 그룹 생성 신청 유스케이스: 신청 검증 → 중복 체크 → 신청 저장
-    - 그룹/하위그룹 조회 유스케이스: 목록/상세 조회 + 필요한 조합(하위그룹/멤버수/리뷰 요약 등)
-    - 그룹/하위그룹 변경 유스케이스: 수정/삭제/생성/탈퇴(soft delete 포함)
-    - 가입(Join) 유스케이스: 이메일 인증(발송/검증) 또는 비밀번호 검증 → 멤버십 생성/복구
+  - 알림 목록 조회 유스케이스: 멤버 식별 → cursor 기반 조회 → 응답 매핑
+  - 읽음 처리 유스케이스(개별/전체): 멱등/동시성 정책 적용 → update 실행
+  - 선호도 유스케이스: 입력 검증 → upsert(채널×유형) → 204
+  - 푸시 대상 등록 유스케이스: 토큰 검증 → 중복 방지 → 저장/갱신
 - Persistence 레이어
-    - Group/Subgroup/Request/Membership에 대한 조회·저장 책임 분리
-    - 멤버십 중복 방지(유니크/조건 조회)와 soft delete 복구 전략을 포함
+  - Notification/Preference/PushTarget에 대한 조회·저장 책임 분리
 - External/Infra
-    - 인증 코드 저장소(Redis): 코드/TTL/시도 횟수/재발송 제한 키 관리
-    - 이메일 발송 모듈: 타임아웃/재시도/실패 관측(메트릭/알람)
-    - 이미지 조회/연결(정책 확정 시): 로고/프로필/썸네일의 “어떤 형태(id/url)”로 노출할지에 맞춘 조회 전략
+  - Push: FCM(확정) — 발송 자체는 별도 파이프라인(이 문서에서는 “토큰 등록/관리” 중심)
+  - Email/SMS: 벤더 확정 필요(전송 파이프라인/실패 처리 정책은 본 문서에서 고정)
 
-<br>
-
-## **[3-2] 의존성 관계 (Dependency Graph)**
+## **의존성 관계(Dependency Graph)**
 
 ```mermaid
 flowchart LR
-  subgraph GroupDomain["Group/Subgroup/Join Domain"]
+  subgraph NotificationDomain["Notification Domain"]
     ApiLayer["HTTP API Layer"]
     UseCaseLayer["Use-case Layer"]
-    Db[(DB: group/subgroup/member)]
-    Redis[(Redis: verification codes)]
+    Db[(DB: notification<br/>member_notification_preference<br/>push_notification_target)]
   end
 
   AuthDomain["Auth Domain<br/>AccessToken"]
-  MemberDomain["Member Domain<br/>member profile"]
-  MailVendor["Email Vendor"]
-  ReviewDomain["Review Domain<br/>read model"]
-  ImageDomain["Image/Upload Domain<br/>S3/CloudFront"]
+  MemberDomain["Member Domain<br/>member"]
+  Fcm["FCM"]
+  EmailVendor["Email Vendor"]
+  SmsVendor["SMS Vendor"]
 
   ApiLayer --> UseCaseLayer
   UseCaseLayer --> Db
-  UseCaseLayer --> Redis
-  UseCaseLayer --> MailVendor
   ApiLayer --> AuthDomain
   UseCaseLayer --> MemberDomain
-  UseCaseLayer --> ReviewDomain
-  UseCaseLayer --> ImageDomain
+  UseCaseLayer --> Fcm
+  UseCaseLayer --> EmailVendor
+  UseCaseLayer --> SmsVendor
 ```
 
 <br>
 
-## **[3-3] 데이터베이스 스키마 (ERD)**
+## **외부 3rd Party 연동(채널별)**
 
-<!--
-이 섹션에 무엇을 작성하나요?
-- ERD 링크/이미지를 제공하고, 핵심 테이블/관계를 요약합니다.
-- 구현 가능한 수준의 테이블 정의(컬럼 타입/nullable/PK/FK/기본값)를 정리합니다.
+### PUSH (FCM/APNs)
 
-주의할 점
-- 추정이 아니라 실제 DDL/엔티티/마이그레이션 기준으로 작성합니다.
-- 동시성/중복을 막는 제약조건(UNIQUE/INDEX)은 확정된 것만 적고, “권장”은 별도로 표시합니다.
--->
+- 사용: `FCM` (iOS는 FCM이 APNs로 전달)
+- 입력: `push_notification_target.fcm_token`
+- 발송 단위: “알림 1건” 또는 “멀티캐스트(동일 payload를 여러 토큰)”(정책 확정)
+- 실패 처리(권장)
+  - **영구 실패(토큰 무효/삭제):** 해당 토큰을 비활성화/삭제(추후 재등록 유도)
+  - **일시 실패(타임아웃/5xx/429):** 재시도(지수 backoff) + 최대 횟수 초과 시 실패 확정
 
-- ERD 링크/이미지: `프로젝트 정의서/ERD/SQL.sql`
-- DDL: `프로젝트 정의서/ERD/SQL.sql`
+### EMAIL (벤더 확정 필요)
 
-**도메인 책임 요약**
+- 권장안(초안): **AWS SES**
+  - 이유: 프로젝트 인프라가 AWS(S3/CloudFront) 전제이며, 운영/비용/연동 측면에서 일관성이 좋다.
+  - 연동: SES API/SMTP 중 하나로 통일(구현에서 선택)
+- 실패 처리(권장)
+  - **영구 실패(수신 불가/하드 바운스):** 해당 사용자 이메일 알림 비활성화 또는 운영 플래그 필요(정책 확정)
+  - **일시 실패:** 재시도(지수 backoff)
 
-- Group: 그룹 자체의 상태/정책(가입 방식/상태/주소/로고)
-- Subgroup: 그룹 하위 소모임
-- Membership: 그룹/하위그룹 소속(탈퇴는 soft delete)
-- Join(가입): 이메일 인증 또는 비밀번호 검증을 통해 멤버십 생성
+### SMS (벤더 확정 필요)
 
-**주요 테이블 요약**
+- 권장안(초안): **국내 벤더(예: NCP SENS) 또는 Twilio**
+  - 선택 기준: 국내 번호/발송 정책, 가격, 운영/대시보드, 장애 대응(SLA), API 안정성
+- 실패 처리(권장)
+  - **영구 실패(번호 오류/차단):** SMS 비활성화 또는 운영 플래그(정책 확정)
+  - **일시 실패:** 재시도(지수 backoff)
 
-| 테이블 | 설명 | 비고 |
-|---|---|---|
-| `group` | 그룹 기본 정보 및 가입 정책 | `join_type`, `email_domain`, `location(geometry)` 포함 |
-| `subgroup` | 하위그룹 기본 정보 및 가입 정책 | `join_type`, `join_password` 포함 |
-| `group_member` | 회원의 그룹 소속 | `deleted_at` 기반 soft delete |
-| `subgroup_member` | 회원의 하위그룹 소속 | `deleted_at` 기반 soft delete |
-| `group_request` | 그룹 생성 신청 | 신청 상태/요청 타입/요청자/주소 포함 |
-| `group_auth_code` | 그룹 가입 인증 코드(스키마) | `email` 매핑 컬럼 없음(정책 확정 필요) |
+### 공통: 실패 에러 처리 분류(채널 공통)
 
-**관계 요약**
+> “어떤 실패는 재시도하고, 어떤 실패는 즉시 중단/정리할지”를 채널별로 동일한 기준으로 분류한다.
 
-| From 테이블 | From 컬럼 | 관계 | To 테이블 | To 컬럼 | 삭제 정책 | 비고 |
-|---|---|---|---|---|---|---|
-| `subgroup` | `group_id` | `N:1` | `group` | `id` | 정책 확정 | 하위그룹은 `deleted_at` 없음 |
-| `group_member` | `group_id` | `N:1` | `group` | `id` | soft delete | 멤버십은 `deleted_at`으로 탈퇴 처리 |
-| `group_member` | `member_id` | `N:1` | `member` | `id` | - | Member 도메인 |
-| `subgroup_member` | `subgroup_id` | `N:1` | `subgroup` | `id` | soft delete | 멤버십은 `deleted_at`으로 탈퇴 처리 |
-| `subgroup_member` | `member_id` | `N:1` | `member` | `id` | - | Member 도메인 |
-| `group_request` | `member_id` | `N:1` | `member` | `id` | - | 신청자 |
-| `group_request` | `request_result_group_id` | `N:1` | `group` | `id` | - | 승인 결과 그룹(선택) |
-| `group_auth_code` | `group_id` | `N:1` | `group` | `id` | - | 코드 저장 정책 확정 필요 |
+- **영구 실패(Non-retryable)**
+  - PUSH: 토큰 무효/삭제(벤더 응답 기준)
+  - EMAIL: 주소 오류/하드 바운스
+  - SMS: 번호 오류/차단
+  - 조치: 대상(토큰/채널)을 비활성화/정리하고, 동일 대상 재시도 금지
+- **일시 실패(Retryable)**
+  - 네트워크 타임아웃, 5xx, 429(rate limit), 일시적 서비스 장애
+  - 조치: 재시도 스케줄링 + 최대 횟수 초과 시 “실패 확정”
 
-**테이블 정의서**
+<br>
 
-#### `group`
+## **알림 설정(선호도) 상세 정책**
 
-| 컬럼 | 타입 | Nullable | 키 | 기본값 | 인덱스/제약 | 설명 |
-|---|---|---|---|---|---|---|
-| `id` | `BIGINT` | N | PK | `SEQUENCE` | - | 그룹 식별자 |
-| `name` | `VARCHAR(100)` | N | - | - | - | 그룹명 |
-| `type` | `VARCHAR(20)` | N | - | - | `ENUM('OFFICIAL','UNOFFICIAL')` | 그룹 타입 |
-| `logo_image_url` | `VARCHAR(500)` | Y | - | - | - | 로고 이미지 URL |
-| `address` | `VARCHAR(255)` | N | - | - | - | 주소 |
-| `detail_address` | `VARCHAR(255)` | Y | - | - | - | 상세 주소 |
-| `location` | `geometry(Point, 4326)` | Y | - | - | PostGIS | 위치 좌표 |
-| `join_type` | `VARCHAR(20)` | N | - | - | `ENUM('EMAIL','PASSWORD')` | 가입 방식 |
-| `email_domain` | `VARCHAR(100)` | Y | - | - | - | 이메일 가입 도메인 제한 |
-| `status` | `VARCHAR(20)` | N | - | `'ACTIVE'` | `ENUM('ACTIVE','INACTIVE')` | 그룹 상태 |
-| `created_at` | `TIMESTAMP` | N | - | - | - | 생성 시각 |
-| `updated_at` | `TIMESTAMP` | N | - | - | - | 수정 시각 |
-| `deleted_at` | `TIMESTAMP` | Y | - | - | - | 삭제 시각(soft delete) |
+### 1) 저장 모델
 
-#### `subgroup`
+- 저장 테이블: `member_notification_preference`
+- 키: `(member_id, channel, notification_type)`
+- 값: `is_enabled` (true/false)
 
-| 컬럼 | 타입 | Nullable | 키 | 기본값 | 인덱스/제약 | 설명 |
-|---|---|---|---|---|---|---|
-| `id` | `BIGINT` | N | PK | `SEQUENCE` | - | 하위그룹 식별자 |
-| `group_id` | `BIGINT` | N | FK | - | `FK -> group.id` | 상위 그룹 |
-| `name` | `VARCHAR(100)` | N | - | - | - | 하위그룹명 |
-| `description` | `VARCHAR(500)` | Y | - | - | - | 소개 |
-| `profile_image_url` | `VARCHAR(500)` | Y | - | - | - | 프로필 이미지 URL |
-| `join_type` | `VARCHAR(20)` | N | - | - | `ENUM('OPEN','PASSWORD')` | 가입 방식 |
-| `join_password` | `VARCHAR(255)` | Y | - | - | - | 비밀번호(가입 방식이 PASSWORD일 때) |
-| `status` | `VARCHAR(20)` | N | - | `'ACTIVE'` | `ENUM('ACTIVE','INACTIVE')` | 하위그룹 상태 |
-| `created_at` | `TIMESTAMP` | N | - | - | - | 생성 시각 |
-| `updated_at` | `TIMESTAMP` | N | - | - | - | 수정 시각 |
+### 2) 기본값(Default)
 
-#### `group_member`
+> “저장 row가 없을 때 어떻게 보이게 할지”를 확정해야 UX가 고정된다.
 
-| 컬럼 | 타입 | Nullable | 키 | 기본값 | 인덱스/제약 | 설명 |
-|---|---|---|---|---|---|---|
-| `id` | `BIGINT` | N | PK | `SEQUENCE` | - | 멤버십 식별자 |
-| `group_id` | `BIGINT` | N | FK | - | `FK -> group.id` | 그룹 |
-| `member_id` | `BIGINT` | N | FK | - | `FK -> member.id` | 회원 |
-| `created_at` | `TIMESTAMP` | N | - | - | - | 가입 시각 |
-| `deleted_at` | `TIMESTAMP` | Y | - | - | - | 탈퇴 시각(soft delete) |
+- 권장 기본값: `WEB=true`, `PUSH=true`, `EMAIL=false`, `SMS=false`
+- 단, `SYSTEM` 중 “중요 알림”은 EMAIL까지 기본 on으로 둘지 정책 확정(Open Questions)
 
-#### `subgroup_member`
+### 3) 적용 우선순위(권장)
 
-| 컬럼 | 타입 | Nullable | 키 | 기본값 | 인덱스/제약 | 설명 |
-|---|---|---|---|---|---|---|
-| `id` | `BIGINT` | N | PK | `SEQUENCE` | - | 멤버십 식별자 |
-| `member_id` | `BIGINT` | N | FK | - | `FK -> member.id` | 회원 |
-| `subgroup_id` | `BIGINT` | N | FK | - | `FK -> subgroup.id` | 하위그룹 |
-| `created_at` | `TIMESTAMP` | N | - | - | - | 가입 시각 |
-| `deleted_at` | `TIMESTAMP` | Y | - | - | - | 탈퇴 시각(soft delete) |
+1. 사용자 설정(`member_notification_preference`)이 있으면 그 값을 따른다.
+2. 없으면 “기본값(Default)”을 적용한다.
 
-#### `group_request`
+### 4) 채널별 동작 의미
 
-| 컬럼 | 타입 | Nullable | 키 | 기본값 | 인덱스/제약 | 설명 |
-|---|---|---|---|---|---|---|
-| `id` | `BIGINT` | N | PK | `SEQUENCE` | - | 그룹 생성 신청 식별자 |
-| `member_id` | `BIGINT` | N | FK | - | `FK -> member.id` | 신청자 |
-| `status` | `VARCHAR(20)` | N | - | - | `ENUM('PENDING','APPROVED','REJECTED')` | 신청 상태 |
-| `email` | `VARCHAR(255)` | N | - | - | - | 신청 이메일 |
-| `request_type` | `VARCHAR(20)` | N | - | - | `ENUM('OFFICIAL','UNOFFICIAL')` | 신청 타입 |
-| `company_name` | `VARCHAR(30)` | N | - | - | - | 그룹명(회사명) |
-| `address` | `VARCHAR(255)` | N | - | - | - | 주소 |
-| `detail_address` | `VARCHAR(255)` | Y | - | - | - | 상세 주소 |
-| `postal_code` | `VARCHAR(16)` | Y | - | - | - | 우편번호 |
-| `agreed_terms_at` | `TIMESTAMP` | Y | - | - | - | 약관 동의 시각 |
-| `agreed_privacy_at` | `TIMESTAMP` | Y | - | - | - | 개인정보 동의 시각 |
-| `created_at` | `TIMESTAMP` | N | - | - | - | 생성 시각 |
-| `request_result_group_id` | `BIGINT` | Y | FK | - | `FK -> group.id` | 승인 결과 그룹(선택) |
+- `WEB` off: 알림함/배지에 노출하지 않음(= `notification`을 생성하지 않음) **또는** 생성하되 숨김 처리(추가 모델 필요) 중 선택
+- `PUSH/EMAIL/SMS` off: 해당 채널로는 발송하지 않음(단, `WEB`은 독립)
 
-#### `group_auth_code`
+> 현재 ERD에는 “알림 자체를 생성했으나 WEB에서 숨김” 모델이 없으므로, 1차는 “채널별로 생성/발송 여부를 결정”하는 방식이 단순하다.
 
-| 컬럼 | 타입 | Nullable | 키 | 기본값 | 인덱스/제약 | 설명 |
-|---|---|---|---|---|---|---|
-| `id` | `BIGINT` | N | PK | `SEQUENCE` | - | 코드 식별자 |
-| `group_id` | `BIGINT` | N | FK | - | `FK -> group.id` | 그룹 |
-| `code` | `VARCHAR(20)` | N | - | - | - | 인증 코드 |
-| `expires_at` | `TIMESTAMP` | N | - | - | - | 만료 시각 |
-| `created_at` | `TIMESTAMP` | N | - | - | - | 생성 시각 |
+<br>
 
-**ERD(Mermaid, 선택)**
+## **알림 전송 흐름(Async Dispatch)**
+
+> 목표: “사용자 UX 우선(지연/누락 최소화)” + “DB가 단일 진실” + “재시도/관측 가능”.
+
+### Flow A. 알림 생성(도메인 이벤트 → notification 생성)
+
+1. 트리거 발생(예: 채팅 메시지 저장 완료)
+2. 수신 대상 사용자 결정(예: 채팅방 참여자)
+3. 사용자 선호도 조회(또는 기본값 적용)
+4. `WEB`이 on이면 `notification` insert(인앱 알림 생성)
+5. `PUSH/EMAIL/SMS`가 on이면 “전송 작업”을 큐에 적재(비동기)
+
+### Flow B. 전송 워커(큐 컨슈밍 → 3rd party 발송)
+
+1. 큐에서 전송 작업 수신(예: Redis Streams)
+2. 멱등 처리(동일 작업 중복 수신 방지): `delivery` 상태 기반으로 중복 발송 방지
+3. 채널별로 발송 수행(FCM/Email/SMS)
+4. 결과 기록(성공/실패/재시도 예정)
+5. 영구 실패(예: 토큰 무효)면 대상 비활성화/정리 수행
+
+### 예시 시퀀스(권장)
 
 ```mermaid
-erDiagram
-  GROUP ||--o{ SUBGROUP : "has"
-  GROUP ||--o{ GROUP_MEMBER : "has"
-  SUBGROUP ||--o{ SUBGROUP_MEMBER : "has"
-  MEMBER ||--o{ GROUP_MEMBER : "joins"
-  MEMBER ||--o{ SUBGROUP_MEMBER : "joins"
-  MEMBER ||--o{ GROUP_REQUEST : "requests"
-  GROUP ||--o{ GROUP_AUTH_CODE : "codes"
+sequenceDiagram
+  autonumber
+  participant S as Source Domain(채팅/시스템)
+  participant N as Notification Service
+  participant DB as DB
+  participant Q as Queue(Redis Streams)
+  participant W as Worker
+  participant P as Push(FCM)
+
+  S->>N: 알림 생성 요청(event)
+  N->>DB: notification insert (WEB on일 때)
+  N->>Q: enqueue delivery job (PUSH/EMAIL/SMS)
+  W->>Q: consume job
+  W->>P: send
+  alt 성공
+    W->>DB: delivery=SUCCEEDED 기록
+  else 실패(재시도)
+    W->>DB: delivery=RETRY_SCHEDULED 기록
+    W->>Q: 재시도 enqueue (delay/backoff)
+  else 실패(영구)
+    W->>DB: delivery=FAILED 기록
+    W->>DB: (선택) token/email/sms 비활성화
+  end
 ```
 
-## **[3-4] API 명세 (API Specifications)**
+<br>
 
-<!--
-이 섹션에 무엇을 작성하나요?
-- “목차(앵커 링크) → API별 상세” 순서로 작성합니다.
-- 각 API는 최소한 METHOD/PATH, 권한, 요청/응답, 처리 단계, 트랜잭션 경계, 동시성/멱등성, 에러 코드를 포함합니다.
+## **실패/재시도/저장 정책(권장 기본값)**
 
-주의할 점
-- API 계약이 모호하지 않도록 요청/응답 스키마를 가능한 한 명시합니다.
-- 외부 연동이 있으면 타임아웃/재시도/backoff/폴백/멱등성 키까지 포함합니다.
--->
+> 목표: “UX 우선(누락 최소화)”를 위해 재시도는 하되, 무한 재시도는 금지한다(운영 비용/폭주 방지).
+
+- 공통
+  - 타임아웃: 3~5s(채널별 조정)
+  - 최대 재시도: 3회(총 4회 시도, 정책 확정)
+  - backoff: 1s → 5s → 30s(지수/선형 중 선택, 정책 확정)
+  - 최대 지연 한도: 5분(정책 확정)
+  - 실패 확정 시: `notification_delivery.status=FAILED`로 저장 + 알람/대시보드에 집계
+- PUSH 토큰 무효 처리(권장)
+  - “영구 실패”로 분류되면 `push_notification_target`에서 토큰 삭제(또는 비활성화 컬럼을 추가해 soft disable)
+- EMAIL/SMS 영구 실패 처리(권장)
+  - 단일 실패로 즉시 채널 off를 할지, 누적 기준으로 off를 할지(예: N회 연속 실패) 정책 확정 필요
+
+<br>
+
+## **[3-1] 데이터베이스 스키마 (ERD)**
+
+- ERD 소스: `프로젝트%20정의서/ERD/SQL.sql`
+
+### 주요 테이블 요약
+
+- `notification`: 사용자별 알림(제목/본문/딥링크/생성시각/읽음시각)
+- `member_notification_preference`: 사용자별 알림 수신 설정(채널×알림유형 on/off)
+- `push_notification_target`: 사용자 푸시 수신 대상(FCM 토큰)
+  - (권장 추가) 전송 작업/시도 추적 테이블(아래 “추가 설계” 참고)
+
+### 테이블별 핵심 컬럼/정책
+
+| 테이블 | 목적 | 주요 컬럼 | 제약/정합성 | 비고 |
+|---|---|---|---|---|
+| `notification` | 알림 인박스 | `member_id`, `notification_type`, `title`, `body`, `deep_link?`, `created_at`, `read_at?` | FK: `member_id -> member.id` | `notification_type`: `CHAT|SYSTEM|NOTICE` |
+| `member_notification_preference` | 선호도 | `member_id`, `channel`, `notification_type`, `is_enabled`, `updated_at` | FK: `member_id -> member.id` | `channel`: `PUSH|EMAIL|SMS|WEB` |
+| `push_notification_target` | FCM 토큰 | `member_id`, `fcm_token`, `created_at` | FK: `member_id -> member.id` | 토큰 회수/정리 정책 필요(Open Questions) |
+
+### 인덱스/제약(권장)
+
+> `SQL.sql`에는 인덱스/유니크 제약이 거의 정의되어 있지 않으므로, 구현/성능을 위해 아래를 “권장 마이그레이션”으로 명시한다.
+
+- `notification(member_id, id)` 또는 `notification(member_id, created_at, id)`
+  - 목록 조회(cursor 페이징) 및 정렬 기준과 일치하도록 선택
+- `notification(member_id, read_at, id)` (선택)
+  - “안 읽은 개수” 및 “안 읽은 것 우선” 정렬이 필요하면 고려
+- `UNIQUE(member_notification_preference.member_id, member_notification_preference.channel, member_notification_preference.notification_type)`
+  - 동일 조합 중복 row 방지(선호도 upsert 기반)
+- `UNIQUE(push_notification_target.fcm_token)` 또는 `UNIQUE(push_notification_target.member_id, push_notification_target.fcm_token)`
+  - 토큰 중복 등록 방지(단, 멀티 계정/멀티 디바이스 정책에 따라 조정)
+- `push_notification_target(member_id, created_at)`
+  - 사용자 토큰 조회/정리
+
+### 추가 설계(권장) — 실패/재시도를 “저장”하기 위한 테이블
+
+> 현재 ERD에는 전송 실패/재시도/상태 추적을 저장할 곳이 없다. 멀티 인스턴스/비동기 전송에서는 “실패를 저장”하지 않으면 운영이 불가능해진다.
+
+- (권장) `notification_delivery`
+  - 목적: “알림 1건”의 채널별 발송 상태를 추적(관측/재시도/운영 대응)
+  - 최소 컬럼(예시)
+    - `id`, `member_id`, `notification_id?`(WEB 알림과 연결 가능 시), `channel`, `provider`, `status`, `attempt_count`, `last_attempt_at`, `next_retry_at`, `error_code?`, `error_message?`, `created_at`, `updated_at`
+  - 유니크(권장): `(member_id, notification_id, channel)` 또는 `(member_id, event_id, channel)` (event_id 도입 시)
+- (권장) `notification_outbox` 또는 `event_id` 컬럼
+  - 목적: DB 저장과 큐 적재를 원자적으로 보장(outbox 패턴)
+  - 최소 컬럼(예시): `id`, `event_type`, `event_key`, `payload`, `status`, `created_at`, `published_at`
+
+### 확장 설계(제안) — `notification_delivery` / `notification_outbox` 스키마(DDL 초안)
+
+> 아래는 구현/리뷰에 필요한 수준으로 정리한 스키마 초안이다. 실제 적용 시 마이그레이션 파일로 분리한다.
+
+**(A) notification_delivery**
+
+```sql
+-- 채널별 전송 상태(재시도/실패 사유 포함)
+CREATE TABLE notification_delivery (
+  id BIGSERIAL PRIMARY KEY,
+  member_id BIGINT NOT NULL,
+  notification_id BIGINT NULL, -- WEB(in-app) 알림과 연결 가능한 경우
+  channel VARCHAR(20) NOT NULL, -- ENUM('PUSH','EMAIL','SMS')
+  provider VARCHAR(30) NOT NULL, -- ENUM('FCM','SES','SMS_VENDOR')
+  event_key VARCHAR(200) NOT NULL, -- 멱등/중복 방지 키(도메인 이벤트 기반)
+  status VARCHAR(30) NOT NULL, -- ENUM('PENDING','IN_PROGRESS','SUCCEEDED','RETRY_SCHEDULED','FAILED','CANCELED')
+  attempt_count INT NOT NULL DEFAULT 0,
+  last_attempt_at TIMESTAMP NULL,
+  next_retry_at TIMESTAMP NULL,
+  last_error_category VARCHAR(20) NULL, -- ENUM('RETRYABLE','NON_RETRYABLE')
+  last_error_code VARCHAR(100) NULL, -- 벤더/내부 코드
+  last_error_message VARCHAR(500) NULL,
+  vendor_message_id VARCHAR(200) NULL, -- 벤더가 제공하면 저장(추적용)
+  payload_hash VARCHAR(64) NULL, -- 동일 payload 재전송 여부 확인(선택)
+  created_at TIMESTAMP NOT NULL,
+  updated_at TIMESTAMP NOT NULL
+);
+
+-- event_key는 동일 채널에서 중복 발송을 막기 위한 핵심 유니크
+CREATE UNIQUE INDEX uq_notification_delivery_event
+  ON notification_delivery(event_key, channel);
+
+-- 워커가 “해야 할 일”만 빠르게 찾기 위한 인덱스
+CREATE INDEX idx_notification_delivery_pending
+  ON notification_delivery(status, next_retry_at, id);
+
+-- 사용자별 발송 이력 조회(운영/CS)
+CREATE INDEX idx_notification_delivery_member
+  ON notification_delivery(member_id, created_at, id);
+```
+
+**(B) notification_outbox**
+
+```sql
+-- DB 트랜잭션 내에서 “큐에 발행할 이벤트”를 저장(outbox)
+CREATE TABLE notification_outbox (
+  id BIGSERIAL PRIMARY KEY,
+  event_type VARCHAR(50) NOT NULL, -- e.g. 'NOTIFICATION_DELIVERY_REQUESTED'
+  event_key VARCHAR(200) NOT NULL, -- delivery.event_key와 동일(권장)
+  payload JSONB NOT NULL,
+  status VARCHAR(20) NOT NULL, -- ENUM('PENDING','PUBLISHED','FAILED')
+  created_at TIMESTAMP NOT NULL,
+  published_at TIMESTAMP NULL,
+  failure_reason VARCHAR(500) NULL
+);
+
+CREATE UNIQUE INDEX uq_notification_outbox_event_key
+  ON notification_outbox(event_key);
+
+CREATE INDEX idx_notification_outbox_pending
+  ON notification_outbox(status, created_at, id);
+```
+
+### 확장 설계(제안) — event_key 규칙(멱등/중복 방지)
+
+- 원칙: “같은 도메인 이벤트로 같은 사용자에게 같은 채널로 보내는 전송”은 1번만 수행된다.
+- 권장 규칙(예시)
+  - 채팅 새 메시지: `CHAT_MESSAGE:{chatMessageId}:TO:{memberId}`
+  - 시스템 공지: `NOTICE:{noticeId}:TO:{memberId}`
+  - 보안 경고: `SECURITY_ALERT:{alertId}:TO:{memberId}`
+- `notification_delivery(event_key, channel)` 유니크로 중복 발송 방지
+
+### 확장 설계(제안) — 워커 처리 규칙(멀티 인스턴스)
+
+- Queue: Redis Streams consumer group을 사용(멀티 인스턴스 scale-out)
+- 처리 순서(권장)
+  1. outbox publisher가 `notification_outbox(PENDING)` → Streams에 publish → outbox를 `PUBLISHED`로 마킹
+  2. worker가 Streams에서 메시지 consume
+  3. `notification_delivery`를 `IN_PROGRESS`로 전이(조건부 업데이트로 “1개 워커만” 잡도록)
+  4. 채널별 벤더 호출(FCM/SES/SMS)
+  5. 성공: `SUCCEEDED` + `vendor_message_id` 저장
+  6. 실패(일시): `RETRY_SCHEDULED` + `next_retry_at` 계산 + 재큐잉(지연 큐 전략)
+  7. 실패(영구): `FAILED` + 대상 정리(예: 토큰 삭제) + 알람 집계
+
+### 확장 설계(제안) — 지연 재시도(Delay) 구현 옵션
+
+- (안 1) DB 기반 스케줄러(권장, 단순)
+  - `notification_delivery(status=RETRY_SCHEDULED AND next_retry_at <= now())`를 주기적으로 조회해 outbox/queue에 재발행
+- (안 2) Redis ZSET 기반 지연 큐
+  - `score=next_retry_at`, due 된 job을 poll → Streams로 옮김
+
+<br>
+
+## **[3-2] API 명세 (API Specifications)**
 
 - **목차:**
-    - [그룹 생성 신청](#그룹-생성-신청)
-    - [그룹 상세 조회](#그룹-상세-조회)
-    - [그룹 정보 수정(운영 관리자)](#그룹-정보-수정운영-관리자)
-    - [그룹 삭제(운영 관리자)](#그룹-삭제운영-관리자)
-    - [그룹 탈퇴(본인)](#그룹-탈퇴본인)
-    - [그룹 멤버 조회(운영 관리자)](#그룹-멤버-조회운영-관리자)
-    - [그룹 멤버 삭제(운영 관리자)](#그룹-멤버-삭제운영-관리자)
-    - [그룹 리뷰 목록 조회](#그룹-리뷰-목록-조회)
-    - [내 그룹 조회](#내-그룹-조회)
-    - [내 하위그룹 목록 조회](#내-하위그룹-목록-조회)
-    - [하위그룹 목록 조회](#하위그룹-목록-조회)
-    - [하위그룹 상세 조회](#하위그룹-상세-조회)
-    - [하위그룹 생성](#하위그룹-생성)
-    - [하위그룹 탈퇴(본인)](#하위그룹-탈퇴본인)
-    - [하위그룹 리뷰 목록 조회](#하위그룹-리뷰-목록-조회)
-    - [그룹 가입: 이메일 인증번호 발송](#그룹-가입-이메일-인증번호-발송)
-    - [그룹 가입: 이메일 인증번호 검증 후 가입](#그룹-가입-이메일-인증번호-검증-후-가입)
-    - [그룹 가입: 비밀번호 검증 후 가입](#그룹-가입-비밀번호-검증-후-가입)
+  - [알림 목록 조회](#알림-목록-조회)
+  - [개별 알림 읽음](#개별-알림-읽음)
+  - [전체 알림 읽음](#전체-알림-읽음)
+  - [읽지 않은 알림 개수 조회](#읽지-않은-알림-개수-조회)
+  - [알림 선호도 목록 조회](#알림-선호도-목록-조회)
+  - [알림 선호도 목록 수정](#알림-선호도-목록-수정)
+  - [푸시 알림 대상 등록(FCM 토큰)](#푸시-알림-대상-등록fcm-토큰)
 
 <br>
 
 ---
 
-### **[그룹 생성 신청]**
+### **[알림 목록 조회]**
 
-**API 명세:** `POST /api/v1/group-creation-requests`  
-**API 문서 링크:** [API 명세(섹션 18)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md)  
-**권한:** 로그인 사용자  
-**요청:** body `name`, `joinType`, `email`, `address`, `detail_address`, `postal_code`
+**API 명세:** `GET /api/v1/members/me/notifications`  
+**API 문서 링크:** [API 명세서(3-47)](API%20명세서/API_명세서.md#api-47)  
+**권한:** `USER`
 
-**처리 로직**
-1. 요청 값 검증(형식/길이, email 유효성)
-2. 신청자(memberId) 활성 상태 확인
-3. 중복 신청 확인(정책): 동일 `email`에 대해 `PENDING` 신청이 있으면 409(`REQUEST_ALREADY_EXISTS`)
-4. `group_request` 생성
-   - `company_name = name`(명세/ERD 매핑)
-   - `request_type = UNOFFICIAL`(임시 기본값, 추후 확정)
-   - `status = PENDING`
-5. `201` 반환(`data.id`, `status`, `createdAt`)
-
-**트랜잭션 관리:** `group_request` insert 단일 트랜잭션  
-**동시성/멱등성:** 중복 신청은 409 처리(멱등 응답으로 바꿀지 Open Questions)  
-**에러 코드(주요):** `INVALID_REQUEST`(400), `UNAUTHORIZED`(401), `REQUEST_ALREADY_EXISTS`(409), `INTERNAL_SERVER_ERROR`(500)
-
-### **[그룹 상세 조회]**
-
-**API 명세:** `GET /api/v1/groups/{groupId}`  
-**API 문서 링크:** [API 명세(섹션 19)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md)  
-**권한:** 로그인 사용자
+**요청**
+- query: API 명세서에는 미기재(필요 시 `cursor/size` 추가를 Open Questions로 관리)
 
 **처리 로직**
-1. `group` 조회(`deleted_at is null`)
-2. 응답 매핑(명세의 `status: active`는 `"ACTIVE"`로 정규화)
+1. 인증/인가: access token 검증
+2. `notification`에서 `member_id=me`의 알림을 최신순으로 조회(`id desc`)
+3. 응답 매핑
+   - `notificationType`은 `notification.notification_type` 매핑
+   - `deepLink`는 그대로 노출(없으면 null)
+   - `readAt`은 `notification.read_at` 매핑
+4. `data[]`로 응답(API 명세서 기준)
 
 **트랜잭션 관리:** 없음(읽기)  
-**에러 코드(주요):** `INVALID_REQUEST`(400), `UNAUTHORIZED`(401), `GROUP_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
+**동시성/멱등성:** 읽기 API(해당 없음)
 
-### **[그룹 정보 수정(운영 관리자)]**
+**인덱스(권장):** `notification(member_id, id)`  
+**에러 코드(주요, API 명세서 기준):** `AUTHENTICATION_REQUIRED`(401), `ACCESS_DENIED`(403), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500)
 
-**API 명세:** `PATCH /api/v1/groups/{groupId}`  
-**API 문서 링크:** [API 명세(섹션 20)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md)  
-**권한:** 운영 관리자(`member.role=ADMIN`)  
-**요청:** body `name?`, `address?`, `detail_address?`, `emailDomain?`, `status?`, `(임시) imageIds?`
+<br>
 
-**처리 로직**
-1. 운영 관리자 권한 확인
-2. `group` 조회(soft delete 제외)
-3. 변경 값 검증(길이/포맷/status enum)
-4. `group` update + `updated_at` 갱신
-5. 204 반환
+### **[개별 알림 읽음]**
 
-**트랜잭션 관리:** update 단일 트랜잭션  
-**동시성/멱등성:** 동시 수정 충돌 정책(낙관락 등) 필요 시 도입(현재 ERD에는 version 컬럼 없음)  
-**에러 코드(주요):** `INVALID_REQUEST`(400), `UNAUTHORIZED`(401), `FORBIDDEN`(403), `GROUP_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
+**API 명세:** `PATCH /api/v1/members/me/notifications/{id}`  
+**API 문서 링크:** [API 명세서(3-48)](API%20명세서/API_명세서.md#api-48)  
+**권한:** `USER`
 
-### **[그룹 삭제(운영 관리자)]**
-
-**API 명세:** `DELETE /api/v1/groups/{groupId}`  
-**API 문서 링크:** [API 명세(섹션 21)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md)  
-**권한:** 운영 관리자
+**요청**
+- path: `id: number`
+- body: `readAt: string(ISO-8601)`
 
 **처리 로직**
-1. 운영 관리자 권한 확인
-2. `group` 조회
-3. soft delete 처리: `group.deleted_at = now()`
-4. 하위 리소스 처리 정책 적용(하위그룹/멤버십을 함께 soft delete할지 결정)
-5. 204 반환
-
-**트랜잭션 관리:** `group` update(+ 정책에 따른 추가 update) 단일 트랜잭션  
-**동시성/멱등성:** 이미 삭제된 그룹은 404 또는 204(멱등) 정책 확정 필요  
-**에러 코드(주요):** `UNAUTHORIZED`(401), `FORBIDDEN`(403), `GROUP_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
-
-### **[그룹 탈퇴(본인)]**
-
-**API 명세:** `DELETE /api/v1/groups/{groupId}/members/me`  
-**API 문서 링크:** [API 명세(섹션 22)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md)  
-**권한:** 로그인 사용자(본인)
-
-**처리 로직**
-1. `group` 존재 확인
-2. `group_member` 조회(`group_id`, `member_id`, `deleted_at is null`)
-3. `group_member.deleted_at = now()`로 탈퇴 처리
-4. (정책) 해당 그룹의 하위그룹 멤버십도 함께 탈퇴 처리
-5. 204 반환
-
-**트랜잭션 관리:** 멤버십 update(들) 단일 트랜잭션  
-**동시성/멱등성:** 중복 탈퇴 요청에 대해 204(멱등) vs 409(충돌) 정책 확정 필요  
-**에러 코드(주요):** `UNAUTHORIZED`(401), `GROUP_NOT_FOUND`(404), `FORBIDDEN`(403), `INTERNAL_SERVER_ERROR`(500)
-
-### **[그룹 멤버 조회(운영 관리자)]**
-
-**API 명세:** `GET /api/v1/groups/{groupId}/members`  
-**API 문서 링크:** [API 명세(섹션 23)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md)  
-**권한:** 운영 관리자  
-**요청:** query `cursor?`, `size?`(기본 10, 최대 100)
-
-**처리 로직**
-1. 운영 관리자 권한 확인
-2. `group` 존재 확인(`deleted_at is null`)
-3. `group_member`에서 `group_id`의 멤버를 cursor 기반으로 조회(`deleted_at is null`)
-4. `member` 조인으로 `nickname`, `profile_image_url` 조회
-5. `data + page(nextCursor/size/hasNext)` 반환(공통 컨벤션)
-
-**트랜잭션 관리:** 없음(읽기)  
-**인덱스(권장):** `group_member(group_id, created_at, id)` 또는 `group_member(group_id, id)`(+ 정렬 기준 확정)  
-**명세 이슈:** API 예시의 `profileImage` JSON 형식이 깨져 있음 → `profileImageUrl`(문자열)로 우선 제공하거나 이미지 모델 확정 후 `profileImage {id,url}`로 통일  
-**에러 코드(주요):** `UNAUTHORIZED`(401), `FORBIDDEN`(403), `GROUP_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
-
-### **[그룹 멤버 삭제(운영 관리자)]**
-
-**API 명세:** `DELETE /api/v1/groups/{groupId}/members/{userId}`  
-**API 문서 링크:** [API 명세(섹션 24)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md)  
-**권한:** 운영 관리자
-
-**처리 로직**
-1. 운영 관리자 권한 확인
-2. `group` 존재 확인
-3. 대상 사용자(`member`) 존재 확인
-4. `group_member` 조회(`group_id`, `member_id=userId`, `deleted_at is null`)
-5. `group_member.deleted_at = now()`로 탈퇴 처리
-6. (정책) 해당 그룹의 하위그룹 멤버십도 함께 탈퇴 처리
-7. 204 반환
-
-**트랜잭션 관리:** 멤버십 update(들) 단일 트랜잭션(원자적 처리)  
-**동시성/멱등성:** 이미 탈퇴 상태면 404 또는 204(멱등) 정책 확정 필요  
-**에러 코드(주요):** `UNAUTHORIZED`(401), `FORBIDDEN`(403), `GROUP_NOT_FOUND`(404), `USER_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
-
-### **[그룹 리뷰 목록 조회]**
-
-**API 명세:** `GET /api/v1/groups/{groupId}/reviews`  
-**API 문서 링크:** [API 명세(섹션 25)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md)  
-**권한:** 로그인 사용자  
-**요청:** query `cursor?`, `size?`(기본 10, 최대 100)
-
-**처리 로직(권장: DB 기반 직접 조회)**
-1. `group` 존재 확인
-2. `review`에서 `group_id=groupId` AND `deleted_at is null` 조건으로 cursor 기반 조회
-3. `member` 조인으로 작성자 닉네임/프로필 조회
-4. `review_keyword` + `keyword`로 키워드 목록 조회(배치 조회)
-5. 썸네일 이미지(정책): `review_image.sort_order=0` 또는 첫 번째 이미지를 선택해 `image` 조인
-6. `data + page` 반환
-
-**트랜잭션 관리:** 없음(읽기)  
-**인덱스(권장):** `review(group_id, created_at, id)`, `review_keyword(review_id)`, `review_image(review_id, sort_order)`  
-**시간 표기:** ISO-8601 문자열로 통일(UTC 또는 서비스 TZ는 운영 정책으로 확정)  
-**에러 코드(주요):** `UNAUTHORIZED`(401), `GROUP_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
-
-### **[내 그룹 조회]**
-
-**API 명세:** `GET /api/v1/me/groups`  
-**API 문서 링크:** [API 명세(섹션 26)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md)  
-**권한:** 로그인 사용자  
-**요청:** query `cursor?`, `size?`(기본 10, 최대 100)
-
-**처리 로직(권장: 2-step 조회 + in-memory join)**
-1. `group_member`에서 `member_id=me`의 소속 그룹을 cursor 기반으로 조회(`deleted_at is null`)
-2. 해당 `group_id` 목록으로 `group`을 배치 조회(`deleted_at is null`)
-3. (명세 준수) 응답에 `subgroups[]`를 포함해야 하면 `subgroup`과 `memberCount`를 배치로 조회해 조합한다.
-4. `data + page` 반환
-
-**트랜잭션 관리:** 없음(읽기)  
-**성능 고려:** N+1 방지를 위해 group/subgroup/memberCount 배치 조회(집계 방식은 Open Questions에서 확정)  
-**에러 코드(주요):** `UNAUTHORIZED`(401), `INTERNAL_SERVER_ERROR`(500)
-
-### **[내 하위그룹 목록 조회]**
-
-**API 명세:** `GET /api/v1/me/groups/{groupId}/subgroups`  
-**API 문서 링크:** [API 명세(섹션 27)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md)  
-**권한:** 로그인 사용자  
-**요청:** query `cursor?`, `size?`
-
-**의미:** “내가 가입한 하위그룹 중, `groupId`에 속한 하위그룹만 조회”
-
-**처리 로직**
-1. `group` 존재 확인
-2. `subgroup_member`에서 `member_id=me`의 소속 하위그룹을 조회(`deleted_at is null`)
-3. `subgroup` 조인/필터로 `subgroup.group_id=groupId` 조건 적용
-4. `data + page` 반환
-
-**트랜잭션 관리:** 없음(읽기)  
-**에러 코드(주요):** `UNAUTHORIZED`(401), `GROUP_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
-
-### **[하위그룹 목록 조회]**
-
-**API 명세:** `GET /api/v1/groups/{groupId}/subgroups`  
-**API 문서 링크:** [API 명세(섹션 28)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md)  
-**권한:** 로그인 사용자  
-**요청:** query `cursor?`, `size?`
-
-**처리 로직**
-1. `group` 존재 확인
-2. `subgroup`에서 `group_id=groupId` 목록을 cursor 기반으로 조회
-   - 노출 정책: `status=ACTIVE`만 노출할지 확정 필요
-3. `memberCount` 집계(실시간 group by 또는 캐시/비동기 집계)
-4. `data + page` 반환
-
-**트랜잭션 관리:** 없음(읽기)  
-**에러 코드(주요):** `UNAUTHORIZED`(401), `GROUP_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
-
-### **[하위그룹 상세 조회]**
-
-**API 명세:** `GET /api/v1/subgroups/{subgroupId}`  
-**API 문서 링크:** [API 명세(섹션 29)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md)  
-**권한:** 로그인 사용자
-
-**처리 로직**
-1. `subgroup` 조회
-2. `memberCount` 조회(soft delete 제외)
-3. 응답 DTO 반환
-
-**권한 검증:** 기본은 로그인 사용자 접근 허용(비공개 하위그룹 정책이 생기면 별도 확정)  
-**트랜잭션 관리:** 없음(읽기)  
-**에러 코드(주요):** `UNAUTHORIZED`(401), `SUBGROUP_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
-
-### **[하위그룹 생성]**
-
-**API 명세:** `POST /api/v1/groups/{groupId}/subgroups`  
-**API 문서 링크:** [API 명세(섹션 32)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md)  
-**권한:** 정책 확정 필요(후보: 그룹 멤버, 운영 관리자)  
-**요청:** body `name`, `description`, `profileImageId`, `joinType`, `groupPassword`
-
-**처리 로직**
-1. `group` 존재 확인
-2. 권한 확인(정책)
-3. `joinType=PASSWORD`이면 `groupPassword`를 해시(BCrypt)하여 `subgroup.join_password` 저장
-4. `subgroup` insert
-5. (정책) 생성자 자동 가입 여부 결정
-6. (권장) 201 반환(`data.id`)
-
-**트랜잭션 관리:** subgroup insert(+ 정책에 따른 membership insert) 단일 트랜잭션  
-**동시성/멱등성:** `(group_id, name)` 중복 허용 여부 확정 필요  
-**에러 코드(주요):** `INVALID_REQUEST`(400), `UNAUTHORIZED`(401), `FORBIDDEN`(403), `GROUP_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
-
-### **[하위그룹 탈퇴(본인)]**
-
-**API 명세:** `DELETE /api/v1/subgroups/{subgroupId}/members/me`  
-**API 문서 링크:** [API 명세(섹션 30)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md)  
-**권한:** 로그인 사용자(본인)
-
-**처리 로직**
-1. `subgroup` 존재 확인
-2. `subgroup_member` 조회 후 `deleted_at=now()` 처리
+1. 인증/인가
+2. `notification`에 대해 “본인 소유” 조건으로 update(멱등)
+   - `update notification set read_at = :readAt where id=:id and member_id=:me and read_at is null`
+   - rowCount=1이면 정상 처리(204)
+   - rowCount=0이면 아래 중 하나
+     - 이미 읽은 알림: 204(멱등)
+     - 존재하지 않거나(또는 본인 소유가 아닌) 알림: 404(정책 확정 필요)
 3. 204 반환
 
 **트랜잭션 관리:** update 단일 트랜잭션  
-**동시성/멱등성:** 중복 요청 정책 확정(멱등 204 vs 409)  
-**에러 코드(주요):** `UNAUTHORIZED`(401), `SUBGROUP_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
+**동시성/멱등성:** `read_at is null` 조건부 업데이트로 “최초 1회만” 읽음 처리되도록 한다.
 
-### **[하위그룹 리뷰 목록 조회]**
+**에러 코드(주요):**
+- `INVALID_REQUEST`(400): `readAt` 누락/포맷 오류
+- `AUTHENTICATION_REQUIRED`(401)
+- `ACCESS_DENIED`(403)
+- `TOO_MANY_REQUESTS`(429)
+- `INTERNAL_SERVER_ERROR`(500)
 
-**API 명세:** `GET /api/v1/subgroups/{subgroupId}/reviews`  
-**API 문서 링크:** [API 명세(섹션 31)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md)  
-**권한:** 로그인 사용자  
-**요청:** query `cursor?`, `size?`
+<br>
 
-**처리 로직(권장: DB 기반 직접 조회)**
-1. `subgroup` 존재 확인
-2. `review`에서 `subgroup_id=subgroupId` AND `deleted_at is null` 조건으로 cursor 기반 조회
-3. `member`, `review_keyword`/`keyword`, `review_image`/`image`를 배치 조회해 응답 DTO 조립
-4. `data + page` 반환
+### **[전체 알림 읽음]**
+
+**API 명세:** `PATCH /api/v1/members/me/notifications`  
+**API 문서 링크:** [API 명세서(3-49)](API%20명세서/API_명세서.md#api-49)  
+**권한:** `USER`
+
+**요청**
+- body: `readAt: string(ISO-8601)`
+
+**처리 로직**
+1. 인증/인가
+2. `notification`에서 `member_id=me AND read_at is null` 대상만 bulk update
+   - `read_at = :readAt`
+3. 204 반환
+
+**트랜잭션 관리:** bulk update 단일 트랜잭션  
+**동시성/멱등성:** 중복 요청은 204(멱등). “동시 전송된 신규 알림”의 read_at 적용 범위를 확정해야 한다(요청 시점 기준 vs update 시점 기준).
+
+**인덱스(권장):** `notification(member_id, read_at, id)` (대량 update 대상 검색 최적화)  
+**에러 코드(주요, API 명세서 기준):** `INVALID_REQUEST`(400), `AUTHENTICATION_REQUIRED`(401), `ACCESS_DENIED`(403), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500)
+
+<br>
+
+### **[읽지 않은 알림 개수 조회]**
+
+**API 명세:** `GET /api/v1/members/me/notifications/unread`  
+**API 문서 링크:** [API 명세서(3-50)](API%20명세서/API_명세서.md#api-50)  
+**권한:** `USER`
+
+**응답(요약, API 명세서 기준)**
+- body: `{ count: number }`
+
+**처리 로직**
+1. 인증/인가
+2. `notification`에서 `member_id=me AND read_at is null` count
+3. 200 반환(`count`)
 
 **트랜잭션 관리:** 없음(읽기)  
-**에러 코드(주요):** `UNAUTHORIZED`(401), `SUBGROUP_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
+**성능 고려:** 미읽음이 많아지는 경우를 대비해 인덱스/캐시 여부를 결정(Open Questions)
 
-### **[그룹 가입: 이메일 인증번호 발송]**
+**에러 코드(주요, API 명세서 기준):** `AUTHENTICATION_REQUIRED`(401), `ACCESS_DENIED`(403), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500)
 
-**API 명세:** `POST /api/v1/groups/{groupId}/join/auth-email`  
-**API 문서 링크:** [API 명세(섹션 40)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md)  
-**권한:** 로그인 사용자  
-**요청:** body `email`
+<br>
 
-**처리 로직**
-1. `group` 조회 및 `join_type=EMAIL` 확인
-2. email 검증
-   - 정책(권장): `email == member.email`만 허용(verify 요청에 email이 없기 때문)
-   - `group.email_domain`이 있으면 도메인 일치 검증
-3. 인증 코드 생성(예: 6자리), TTL 설정(예: 10분)
-4. Redis 저장: `group:join:email:{groupId}:{email} = code`(TTL)
-5. 이메일 벤더로 발송
-6. 200 반환(`data.expiresAt`)
+### **[알림 선호도 목록 조회]**
 
-**트랜잭션 관리:** 없음(외부 연동 + Redis)  
-**동시성/멱등성:** TTL 내 재발송 제한(409 `EMAIL_ALREADY_EXISTS`)  
-**외부 연동 정책(초안):** timeout 3s, retry 2회(지수 backoff), 최종 실패 시 500 + 알람  
-**에러 코드(주요):** `INVALID_REQUEST`(400), `UNAUTHORIZED`(401), `GROUP_NOT_FOUND`(404), `EMAIL_ALREADY_EXISTS`(409), `INTERNAL_SERVER_ERROR`(500)
+**API 명세:** `GET /api/v1/members/me/notification-preferences`  
+**API 문서 링크:** [API 명세서(3-51)](API%20명세서/API_명세서.md#api-51)  
+**권한:** `USER`
 
-### **[그룹 가입: 이메일 인증번호 검증 후 가입]**
-
-**API 명세:** `POST /api/v1/groups/{groupId}/join/auth-email/verify`  
-**API 문서 링크:** [API 명세(섹션 41)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md)  
-**권한:** 로그인 사용자  
-**요청:** body `code`(명세 기준)
+**요청**
+- query: (없음/미기재)
 
 **처리 로직**
-1. `group` 조회 및 `join_type=EMAIL` 확인
-2. email 결정: `member.email` 사용(발송 단계에서 동일 email 강제)
-3. Redis에서 code 조회/비교(만료/시도 횟수 제한 포함)
-4. `group_member` 생성 또는 soft delete 복구
-5. 201 반환(`data.verified=true`, `joinedAt`)
+1. 인증/인가
+2. `member_notification_preference`에서 `member_id=me` 조회
+3. (정책) 누락 조합(채널×유형)은 기본값을 어떻게 제공할지 결정
+   - 예: 저장된 row가 없으면 `isEnabled=true`(기본 수신)로 응답에 포함
+4. 200 반환(`data[]`)(API 명세서 기준)
 
-**트랜잭션 관리:** 멤버십 upsert 단일 트랜잭션  
-**동시성/멱등성:** `(group_id, member_id)` 유니크로 중복 가입 방지(충돌 시 멱등 처리 여부 확정)  
-**저장소 변경:** 검증 성공 시 Redis 코드 삭제(재사용 방지)  
-**에러 코드(주요):** `INVALID_REQUEST`(400), `UNAUTHORIZED`(401), `GROUP_NOT_FOUND`(404), `EMAIL_CODE_MISMATCH`(409), `INTERNAL_SERVER_ERROR`(500)
+**트랜잭션 관리:** 없음(읽기)  
+**에러 코드(주요, API 명세서 기준):** `AUTHENTICATION_REQUIRED`(401), `ACCESS_DENIED`(403), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500)
 
-### **[그룹 가입: 비밀번호 검증 후 가입]**
+<br>
 
-**API 명세:** `POST /api/v1/groups/{groupId}/join/password`  
-**API 문서 링크:** [API 명세(섹션 42)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md)  
-**권한:** 로그인 사용자  
-**요청:** body `code`(명세 기준이나 실제 의미는 비밀번호/초대코드로 해석)
+### **[알림 선호도 목록 수정]**
+
+**API 명세:** `PUT /api/v1/members/me/notification-preferences`  
+**API 문서 링크:** [API 명세서(3-52)](API%20명세서/API_명세서.md#api-52)  
+**권한:** `USER`
+
+**요청**
+- body: `notificationPreferences: [{channel, notificationType, isEnabled}]`
+
+**명세 이슈:** method가 `PUT`인데, 예시/요구는 “일부만 수정”처럼 보인다.  
+**권장:** `PATCH`로 변경하거나, `PUT`을 유지한다면 “전달된 항목만 upsert(부분 업데이트)”로 의미를 명문화한다(현재 문서는 후자 기준).
 
 **처리 로직**
-1. `group` 조회 및 `join_type=PASSWORD` 확인
-2. 그룹 비밀번호 저장 위치/정책 확인(현재 ERD에 부재 → Open Questions)
-3. 검증 성공 시 `group_member` 생성 또는 복구
-4. 201 반환
+1. 인증/인가
+2. 요청 검증
+   - `notificationPreferences` 필수
+   - enum 값 검증(`channel`, `notificationType`)
+3. upsert 수행(권장)
+   - `(member_id, channel, notification_type)` 기준으로 insert or update
+   - `is_enabled`, `updated_at` 갱신
+4. 204 반환
 
-**트랜잭션 관리:** 멤버십 upsert 단일 트랜잭션  
-**동시성/멱등성:** `(group_id, member_id)` 유니크로 중복 가입 방지  
-**에러 코드(주요):** `INVALID_REQUEST`(400), `UNAUTHORIZED`(401), `GROUP_NOT_FOUND`(404), `GROUP_PASSWORD_MISMATCH`(409), `INTERNAL_SERVER_ERROR`(500)
+**트랜잭션 관리:** upsert(여러 row) 단일 트랜잭션  
+**동시성/멱등성:** 동일 요청 반복은 멱등. 동시 수정 충돌은 “마지막 쓰기 승리”로 단순화(정책 확정).
 
-## **[3-5] 도메인 에러 코드(공통 정의)**
+**유니크(권장):** `UNIQUE(member_id, channel, notification_type)`  
+**에러 코드(주요, API 명세서 기준):** `INVALID_REQUEST`(400), `AUTHENTICATION_REQUIRED`(401), `ACCESS_DENIED`(403), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500)
 
-<!--
-이 섹션에 무엇을 작성하나요?
-- API 섹션에서는 endpoint별로 “이 API에서 쓰는 코드”만 나열하고,
-  이 섹션에서 code/status/의미/재시도 가능 여부(retryable)를 단일 출처로 정의합니다.
--->
+<br>
 
-> API 섹션에서는 “이 API에서 쓰는 코드”만 나열하고, 의미/재시도/UX는 아래 정의를 따른다.
+### **[푸시 알림 대상 등록(FCM 토큰)]**
+
+**API 명세:** `POST /api/v1/members/me/push-notification-targets`  
+**API 문서 링크:** [API 명세서(3-53)](API%20명세서/API_명세서.md#api-53)  
+**권한:** `USER`
+
+**요청**
+- body: `fcmToken: string`
+
+**처리 로직**
+1. 인증/인가
+2. 요청 검증: `fcmToken` 필수, 길이 제한(예: 최대 255)
+3. 저장 정책(결정 필요)
+   - (안) 토큰 전역 유니크: 동일 토큰이 다른 member에 있으면 이전 row를 삭제/이전(계정 전환 대응)
+   - (안) member 기준 허용: 한 member가 여러 token을 가질 수 있음(멀티 디바이스)
+4. insert 또는 upsert 후 204 반환
+
+**트랜잭션 관리:** insert/upsert 단일 트랜잭션  
+**동시성/멱등성:** 동일 토큰 반복 등록은 204(멱등) 처리(유니크 제약 기반)
+
+**유니크(권장):** `UNIQUE(fcm_token)` 또는 `UNIQUE(member_id, fcm_token)`  
+**에러 코드(주요, API 명세서 기준):** `INVALID_REQUEST`(400), `AUTHENTICATION_REQUIRED`(401), `ACCESS_DENIED`(403), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500)
+
+<br>
+
+---
+
+## **[3-3] 도메인 에러 코드(공통 정의)**
 
 | code | status | 의미(요약) | retryable | 비고 |
 |---|---:|---|---|---|
 | `INVALID_REQUEST` | 400 | validation 실패 | no | `errors[]` 포함 |
-| `UNAUTHORIZED` | 401 | 인증 실패 | no | 공통 |
-| `FORBIDDEN` | 403 | 권한 없음 | no | 공통 |
-| `RESOURCE_NOT_FOUND` | 404 | 일반 리소스 없음(포괄) | no | (선택) `*_NOT_FOUND`로 세분화 시 미사용 |
-| `GROUP_NOT_FOUND` | 404 | 그룹 없음/삭제됨 | no |  |
-| `SUBGROUP_NOT_FOUND` | 404 | 하위그룹 없음/삭제됨 | no | 명세/코드 확정 필요 |
-| `USER_NOT_FOUND` | 404 | 사용자 없음/삭제됨 | no |  |
-| `REQUEST_ALREADY_EXISTS` | 409 | 그룹 생성 신청 중복 | no |  |
-| `EMAIL_ALREADY_EXISTS` | 409 | TTL 내 재발송 제한 | yes | TTL 이후 재시도 |
-| `EMAIL_CODE_MISMATCH` | 409 | 코드 불일치/만료/시도 초과 | no | 재발송 유도 |
-| `GROUP_PASSWORD_MISMATCH` | 409 | 비밀번호 불일치 | no |  |
+| `AUTHENTICATION_REQUIRED` | 401 | 인증 필요(토큰 누락/만료) | no | API 명세서 기준 |
+| `ACCESS_DENIED` | 403 | 접근 권한 없음 | no | API 명세서 기준 |
+| `TOO_MANY_REQUESTS` | 429 | 요청 제한 초과 | yes | backoff/retry 필요 |
 | `INTERNAL_SERVER_ERROR` | 500 | 서버 오류 | yes | 관측/알람 |
 
 <br>
 
-## **[3-6] 기술 스택 (Technology Stack)**
+## **[3-4] 기술 스택 (Technology Stack)**
 
 - **Backend:** Spring Boot 3, JPA
-- **Database:** PostgreSQL + PostGIS (`geometry(Point, 4326)`)
+- **Database:** PostgreSQL
 - **Cache:** Redis
 - **Async/Queue:** Redis Streams(기본), 필요 시 Kafka
 - **Infrastructure:** AWS(S3, CloudFront)
-- **외부 연동:** 이메일 벤더(인증번호 발송), FCM
+- **외부 연동:** FCM(iOS는 APNs 경유), Email Vendor(TBD), SMS Vendor(TBD)
+
+<br>
 
 ---
 
 # **[4] 이외 고려사항들 (Other Considerations)**
 
-<!--
-이 섹션에 무엇을 작성하나요?
-- “확정된 설계/운영 기준”을 체크리스트 형태로 고정합니다.
-- 여기의 내용은 구현에 반영되는 “결정/기준/수치”여야 하며, 논의가 끝나지 않았다면 Open Questions로 올립니다.
--->
+## **[4-1] 고려사항 체크리스트(성능/외부연동/정합성/보안/운영)**
 
-## **[4-1] 고려사항 체크리스트(성능/외부연동/정합성/보안)**
+- **성능**
+  - 알림 목록 API는 API 명세서에는 pagination 계약이 미기재되어 있다. 무한 스크롤/대량 사용자 대응이 필요하면 `cursor/size + page` 확장 여부를 결정한다(Open Questions).
+  - 미읽음 개수(`read_at is null` count)는 인덱스가 없으면 느려질 수 있다 → `notification(member_id, read_at, id)` 고려.
+  - “전체 읽음” bulk update는 대상 row가 많아질 수 있어, 배치/limit 처리 필요 여부를 검토한다.
+- **데이터 정합성**
+  - 개별 읽음/전체 읽음은 멱등하게 동작해야 한다(중복 요청/동시 요청 고려).
+  - `readAt`은 클라이언트 입력값을 그대로 저장할지, 서버 `now()`로 고정할지 결정이 필요하다.
+- **외부 연동/토큰 위생**
+  - FCM 토큰은 만료/무효가 필연 → 실패 응답(예: NotRegistered)을 관측하고 토큰 정리 정책을 둔다.
+  - 토큰 중복 정책(전역 유니크 vs member별 다중 토큰)을 확정하고, 그에 맞춰 UNIQUE 제약을 결정한다.
+- **보안**
+  - deepLink는 “내부 라우팅”만 허용할지, 외부 URL도 허용할지 확정 필요(허용 시 allowlist/검증 규칙 필요).
+  - 로그에 알림 body/title을 남길 경우 개인정보/민감정보 마스킹 정책이 필요.
+- **운영/관측(권장)**
+  - 로그 키: `requestId/traceId`, `memberId`, `notificationId`, `notificationType`, `channel`, `provider`, `eventKey`
+  - 메트릭(최소): `notification.list.latency`, `notification.read.single.fail`, `notification.read.bulk.fail`, `notification.delivery.*`, `push_token.invalidated`
+  - 알람: 5xx/429 급증, retry backlog 증가(큐 lag), 영구 실패 급증(토큰 무효/바운스/번호 오류)
+  - 보관/정리: `notification`/`notification_delivery` 보관 기간 정책 확정 후 배치 정리
+- **릴리즈/마이그레이션(권장)**
+  - Step 1: 인덱스/유니크 추가
+    - `notification(member_id, id)` 또는 `notification(member_id, created_at, id)`
+    - `UNIQUE(member_notification_preference(member_id, channel, notification_type))`
+    - `UNIQUE(push_notification_target.fcm_token)` 또는 `UNIQUE(push_notification_target(member_id, fcm_token))`
+  - Step 2: 전송 상태 저장 도입
+    - `notification_delivery` 테이블 추가(채널별 발송 상태/재시도/에러 저장)
+    - (선택) `notification_outbox` 도입(outbox 패턴)
+  - Step 3: 워커/관측 적용
+    - Redis Streams consumer group(멀티 인스턴스) + 재시도 스케줄링(백오프)
+  - 롤백 원칙: 발송 파이프라인은 feature flag로 on/off 가능해야 한다(문제가 생기면 “WEB만 유지”로 강등 가능).
 
-- [ ] **성능**
-    - `GET /api/v1/me/groups`는 그룹 목록 + 하위그룹 중첩 응답으로 N+1 위험이 있어 “배치 조회 + in-memory join”을 기본으로 한다.
-    - 목록 API는 cursor 기반 pagination을 적용한다(`size` 기본 10, 최대 100).
-- [ ] **데이터 정합성**
-    - 멤버십은 soft delete이므로 “재가입 시 insert vs 복구(update)” 정책을 고정한다.
-    - 중복 요청(가입/탈퇴/삭제)에 대한 멱등성 정책(204 vs 409)을 통일한다.
-    - 유니크 제약(권장): `group_member(group_id, member_id)`, `subgroup_member(subgroup_id, member_id)`
-- [ ] **보안**
-    - 운영 관리자 API는 Role 기반으로 강제한다(`member.role=ADMIN`).
-    - 이메일 인증 코드는 TTL/시도 횟수 제한/재발송 제한을 둔다(브루트포스 방지).
-    - verify 요청에 email이 없기 때문에(명세), 발송 단계에서 `email == member.email`을 강제한다(오용/탈취 완화).
-- [ ] **트레이드오프(핵심 결정 포인트)**
-    - 이메일 인증 코드 저장소
-        - Redis(TTL) 사용: 만료/재발송/시도 제한 구현이 쉬움(권장), 대신 운영(키 관리/관측)이 필요
-        - DB(`group_auth_code`) 사용: 감사 로그/정합성은 좋지만, 현재 스키마가 email 매핑을 못함(추가 컬럼 필요)
-    - `memberCount` 계산
-        - 실시간 집계: 정확하지만 목록 API에서 비용 증가
-        - 캐시/비동기 집계: 빠르지만 eventual consistency 및 무효화 설계 필요
-    - 중복 호출 응답 정책(멱등성)
-        - 204 멱등: 클라이언트 단순, 대신 “이미 처리됨”을 구분하기 어려움
-        - 409 충돌: 상태를 명확히 알 수 있으나, 클라이언트 UX가 복잡해질 수 있음
+<br>
 
 ## **[4-2] 리스크 및 대응 (Risks & Mitigations)**
 
-<!--
-이 섹션에 무엇을 작성하나요?
-- [4-1]의 기준을 적용해도 남는 “잔여 리스크(residual risk)”만 적습니다.
-- 리스크는 장황하기보다 “무슨 문제가 생길 수 있는지”와 “생각해 본 제안”을 1~2문단으로 정리합니다.
--->
+- **성능 리스크:** 미읽음 집계 및 목록 조회가 인덱스 없이 느려질 수 있다. → `notification(member_id, id)` 및 필요 시 `(member_id, read_at)` 인덱스 추가.
+- **정합성 리스크:** 개별/전체 읽음이 동시에 수행될 때 `read_at`이 덮어써질 수 있다. → `read_at is null` 조건부 업데이트 또는 서버 `now()`로 고정.
+- **토큰 리스크:** FCM 토큰 무효가 누적되면 발송 실패/비용 증가. → 무효 응답 관측 후 토큰 삭제/비활성화 정책.
+- **UX 리스크:** 알림 선호도 누락 조합의 기본값이 불명확하면 사용자 설정 UI와 불일치. → 기본값 정책을 문서에 고정(미저장 조합의 응답 규칙).
+- **운영 리스크:** 전송 실패/재시도를 저장할 곳이 없으면 “재발송/장애 분석/정리”가 불가능. → `notification_delivery` + (선택) outbox 추가 설계.
 
-- **리스크:** 외부 메일 벤더 장애 전파로 인해 인증 코드 발송 실패가 Join 플로우 성공률/사용자 경험에 직접 영향  
-  **제안:** timeout/retry/backoff + 알람 + 재발송 제한(429/409 등) + 운영 수동 처리 플로우(필요 시) 정의  
-  **관측:** 발송 성공률/벤더 에러율/재시도 횟수 -> **대응:** 벤더 장애 시 발송 차단/대체 채널/공지 및 운영 대응
+<br>
 
 ---
 
 # **[5] 테스트 (Testing)**
 
-<!--
-이 섹션에 무엇을 작성하나요?
-- 이 도메인에서 “무엇을 테스트해야 하는지”와, 테스트를 위해 “무엇을 추가로 준비해야 하는지(테스트 객체/데이터)”를 남깁니다.
-- 테스트 프레임워크/드라이버/공통 원칙 같은 내용은 여기에서 반복하지 말고 공통 문서 링크로 대체합니다.
--->
+- 알림 목록: 본인(member_id) 필터 + 정렬(최신순) + 대량 데이터에서 성능(인덱스 적용 전/후)
+- 개별 읽음: 멱등(이미 읽음 → 204) + 동시 요청(조건부 update 1회만)
+- 전체 읽음: 멱등 + 신규 알림 동시 도착 시 범위 정책(요청 시점/업데이트 시점) 시나리오
+- 미읽음 개수: `read_at` 업데이트 반영, 대량 데이터에서 성능
+- 선호도 조회/수정: upsert 정상 동작 + 누락 조합 기본값 응답 규칙 + enum validation(400)
+- 푸시 대상 등록: 중복 토큰 등록 멱등 + 토큰 유니크 정책(계정 전환/멀티 디바이스) 시나리오
+- (선택) delivery/outbox: `event_key` 중복 발송 방지 + retry/backoff + 영구 실패 시 토큰 정리
 
-- **공통 테스트 규약 링크**
-    - `<프로젝트 테스트 컨벤션/드라이버/원칙 문서 링크>`
-
-- **이 도메인에서 테스트해야 하는 것**
-    - Group/Subgroup 목록/상세 조회에서 `deleted_at` 정책과 노출 정책(예: `status=ACTIVE`만 노출 여부)
-    - Join(EMAIL/PASSWORD) 가입 처리 시 멤버십 생성 vs soft delete 복구 정책
-    - 탈퇴/삭제/중복 호출 시 멱등성 정책(204 vs 409) 일관성
-    - 이메일 인증 코드 발송/검증의 TTL/재발송 제한/시도 제한 및 실패 케이스 재현
-
-- **테스트에 필요한 준비물(추가해야 하는 것)**
-    - 테스트 데이터(fixture/seed): `group`, `subgroup`, `group_member`, `subgroup_member`, `group_request`
-    - 테스트 더블(fake/mock/stub): 이메일 벤더 클라이언트, Redis 코드 저장소/Clock
-    - 테스트 유틸/빌더: 인증 컨텍스트(로그인 사용자/운영 관리자), cursor pagination 요청 빌더
-
-- **핵심 시나리오**
-    1. 그룹 생성 신청 성공/중복(409) 시나리오
-    2. EMAIL 가입: 코드 발송(재발송 제한) -> 코드 검증 -> 멤버십 생성/복구
-    3. PASSWORD 가입: 비밀번호 검증 -> 멤버십 생성/복구
-    4. 탈퇴/멤버 삭제 중복 호출 시 정책에 따른 응답 확인
+<br>
 
 ---
 
 # **[6] 함께 논의하고 싶은 내용 (Open Questions)**
 
-<!--
-이 섹션에 무엇을 작성하나요?
-- 아직 확정되지 않은 설계/정책 중 “합의가 없으면 구현이 막히는 것(블로커)”을 질문 형태로 정리합니다.
-- 우선순위/기한/관련자를 명시합니다.
--->
+**결정 기록(요약)**
 
-1. **[그룹 생성 신청 매핑]** API `joinType`(예: `WORK-EMAIL`)과 DB `request_type(OFFICIAL|UNOFFICIAL)`, `group.join_type(EMAIL|PASSWORD)`의 관계 확정 ([관련자: @TBD])
-2. **[그룹 비밀번호 저장 위치]** `group.join_type=PASSWORD`일 때 비밀번호/초대코드 저장 방식(ERD 부재) 확정 ([관련자: @TBD])
-3. **[이미지 모델 정합]** ERD는 URL 기반, API는 `logoImage {id,url}` 형태 → id 타입/저장 방식 확정 ([관련자: @TBD])
-4. **[그룹 가입(이메일) verify 요청 스키마]** 현재 API는 `code`만 있음 → `{email, code}`로 변경할지, `email == member.email` 강제 + Redis 키 포함으로 충분한지 결정 ([관련자: @TBD])
-5. **[멱등성/중복 처리 정책]** 탈퇴/가입/멤버 삭제 API 중복 호출 시 204(멱등) vs 409(충돌) 일관 정책 결정 ([관련자: @TBD])
-6. **[그룹 삭제/탈퇴 하위 리소스 처리]** 하위그룹 멤버십을 일괄 정리(soft delete)할지, 조회에서만 제외할지 확정 ([관련자: @TBD])
-7. **[memberCount 집계 방식]** 실시간 group by vs 캐시(TTL/무효화) vs 비동기 집계(이벤트/배치) 중 선택 및 일관성 수준 고정 ([관련자: @TBD])
-8. **[NOT_FOUND 에러 코드 네이밍]** `RESOURCE_NOT_FOUND`(포괄) vs `*_NOT_FOUND`(세분화) 표준 확정 ([관련자: @TBD])
+| 항목 | 결정 | 근거 | 상태 |
+|---|---|---|---|
+| Push Provider | FCM(iOS는 APNs 경유) | 확정 스택 | 확정 |
+| Queue | Redis Streams | 확정 스택 | 확정 |
+| Email Provider | AWS SES(초안) | AWS 인프라 일관성 | TBD |
+| SMS Provider | 국내 벤더/Twilio(초안) | 비용/정책/안정성 기준 | TBD |
+| ReadAt 저장 | 서버 `now()` vs 클라 입력 | 정합성/감사 | TBD |
+| 404 표준 | 404를 반환할지/코드 표준 | 컨벤션 일관성 | TBD |
+| 실패 저장 | `notification_delivery` + (선택) outbox | 재시도/관측/운영 | TBD |
+
+1) 알림 목록 API의 pagination 계약을 확정할까? (현재 API 명세서에는 query/page 미기재) (Owner: @Backend+FE, Due: TBD)  
+2) `readAt`은 클라이언트 입력을 신뢰할까, 서버 `now()`로 강제할까? (Owner: @Backend, Due: TBD)  
+3) “전체 읽음”은 어떤 범위까지 적용할까? (요청 시점 기준 vs update 시점 기준) (Owner: @Backend, Due: TBD)  
+4) 선호도 기본값은 무엇인가? (미저장 조합의 기본 `isEnabled`) (Owner: @Backend+FE, Due: TBD)  
+5) 푸시 토큰 중복 정책: 토큰 전역 유니크(계정 전환) vs member별 다중 토큰(멀티 디바이스) (Owner: @Backend, Due: TBD)  
+6) 알림 보관/정리 정책(보관 기간, 자동 삭제/아카이브) (Owner: @Backend, Due: TBD)  
+7) deepLink 허용 범위(내부 라우팅만 vs 외부 URL 포함) 및 검증 규칙 (Owner: @Backend, Due: TBD)  
+8) Email/SMS 벤더/프로토콜을 무엇으로 확정할까? (Owner: @Backend, Due: TBD)  
+9) 전송 실패 저장 모델을 무엇으로 확정할까? (`notification_delivery`/outbox/event_key) (Owner: @Backend, Due: TBD)  
+10) `event_key` 포맷을 도메인별로 어떻게 표준화할까? (Owner: @Backend, Due: TBD)  
+11) (리뷰 알림) `notification_type`을 `NOTICE`로 유지할지, `REVIEW` 타입 신설이 필요한지(ERD enum 확장) (Owner: @Backend, Due: TBD)
+
+<br>
 
 ---
 
 # **[7] 용어 정의 (Glossary)**
 
-- **Group.status**
-    - `ACTIVE`: 활성
-    - `INACTIVE`: 비활성
-- **Group.join_type**
-    - `EMAIL`: 이메일 인증 기반 가입
-    - `PASSWORD`: 비밀번호/초대 코드 기반 가입
-- **Subgroup.join_type**
-    - `OPEN`: 공개 가입
-    - `PASSWORD`: 비밀번호 가입
-- **GroupRequest.status**
-    - `PENDING`: 승인 대기
-    - `APPROVED`: 승인
-    - `REJECTED`: 반려
+- **Notification(알림):** 사용자에게 노출되는 이벤트 메시지(제목/본문/딥링크).
+- **readAt(읽음 시각):** 알림을 읽었음을 나타내는 시각. `null`이면 미읽음.
+- **NotificationPreference(선호도):** 채널×알림유형에 대한 수신 허용 여부.
+- **Push Notification Target(푸시 대상):** 푸시 수신을 위한 디바이스 토큰(FCM).
+- **deepLink:** 앱 내 특정 화면으로 이동시키는 링크(라우팅 경로).
+- **event_key:** 동일 이벤트의 중복 발송/중복 저장을 방지하기 위한 멱등 키(권장 확장 설계).
+
+<br>
 
 ---
 
 # **[8] 변경이력**
 
-<!--
-이 섹션에 무엇을 작성하나요?
-- 문서 변경 사항을 버전 단위로 기록합니다.
--->
-
 | 버전 | 일자 | 작성자 | 변경 내역 | 비고 |
 |---|---|---|---|---|
-| v1.0 | 2026.01.12 | Devon(우승화) - Backend | 기본 템플릿 형식으로 재작성 | - |
-| v1.1 | 2026.01.13 | Devon(우승화) - Backend | 의존성 그래프 추가, API별 에러/트랜잭션 정보 보강, 공통 에러 정의 정리 | - |
-| v1.2 | 2026.01.13 | Devon(우승화) - Backend | Mermaid 파서 호환 라벨로 의존성 그래프 수정(렌더 오류 방지) | - |
-| v1.3 | 2026.01.13 | Devon(우승화) - Backend | 리스크/대응 섹션 추가 및 잔여 불확실성 명시 | - |
-| v1.4 | 2026.01.13 | Devon(우승화) - Backend | 리스크 중 “미결정” 항목을 Open Questions로 이동 | - |
-| v1.5 | 2026.01.13 | Devon(우승화) - Backend | 구분선 `<br>` 규칙 반영, 배경 섹션 헤더화, API 섹션 가독성 리팩터링, Open Questions 번호화 | - |
-| v1.6 | 2026.01.13 | Devon(우승화) - Backend | DB(PostgreSQL+PostGIS) 확정 반영 | - |
-| v1.7 | 2026.01.14 | Devon(우승화) - Backend | 템플릿 반영(섹션 번호 체계 정리, ERD 정의서 보강, 테스트 섹션 추가) | - |
+| v1.0 | 2026.01.13 | Backend Team | 알림(Notification) 테크스펙 초안 작성 | - |
+| v1.1 | 2026.01.13 | Backend Team | 알림 종류/채널 요약, 설정 정책/전송 흐름, 실패 저장(추가 설계) 보강 | - |
+| v1.2 | 2026.01.13 | Backend Team | 3rd party 벤더 권장안/재시도 기본값/선호도 PUT 의미(명세 이슈) 보강 | - |
+| v1.3 | 2026.01.13 | Backend Team | 품질/운영 및 마이그레이션/결정 기록 보강 | - |
+| v1.4 | 2026.01.13 | Backend Team | `notification_delivery/outbox` 확장 설계(DDL/워커/멱등/지연 재시도) 초안 추가 | - |
+| v1.5 | 2026.01.15 | Backend Team | 템플릿([1]~[8]) 구조 정렬 + `API 명세서` 링크/경로 반영 + 리뷰 작성 알림 카탈로그 추가 | - |
