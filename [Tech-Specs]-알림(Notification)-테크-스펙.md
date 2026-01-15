@@ -292,7 +292,8 @@ sequenceDiagram
 
 ## **[3-1] 데이터베이스 스키마 (ERD)**
 
-- ERD 소스: `프로젝트%20정의서/ERD/SQL.sql`
+- ERD Cloud: [ERD Cloud](https://www.erdcloud.com/d/TXZ3CApePpKwEyacT)
+- ERD 테이블 정의서: [ERD 테이블 정의서](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BERD%5D-%ED%85%8C%EC%9D%B4%EB%B8%94-%EC%A0%95%EC%9D%98%EC%84%9C)
 
 ### 주요 테이블 요약
 
