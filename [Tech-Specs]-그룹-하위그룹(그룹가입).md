@@ -325,6 +325,7 @@ erDiagram
 
 - **목차:**
     - [그룹 생성 신청](#그룹-생성-신청)
+    - [그룹 생성(관리자)](#그룹-생성관리자)
     - [그룹 상세 조회](#그룹-상세-조회)
     - [그룹 정보 수정(운영 관리자)](#그룹-정보-수정운영-관리자)
     - [그룹 삭제(운영 관리자)](#그룹-삭제운영-관리자)
@@ -347,324 +348,375 @@ erDiagram
 
 ---
 
-### **[그룹 생성 신청]**
-
-**API 명세:** `POST /api/v1/group-creation-requests`  
-**API 문서 링크:** [API 명세서(3-18)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-18)  
-**권한:** 로그인 사용자  
-**요청:** body `name`, `joinType`, `email`, `address`, `detail_address`, `postal_code`
-
-**처리 로직**
-1. 요청 값 검증(형식/길이, email 유효성)
-2. 신청자(memberId) 활성 상태 확인
-3. 중복 신청 확인(정책): 동일 `email`에 대해 `PENDING` 신청이 있으면 409(`REQUEST_ALREADY_EXISTS`)
-4. `group_request` 생성
-   - `company_name = name`(명세/ERD 매핑)
-   - `request_type = UNOFFICIAL`(임시 기본값, 추후 확정)
-   - `status = PENDING`
-5. `201` 반환(`data.id`, `status`, `createdAt`)
-
-**트랜잭션 관리:** `group_request` insert 단일 트랜잭션  
-**동시성/멱등성:** 중복 신청은 409 처리(멱등 응답으로 바꿀지 Open Questions)  
-**에러 코드(주요):** `INVALID_REQUEST`(400), `UNAUTHORIZED`(401), `REQUEST_ALREADY_EXISTS`(409), `INTERNAL_SERVER_ERROR`(500)
-
-### **[그룹 상세 조회]**
-
-**API 명세:** `GET /api/v1/groups/{groupId}`  
-**API 문서 링크:** [API 명세서(3-19)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-19)  
-**권한:** 로그인 사용자
-
-**처리 로직**
-1. `group` 조회(`deleted_at is null`)
-2. 응답 매핑(명세의 `status: active`는 `"ACTIVE"`로 정규화)
-
-**트랜잭션 관리:** 없음(읽기)  
-**에러 코드(주요):** `INVALID_REQUEST`(400), `UNAUTHORIZED`(401), `GROUP_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
-
-### **[그룹 정보 수정(운영 관리자)]**
-
-**API 명세:** `PATCH /api/v1/groups/{groupId}`  
-**API 문서 링크:** [API 명세서(3-20)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-20)  
-**권한:** 운영 관리자(`member.role=ADMIN`)  
-**요청:** body `name?`, `address?`, `detail_address?`, `emailDomain?`, `status?`, `(임시) imageIds?`
-
-**처리 로직**
-1. 운영 관리자 권한 확인
-2. `group` 조회(soft delete 제외)
-3. 변경 값 검증(길이/포맷/status enum)
-4. `group` update + `updated_at` 갱신
-5. 204 반환
-
-**트랜잭션 관리:** update 단일 트랜잭션  
-**동시성/멱등성:** 동시 수정 충돌 정책(낙관락 등) 필요 시 도입(현재 ERD에는 version 컬럼 없음)  
-**에러 코드(주요):** `INVALID_REQUEST`(400), `UNAUTHORIZED`(401), `FORBIDDEN`(403), `GROUP_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
-
-### **[그룹 삭제(운영 관리자)]**
-
-**API 명세:** `DELETE /api/v1/groups/{groupId}`  
-**API 문서 링크:** [API 명세서(3-21)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-21)  
-**권한:** 운영 관리자
-
-**처리 로직**
-1. 운영 관리자 권한 확인
-2. `group` 조회
-3. soft delete 처리: `group.deleted_at = now()`
-4. 하위 리소스 처리 정책 적용(하위그룹/멤버십을 함께 soft delete할지 결정)
-5. 204 반환
-
-**트랜잭션 관리:** `group` update(+ 정책에 따른 추가 update) 단일 트랜잭션  
-**동시성/멱등성:** 이미 삭제된 그룹은 404 또는 204(멱등) 정책 확정 필요  
-**에러 코드(주요):** `UNAUTHORIZED`(401), `FORBIDDEN`(403), `GROUP_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
-
-### **[그룹 탈퇴(본인)]**
-
-**API 명세:** `DELETE /api/v1/groups/{groupId}/members/me`  
-**API 문서 링크:** [API 명세서(3-22)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-22)  
-**권한:** 로그인 사용자(본인)
-
-**처리 로직**
-1. `group` 존재 확인
-2. `group_member` 조회(`group_id`, `member_id`, `deleted_at is null`)
-3. `group_member.deleted_at = now()`로 탈퇴 처리
-4. (정책) 해당 그룹의 하위그룹 멤버십도 함께 탈퇴 처리
-5. 204 반환
-
-**트랜잭션 관리:** 멤버십 update(들) 단일 트랜잭션  
-**동시성/멱등성:** 중복 탈퇴 요청에 대해 204(멱등) vs 409(충돌) 정책 확정 필요  
-**에러 코드(주요):** `UNAUTHORIZED`(401), `GROUP_NOT_FOUND`(404), `FORBIDDEN`(403), `INTERNAL_SERVER_ERROR`(500)
-
-### **[그룹 멤버 조회(운영 관리자)]**
-
-**API 명세:** `GET /api/v1/groups/{groupId}/members`  
-**API 문서 링크:** [API 명세서(3-23)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-23)  
-**권한:** 운영 관리자  
-**요청:** query `cursor?`, `size?`(기본 10, 최대 100)
-
-**처리 로직**
-1. 운영 관리자 권한 확인
-2. `group` 존재 확인(`deleted_at is null`)
-3. `group_member`에서 `group_id`의 멤버를 cursor 기반으로 조회(`deleted_at is null`)
-4. `member` 조인으로 `nickname`, `profile_image_url` 조회
-5. `data + page(nextCursor/size/hasNext)` 반환(공통 컨벤션)
-
-**트랜잭션 관리:** 없음(읽기)  
-**인덱스(권장):** `group_member(group_id, created_at, id)` 또는 `group_member(group_id, id)`(+ 정렬 기준 확정)  
-**명세 이슈:** API 예시의 `profileImage` JSON 형식이 깨져 있음 → `profileImageUrl`(문자열)로 우선 제공하거나 이미지 모델 확정 후 `profileImage {id,url}`로 통일  
-**에러 코드(주요):** `UNAUTHORIZED`(401), `FORBIDDEN`(403), `GROUP_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
-
-### **[그룹 멤버 삭제(운영 관리자)]**
-
-**API 명세:** `DELETE /api/v1/groups/{groupId}/members/{userId}`  
-**API 문서 링크:** [API 명세서(3-24)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-24)  
-**권한:** 운영 관리자
-
-**처리 로직**
-1. 운영 관리자 권한 확인
-2. `group` 존재 확인
-3. 대상 사용자(`member`) 존재 확인
-4. `group_member` 조회(`group_id`, `member_id=userId`, `deleted_at is null`)
-5. `group_member.deleted_at = now()`로 탈퇴 처리
-6. (정책) 해당 그룹의 하위그룹 멤버십도 함께 탈퇴 처리
-7. 204 반환
-
-**트랜잭션 관리:** 멤버십 update(들) 단일 트랜잭션(원자적 처리)  
-**동시성/멱등성:** 이미 탈퇴 상태면 404 또는 204(멱등) 정책 확정 필요  
-**에러 코드(주요):** `UNAUTHORIZED`(401), `FORBIDDEN`(403), `GROUP_NOT_FOUND`(404), `USER_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
-
-### **[그룹 리뷰 목록 조회]**
-
-**API 명세:** `GET /api/v1/groups/{groupId}/reviews`  
-**API 문서 링크:** [API 명세서(3-25)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-25)  
-**권한:** 로그인 사용자  
-**요청:** query `cursor?`, `size?`(기본 10, 최대 100)
-
-**처리 로직(권장: DB 기반 직접 조회)**
-1. `group` 존재 확인
-2. `review`에서 `group_id=groupId` AND `deleted_at is null` 조건으로 cursor 기반 조회
-3. `member` 조인으로 작성자 닉네임/프로필 조회
-4. `review_keyword` + `keyword`로 키워드 목록 조회(배치 조회)
-5. 썸네일 이미지(정책): `review_image.sort_order=0` 또는 첫 번째 이미지를 선택해 `image` 조인
-6. `data + page` 반환
-
-**트랜잭션 관리:** 없음(읽기)  
-**인덱스(권장):** `review(group_id, created_at, id)`, `review_keyword(review_id)`, `review_image(review_id, sort_order)`  
-**시간 표기:** ISO-8601 문자열로 통일(UTC 또는 서비스 TZ는 운영 정책으로 확정)  
-**에러 코드(주요):** `UNAUTHORIZED`(401), `GROUP_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
-
-### **[내 그룹 조회]**
-
-**API 명세:** `GET /api/v1/me/groups`  
-**API 문서 링크:** [API 명세서(3-26)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-26)  
-**권한:** 로그인 사용자  
-**요청:** query `cursor?`, `size?`(기본 10, 최대 100)
-
-**처리 로직(권장: 2-step 조회 + in-memory join)**
-1. `group_member`에서 `member_id=me`의 소속 그룹을 cursor 기반으로 조회(`deleted_at is null`)
-2. 해당 `group_id` 목록으로 `group`을 배치 조회(`deleted_at is null`)
-3. (명세 준수) 응답에 `subgroups[]`를 포함해야 하면 `subgroup`과 `memberCount`를 배치로 조회해 조합한다.
-4. `data + page` 반환
-
-**트랜잭션 관리:** 없음(읽기)  
-**성능 고려:** N+1 방지를 위해 group/subgroup/memberCount 배치 조회(집계 방식은 Open Questions에서 확정)  
-**에러 코드(주요):** `UNAUTHORIZED`(401), `INTERNAL_SERVER_ERROR`(500)
-
-### **[내 하위그룹 목록 조회]**
-
-**API 명세:** `GET /api/v1/me/groups/{groupId}/subgroups`  
-**API 문서 링크:** [API 명세서(3-27)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-27)  
-**권한:** 로그인 사용자  
-**요청:** query `cursor?`, `size?`
-
-**의미:** “내가 가입한 하위그룹 중, `groupId`에 속한 하위그룹만 조회”
-
-**처리 로직**
-1. `group` 존재 확인
-2. `subgroup_member`에서 `member_id=me`의 소속 하위그룹을 조회(`deleted_at is null`)
-3. `subgroup` 조인/필터로 `subgroup.group_id=groupId` 조건 적용
-4. `data + page` 반환
-
-**트랜잭션 관리:** 없음(읽기)  
-**에러 코드(주요):** `UNAUTHORIZED`(401), `GROUP_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
-
-### **[하위그룹 목록 조회]**
-
-**API 명세:** `GET /api/v1/groups/{groupId}/subgroups`  
-**API 문서 링크:** [API 명세서(3-28)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-28)  
-**권한:** 로그인 사용자  
-**요청:** query `cursor?`, `size?`
-
-**처리 로직**
-1. `group` 존재 확인
-2. `subgroup`에서 `group_id=groupId` 목록을 cursor 기반으로 조회
-   - 노출 정책: `status=ACTIVE`만 노출할지 확정 필요
-3. `memberCount` 집계(실시간 group by 또는 캐시/비동기 집계)
-4. `data + page` 반환
-
-**트랜잭션 관리:** 없음(읽기)  
-**에러 코드(주요):** `UNAUTHORIZED`(401), `GROUP_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
-
-### **[하위그룹 상세 조회]**
-
-**API 명세:** `GET /api/v1/subgroups/{subgroupId}`  
-**API 문서 링크:** [API 명세서(3-29)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-29)  
-**권한:** 로그인 사용자
-
-**처리 로직**
-1. `subgroup` 조회
-2. `memberCount` 조회(soft delete 제외)
-3. 응답 DTO 반환
-
-**권한 검증:** 기본은 로그인 사용자 접근 허용(비공개 하위그룹 정책이 생기면 별도 확정)  
-**트랜잭션 관리:** 없음(읽기)  
-**에러 코드(주요):** `UNAUTHORIZED`(401), `SUBGROUP_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
-
-### **[하위그룹 생성]**
-
-**API 명세:** `POST /api/v1/groups/{groupId}/subgroups`  
-**API 문서 링크:** [API 명세서(3-32)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-32)  
-**권한:** 정책 확정 필요(후보: 그룹 멤버, 운영 관리자)  
-**요청:** body `name`, `description`, `profileImageId`, `joinType`, `groupPassword`
-
-**처리 로직**
-1. `group` 존재 확인
-2. 권한 확인(정책)
-3. `joinType=PASSWORD`이면 `groupPassword`를 해시(BCrypt)하여 `subgroup.join_password` 저장
-4. `subgroup` insert
-5. (정책) 생성자 자동 가입 여부 결정
-6. (권장) 201 반환(`data.id`)
-
-**트랜잭션 관리:** subgroup insert(+ 정책에 따른 membership insert) 단일 트랜잭션  
-**동시성/멱등성:** `(group_id, name)` 중복 허용 여부 확정 필요  
-**에러 코드(주요):** `INVALID_REQUEST`(400), `UNAUTHORIZED`(401), `FORBIDDEN`(403), `GROUP_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
-
-### **[하위그룹 탈퇴(본인)]**
-
-**API 명세:** `DELETE /api/v1/subgroups/{subgroupId}/members/me`  
-**API 문서 링크:** [API 명세서(3-30)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-30)  
-**권한:** 로그인 사용자(본인)
-
-**처리 로직**
-1. `subgroup` 존재 확인
-2. `subgroup_member` 조회 후 `deleted_at=now()` 처리
-3. 204 반환
-
-**트랜잭션 관리:** update 단일 트랜잭션  
-**동시성/멱등성:** 중복 요청 정책 확정(멱등 204 vs 409)  
-**에러 코드(주요):** `UNAUTHORIZED`(401), `SUBGROUP_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
-
-### **[하위그룹 리뷰 목록 조회]**
-
-**API 명세:** `GET /api/v1/subgroups/{subgroupId}/reviews`  
-**API 문서 링크:** [API 명세서(3-31)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-31)  
-**권한:** 로그인 사용자  
-**요청:** query `cursor?`, `size?`
-
-**처리 로직(권장: DB 기반 직접 조회)**
-1. `subgroup` 존재 확인
-2. `review`에서 `subgroup_id=subgroupId` AND `deleted_at is null` 조건으로 cursor 기반 조회
-3. `member`, `review_keyword`/`keyword`, `review_image`/`image`를 배치 조회해 응답 DTO 조립
-4. `data + page` 반환
-
-**트랜잭션 관리:** 없음(읽기)  
-**에러 코드(주요):** `UNAUTHORIZED`(401), `SUBGROUP_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
-
-### **[그룹 가입: 이메일 인증번호 발송]**
-
-**API 명세:** `POST /api/v1/groups/{groupId}/join/auth-email`  
-**API 문서 링크:** [API 명세서(3-40)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-40)  
-**권한:** 로그인 사용자  
-**요청:** body `email`
-
-**처리 로직**
-1. `group` 조회 및 `join_type=EMAIL` 확인
-2. email 검증
-   - 정책(권장): `email == member.email`만 허용(verify 요청에 email이 없기 때문)
-   - `group.email_domain`이 있으면 도메인 일치 검증
-3. 인증 코드 생성(예: 6자리), TTL 설정(예: 10분)
-4. Redis 저장: `group:join:email:{groupId}:{email} = code`(TTL)
-5. 이메일 벤더로 발송
-6. 200 반환(`data.expiresAt`)
-
-**트랜잭션 관리:** 없음(외부 연동 + Redis)  
-**동시성/멱등성:** TTL 내 재발송 제한(409 `EMAIL_ALREADY_EXISTS`)  
-**외부 연동 정책(초안):** timeout 3s, retry 2회(지수 backoff), 최종 실패 시 500 + 알람  
-**에러 코드(주요):** `INVALID_REQUEST`(400), `UNAUTHORIZED`(401), `GROUP_NOT_FOUND`(404), `EMAIL_ALREADY_EXISTS`(409), `INTERNAL_SERVER_ERROR`(500)
-
-### **[그룹 가입: 이메일 인증번호 검증 후 가입]**
-
-**API 명세:** `POST /api/v1/groups/{groupId}/join/auth-email/verify`  
-**API 문서 링크:** [API 명세서(3-41)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-41)  
-**권한:** 로그인 사용자  
-**요청:** body `code`(명세 기준)
-
-**처리 로직**
-1. `group` 조회 및 `join_type=EMAIL` 확인
-2. email 결정: `member.email` 사용(발송 단계에서 동일 email 강제)
-3. Redis에서 code 조회/비교(만료/시도 횟수 제한 포함)
-4. `group_member` 생성 또는 soft delete 복구
-5. 201 반환(`data.verified=true`, `joinedAt`)
-
-**트랜잭션 관리:** 멤버십 upsert 단일 트랜잭션  
-**동시성/멱등성:** `(group_id, member_id)` 유니크로 중복 가입 방지(충돌 시 멱등 처리 여부 확정)  
-**저장소 변경:** 검증 성공 시 Redis 코드 삭제(재사용 방지)  
-**에러 코드(주요):** `INVALID_REQUEST`(400), `UNAUTHORIZED`(401), `GROUP_NOT_FOUND`(404), `EMAIL_CODE_MISMATCH`(409), `INTERNAL_SERVER_ERROR`(500)
-
-### **[그룹 가입: 비밀번호 검증 후 가입]**
-
-**API 명세:** `POST /groups/{groupId}/password-authentications`  
-**API 문서 링크:** [API 명세서(3-43)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-43)  
-**권한:** 로그인 사용자  
-**요청:** body `code`(명세 기준이나 실제 의미는 비밀번호/초대코드로 해석)
-
-**처리 로직**
-1. `group` 조회 및 `join_type=PASSWORD` 확인
-2. 그룹 비밀번호 저장 위치/정책 확인(현재 ERD에 부재 → Open Questions)
-3. 검증 성공 시 `group_member` 생성 또는 복구
-4. 201 반환
-
-**트랜잭션 관리:** 멤버십 upsert 단일 트랜잭션  
-**동시성/멱등성:** `(group_id, member_id)` 유니크로 중복 가입 방지  
-**에러 코드(주요):** `INVALID_REQUEST`(400), `UNAUTHORIZED`(401), `GROUP_NOT_FOUND`(404), `GROUP_PASSWORD_MISMATCH`(409), `INTERNAL_SERVER_ERROR`(500)
+### **그룹 생성 신청**
+
+- **API 명세:**
+  - `POST /group-requests`
+  - API 문서 링크: [API 명세서(3-18)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-18)
+- **권한:** 로그인 사용자
+- **구현 상세:**
+  - **요청**
+    - **Request Body**
+      - body `name`, `joinType`, `email`, `address`, `detail_address`, `postal_code`
+  - **응답**
+    - status: `201`
+    - 예시(JSON): `API 명세서(3-18)` 참조
+  - **처리 로직:**
+    1. 요청 값 검증(형식/길이, email 유효성)
+    2. 신청자(memberId) 활성 상태 확인
+    3. 중복 신청 확인(정책): 동일 `email`에 대해 `PENDING` 신청이 있으면 409(`REQUEST_ALREADY_EXISTS`)
+    4. `group_request` 생성
+       - `company_name = name`(명세/ERD 매핑)
+       - `request_type = UNOFFICIAL`(임시 기본값, 추후 확정)
+       - `status = PENDING`
+    5. `201` 반환(`data.id`, `status`, `createdAt`)
+  - **트랜잭션 관리:** `group_request` insert 단일 트랜잭션
+  - **동시성/멱등성(필요시):** 중복 신청은 409 처리(멱등 응답으로 바꿀지 Open Questions)
+  - **에러 코드(주요):** `INVALID_REQUEST`(400), `UNAUTHORIZED`(401), `REQUEST_ALREADY_EXISTS`(409), `INTERNAL_SERVER_ERROR`(500)
+
+### **그룹 생성(관리자)**
+
+- **API 명세:**
+  - `POST /groups`
+  - API 문서 링크: [API 명세서(3-19)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-19)
+- **권한:** 운영 관리자(`member.role=ADMIN`)
+- **구현 상세:**
+  - **요청/응답:** `API 명세서(3-19)` 참조
+  - **처리 로직:** (관리자 생성 플로우는 명세/운영 정책 확정 후 문서에 고정)
+  - **트랜잭션 관리:** `group` insert 단일 트랜잭션(예상)
+  - **동시성/멱등성(필요시):** 중복 생성 방지 정책(유니크 키/검증) 확정 필요
+
+### **그룹 상세 조회**
+
+- **API 명세:**
+  - `GET /groups/{groupId}`
+  - API 문서 링크: [API 명세서(3-20)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-20)
+- **권한:** 로그인 사용자
+- **구현 상세:**
+  - **요청/응답:** `API 명세서(3-20)` 참조
+  - **처리 로직:**
+    1. `group` 조회(`deleted_at is null`)
+    2. 응답 매핑(명세의 `status: active`는 `"ACTIVE"`로 정규화)
+  - **트랜잭션 관리:** 없음(읽기)
+  - **에러 코드(주요):** `INVALID_REQUEST`(400), `UNAUTHORIZED`(401), `GROUP_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
+
+### **그룹 정보 수정(운영 관리자)**
+
+- **API 명세:**
+  - `PATCH /groups/{groupId}`
+  - API 문서 링크: [API 명세서(3-21)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-21)
+- **권한:** 운영 관리자(`member.role=ADMIN`)
+- **구현 상세:**
+  - **요청**
+    - **Request Body**
+      - body `name?`, `address?`, `detail_address?`, `emailDomain?`, `status?`, `(임시) imageIds?`
+  - **응답**
+    - status: `204`
+  - **처리 로직:**
+    1. 운영 관리자 권한 확인
+    2. `group` 조회(soft delete 제외)
+    3. 변경 값 검증(길이/포맷/status enum)
+    4. `group` update + `updated_at` 갱신
+    5. 204 반환
+  - **트랜잭션 관리:** update 단일 트랜잭션
+  - **동시성/멱등성(필요시):** 동시 수정 충돌 정책(낙관락 등) 필요 시 도입(현재 ERD에는 version 컬럼 없음)
+  - **에러 코드(주요):** `INVALID_REQUEST`(400), `UNAUTHORIZED`(401), `FORBIDDEN`(403), `GROUP_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
+
+### **그룹 삭제(운영 관리자)**
+
+- **API 명세:**
+  - `DELETE /groups/{groupId}`
+  - API 문서 링크: [API 명세서(3-22)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-22)
+- **권한:** 운영 관리자(`member.role=ADMIN`)
+- **구현 상세:**
+  - **요청/응답:** `API 명세서(3-22)` 참조
+  - **처리 로직:**
+    1. 운영 관리자 권한 확인
+    2. `group` 조회(`deleted_at is null`)
+    3. soft delete 처리: `group.deleted_at = now()`
+    4. 하위 리소스 처리 정책 적용(하위그룹/멤버십을 함께 soft delete할지 결정)
+    5. 204 반환
+  - **트랜잭션 관리:** `group` update(+ 정책에 따른 추가 update) 단일 트랜잭션
+  - **동시성/멱등성(필요시):** 이미 삭제된 그룹은 404 또는 204(멱등) 정책 확정 필요
+  - **에러 코드(주요):** `UNAUTHORIZED`(401), `FORBIDDEN`(403), `GROUP_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
+
+### **그룹 탈퇴(본인)**
+
+- **API 명세:**
+  - `DELETE /groups/{groupId}/members/me`
+  - API 문서 링크: [API 명세서(3-23)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-23)
+- **권한:** 로그인 사용자(본인)
+- **구현 상세:**
+  - **요청/응답:** `API 명세서(3-23)` 참조
+  - **처리 로직:**
+    1. `group` 존재 확인
+    2. `group_member` 조회(`group_id`, `member_id`, `deleted_at is null`)
+    3. `group_member.deleted_at = now()`로 탈퇴 처리
+    4. (정책) 해당 그룹의 하위그룹 멤버십도 함께 탈퇴 처리
+    5. 204 반환
+  - **트랜잭션 관리:** 멤버십 update(들) 단일 트랜잭션
+  - **동시성/멱등성(필요시):** 중복 탈퇴 요청에 대해 204(멱등) vs 409(충돌) 정책 확정 필요
+  - **에러 코드(주요):** `UNAUTHORIZED`(401), `GROUP_NOT_FOUND`(404), `FORBIDDEN`(403), `INTERNAL_SERVER_ERROR`(500)
+
+### **그룹 멤버 조회(운영 관리자)**
+
+- **API 명세:**
+  - `GET /groups/{groupId}/members`
+  - API 문서 링크: [API 명세서(3-24)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-24)
+- **권한:** 운영 관리자(`member.role=ADMIN`)
+- **구현 상세:**
+  - **요청**
+    - **Query Params(선택):** `cursor?`, `size?`(기본 10, 최대 100)
+  - **응답:** `API 명세서(3-24)` 참조
+  - **처리 로직:**
+    1. 운영 관리자 권한 확인
+    2. `group` 존재 확인(`deleted_at is null`)
+    3. `group_member`에서 `group_id`의 멤버를 cursor 기반으로 조회(`deleted_at is null`)
+    4. `member` 조인으로 `nickname`, `profile_image_url` 조회
+    5. `data + page(nextCursor/size/hasNext)` 반환(공통 컨벤션)
+  - **트랜잭션 관리:** 없음(읽기)
+  - **동시성/멱등성(필요시):** 조회 API는 멱등, cursor 기반 pagination만 일관 적용
+  - **에러 코드(주요):** `UNAUTHORIZED`(401), `FORBIDDEN`(403), `GROUP_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
+- **비고(명세/구현 정리):**
+  - 인덱스(권장): `group_member(group_id, created_at, id)` 또는 `group_member(group_id, id)`(+ 정렬 기준 확정)
+  - 명세 이슈: API 예시의 `profileImage` JSON 형식이 깨져 있음 → `profileImageUrl`(문자열)로 우선 제공하거나 이미지 모델 확정 후 `profileImage {id,url}`로 통일
+
+### **그룹 멤버 삭제(운영 관리자)**
+
+- **API 명세:**
+  - `GET /groups/{groupId}/members/{userId}` *(API 명세서 기준)*
+  - API 문서 링크: [API 명세서(3-25)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-25)
+- **권한:** 운영 관리자(`member.role=ADMIN`)
+- **구현 상세:**
+  - **요청/응답:** `API 명세서(3-25)` 참조
+  - **처리 로직:**
+    1. 운영 관리자 권한 확인
+    2. `group` 존재 확인
+    3. 대상 사용자(`member`) 존재 확인
+    4. `group_member` 조회(`group_id`, `member_id=userId`, `deleted_at is null`)
+    5. `group_member.deleted_at = now()`로 탈퇴 처리
+    6. (정책) 해당 그룹의 하위그룹 멤버십도 함께 탈퇴 처리
+    7. 204 반환(정책)
+  - **트랜잭션 관리:** 멤버십 update(들) 단일 트랜잭션(원자적 처리)
+  - **동시성/멱등성(필요시):** 이미 탈퇴 상태면 404 또는 204(멱등) 정책 확정 필요
+  - **에러 코드(주요):** `UNAUTHORIZED`(401), `FORBIDDEN`(403), `GROUP_NOT_FOUND`(404), `USER_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
+- **비고(명세 이슈):**
+  - 삭제 성격이므로 Method는 `DELETE`가 자연스럽지만, 현재 `API 명세서(3-25)`는 `GET`으로 정의되어 있어(불일치) 우선 명세를 따른다.
+
+### **그룹 리뷰 목록 조회**
+
+- **API 명세:**
+  - `GET /groups/{groupId}/reviews`
+  - API 문서 링크: [API 명세서(3-26)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-26)
+- **권한:** 로그인 사용자
+- **구현 상세:**
+  - **요청**
+    - **Query Params(선택):** `cursor?`, `size?`(기본 10, 최대 100)
+  - **응답:** `API 명세서(3-26)` 참조
+  - **처리 로직(권장: DB 기반 직접 조회):**
+    1. `group` 존재 확인
+    2. `review`에서 `group_id=groupId` AND `deleted_at is null` 조건으로 cursor 기반 조회
+    3. `member` 조인으로 작성자 닉네임/프로필 조회
+    4. `review_keyword` + `keyword`로 키워드 목록 조회(배치 조회)
+    5. 썸네일 이미지(정책): `review_image.sort_order=0` 또는 첫 번째 이미지를 선택해 `image` 조인
+    6. `data + page` 반환
+  - **트랜잭션 관리:** 없음(읽기)
+  - **동시성/멱등성(필요시):** 조회 API는 멱등, cursor 기반 pagination만 일관 적용
+  - **에러 코드(주요):** `UNAUTHORIZED`(401), `GROUP_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
+- **비고(성능):**
+  - 인덱스(권장): `review(group_id, created_at, id)`, `review_keyword(review_id)`, `review_image(review_id, sort_order)`
+  - 시간 표기: ISO-8601 문자열로 통일(UTC 또는 서비스 TZ는 운영 정책으로 확정)
+
+### **내 그룹 조회**
+
+- **API 명세:**
+  - `GET /members/me/groups`
+  - API 문서 링크: [API 명세서(3-27)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-27)
+- **권한:** 로그인 사용자
+- **구현 상세:**
+  - **요청**
+    - **Query Params(선택):** `cursor?`, `size?`(기본 10, 최대 100)
+  - **응답:** `API 명세서(3-27)` 참조
+  - **처리 로직(권장: 2-step 조회 + in-memory join):**
+    1. `group_member`에서 `member_id=me`의 소속 그룹을 cursor 기반으로 조회(`deleted_at is null`)
+    2. 해당 `group_id` 목록으로 `group`을 배치 조회(`deleted_at is null`)
+    3. (명세 준수) 응답에 `subgroups[]`를 포함해야 하면 `subgroup`과 `memberCount`를 배치로 조회해 조합한다.
+    4. `data + page` 반환
+  - **트랜잭션 관리:** 없음(읽기)
+  - **동시성/멱등성(필요시):** 조회 API는 멱등, cursor 기반 pagination만 일관 적용
+  - **에러 코드(주요):** `UNAUTHORIZED`(401), `INTERNAL_SERVER_ERROR`(500)
+- **비고(성능):** N+1 방지를 위해 group/subgroup/memberCount 배치 조회(집계 방식은 Open Questions에서 확정)
+
+### **내 하위그룹 목록 조회**
+
+- **API 명세:**
+  - `GET /members/me/groups/{groupId}/subgroups`
+  - API 문서 링크: [API 명세서(3-28)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-28)
+- **권한:** 로그인 사용자
+- **구현 상세:**
+  - **요청**
+    - **Query Params(선택):** `cursor?`, `size?`
+  - **응답:** `API 명세서(3-28)` 참조
+  - **의미:** “내가 가입한 하위그룹 중, `groupId`에 속한 하위그룹만 조회”
+  - **처리 로직:**
+    1. `group` 존재 확인
+    2. `subgroup_member`에서 `member_id=me`의 소속 하위그룹을 조회(`deleted_at is null`)
+    3. `subgroup` 조인/필터로 `subgroup.group_id=groupId` 조건 적용
+    4. `data + page` 반환
+  - **트랜잭션 관리:** 없음(읽기)
+  - **동시성/멱등성(필요시):** 조회 API는 멱등, cursor 기반 pagination만 일관 적용
+  - **에러 코드(주요):** `UNAUTHORIZED`(401), `GROUP_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
+
+### **하위그룹 목록 조회**
+
+- **API 명세:**
+  - `GET /groups/{groupId}/subgroups`
+  - API 문서 링크: [API 명세서(3-29)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-29)
+- **권한:** 로그인 사용자
+- **구현 상세:**
+  - **요청**
+    - **Query Params(선택):** `cursor?`, `size?`
+  - **응답:** `API 명세서(3-29)` 참조
+  - **처리 로직:**
+    1. `group` 존재 확인
+    2. `subgroup`에서 `group_id=groupId` 목록을 cursor 기반으로 조회
+       - 노출 정책: `status=ACTIVE`만 노출할지 확정 필요
+    3. `memberCount` 집계(실시간 group by 또는 캐시/비동기 집계)
+    4. `data + page` 반환
+  - **트랜잭션 관리:** 없음(읽기)
+  - **동시성/멱등성(필요시):** 조회 API는 멱등, cursor 기반 pagination만 일관 적용
+  - **에러 코드(주요):** `UNAUTHORIZED`(401), `GROUP_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
+
+### **하위그룹 상세 조회**
+
+- **API 명세:**
+  - `GET /subgroups/{subgroupId}`
+  - API 문서 링크: [API 명세서(3-30)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-30)
+- **권한:** 로그인 사용자
+- **구현 상세:**
+  - **요청/응답:** `API 명세서(3-30)` 참조
+  - **처리 로직:**
+    1. `subgroup` 조회
+    2. `memberCount` 조회(soft delete 제외)
+    3. 응답 DTO 반환
+  - **트랜잭션 관리:** 없음(읽기)
+  - **동시성/멱등성(필요시):** 조회 API는 멱등
+  - **에러 코드(주요):** `UNAUTHORIZED`(401), `SUBGROUP_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
+- **비고(권한):** 기본은 로그인 사용자 접근 허용(비공개 하위그룹 정책이 생기면 별도 확정)
+
+### **하위그룹 생성**
+
+- **API 명세:**
+  - `POST /groups/{groupId}/subgroups`
+  - API 문서 링크: [API 명세서(3-33)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-33)
+- **권한:** 정책 확정 필요(후보: 그룹 멤버, 운영 관리자)
+- **구현 상세:**
+  - **요청**
+    - **Request Body:** body `name`, `description`, `profileImageId`, `joinType`, `groupPassword`
+  - **응답:** `API 명세서(3-33)` 참조
+  - **처리 로직:**
+    1. `group` 존재 확인
+    2. 권한 확인(정책)
+    3. `joinType=PASSWORD`이면 `groupPassword`를 해시(BCrypt)하여 `subgroup.join_password` 저장
+    4. `subgroup` insert
+    5. (정책) 생성자 자동 가입 여부 결정
+    6. (권장) 201 반환(`data.id`)
+  - **트랜잭션 관리:** subgroup insert(+ 정책에 따른 membership insert) 단일 트랜잭션
+  - **동시성/멱등성(필요시):** `(group_id, name)` 중복 허용 여부 확정 필요
+  - **에러 코드(주요):** `INVALID_REQUEST`(400), `UNAUTHORIZED`(401), `FORBIDDEN`(403), `GROUP_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
+
+### **하위그룹 탈퇴(본인)**
+
+- **API 명세:**
+  - `DELETE /subgroups/{subgroupId}/members/me`
+  - API 문서 링크: [API 명세서(3-31)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-31)
+- **권한:** 로그인 사용자(본인)
+- **구현 상세:**
+  - **요청/응답:** `API 명세서(3-31)` 참조
+  - **처리 로직:**
+    1. `subgroup` 존재 확인
+    2. `subgroup_member` 조회 후 `deleted_at=now()` 처리
+    3. 204 반환
+  - **트랜잭션 관리:** update 단일 트랜잭션
+  - **동시성/멱등성(필요시):** 중복 요청 정책 확정(멱등 204 vs 409)
+  - **에러 코드(주요):** `UNAUTHORIZED`(401), `SUBGROUP_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
+
+### **하위그룹 리뷰 목록 조회**
+
+- **API 명세:**
+  - `GET /subgroups/{subgroupId}/reviews`
+  - API 문서 링크: [API 명세서(3-32)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-32)
+- **권한:** 로그인 사용자
+- **구현 상세:**
+  - **요청**
+    - **Query Params(선택):** `cursor?`, `size?`
+  - **응답:** `API 명세서(3-32)` 참조
+  - **처리 로직(권장: DB 기반 직접 조회):**
+    1. `subgroup` 존재 확인
+    2. `review`에서 `subgroup_id=subgroupId` AND `deleted_at is null` 조건으로 cursor 기반 조회
+    3. `member`, `review_keyword`/`keyword`, `review_image`/`image`를 배치 조회해 응답 DTO 조립
+    4. `data + page` 반환
+  - **트랜잭션 관리:** 없음(읽기)
+  - **동시성/멱등성(필요시):** 조회 API는 멱등, cursor 기반 pagination만 일관 적용
+  - **에러 코드(주요):** `UNAUTHORIZED`(401), `SUBGROUP_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
+
+### **그룹 가입: 이메일 인증번호 발송**
+
+- **API 명세:**
+  - `POST /groups/{groupId}/email-verifications`
+  - API 문서 링크: [API 명세서(3-41)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-41)
+- **권한:** 로그인 사용자
+- **구현 상세:**
+  - **요청/응답:** `API 명세서(3-41)` 참조
+  - **처리 로직:**
+    1. `group` 조회 및 `join_type=EMAIL` 확인
+    2. email 검증
+       - 정책(권장): `email == member.email`만 허용(verify 요청에 email이 없기 때문)
+       - `group.email_domain`이 있으면 도메인 일치 검증
+    3. 인증 코드 생성(예: 6자리), TTL 설정(예: 10분)
+    4. Redis 저장: `group:join:email:{groupId}:{email} = code`(TTL)
+    5. 이메일 벤더로 발송
+    6. 200 반환(`data.expiresAt`)
+  - **트랜잭션 관리:** 없음(외부 연동 + Redis)
+  - **동시성/멱등성(필요시):** TTL 내 재발송 제한(409 `EMAIL_ALREADY_EXISTS`)
+  - **외부 연동 정책(초안):** timeout 3s, retry 2회(지수 backoff), 최종 실패 시 500 + 알람
+  - **에러 코드(주요):** `INVALID_REQUEST`(400), `UNAUTHORIZED`(401), `GROUP_NOT_FOUND`(404), `EMAIL_ALREADY_EXISTS`(409), `INTERNAL_SERVER_ERROR`(500)
+
+### **그룹 가입: 이메일 인증번호 검증 후 가입**
+
+- **API 명세:**
+  - `POST /groups/{groupId}/email-authentications`
+  - API 문서 링크: [API 명세서(3-42)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-42)
+- **권한:** 로그인 사용자
+- **구현 상세:**
+  - **요청/응답:** `API 명세서(3-42)` 참조
+  - **처리 로직:**
+    1. `group` 조회 및 `join_type=EMAIL` 확인
+    2. email 결정: `member.email` 사용(발송 단계에서 동일 email 강제)
+    3. Redis에서 code 조회/비교(만료/시도 횟수 제한 포함)
+    4. `group_member` 생성 또는 soft delete 복구
+    5. 201 반환(`data.verified=true`, `joinedAt`)
+  - **트랜잭션 관리:** 멤버십 upsert 단일 트랜잭션
+  - **동시성/멱등성(필요시):** `(group_id, member_id)` 유니크로 중복 가입 방지(충돌 시 멱등 처리 여부 확정)
+  - **저장소 변경:** 검증 성공 시 Redis 코드 삭제(재사용 방지)
+  - **에러 코드(주요):** `INVALID_REQUEST`(400), `UNAUTHORIZED`(401), `GROUP_NOT_FOUND`(404), `EMAIL_CODE_MISMATCH`(409), `INTERNAL_SERVER_ERROR`(500)
+
+### **그룹 가입: 비밀번호 검증 후 가입**
+
+- **API 명세:**
+  - `POST /groups/{groupId}/password-authentications`
+  - API 문서 링크: [API 명세서(3-43)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-43)
+- **권한:** 로그인 사용자
+- **구현 상세:**
+  - **요청/응답:** `API 명세서(3-43)` 참조
+  - **처리 로직:**
+    1. `group` 조회 및 `join_type=PASSWORD` 확인
+    2. 그룹 비밀번호 저장 위치/정책 확인(현재 ERD에 부재 → Open Questions)
+    3. 검증 성공 시 `group_member` 생성 또는 복구
+    4. 201 반환
+  - **트랜잭션 관리:** 멤버십 upsert 단일 트랜잭션
+  - **동시성/멱등성(필요시):** `(group_id, member_id)` 유니크로 중복 가입 방지
+  - **에러 코드(주요):** `INVALID_REQUEST`(400), `UNAUTHORIZED`(401), `GROUP_NOT_FOUND`(404), `GROUP_PASSWORD_MISMATCH`(409), `INTERNAL_SERVER_ERROR`(500)
 
 ## **[3-5] 도메인 에러 코드(공통 정의)**
 
@@ -715,7 +767,7 @@ erDiagram
 ## **[4-1] 고려사항 체크리스트(성능/외부연동/정합성/보안)**
 
 - [ ] **성능**
-    - `GET /api/v1/me/groups`는 그룹 목록 + 하위그룹 중첩 응답으로 N+1 위험이 있어 “배치 조회 + in-memory join”을 기본으로 한다.
+    - `GET /members/me/groups`는 그룹 목록 + 하위그룹 중첩 응답으로 N+1 위험이 있어 “배치 조회 + in-memory join”을 기본으로 한다.
     - 목록 API는 cursor 기반 pagination을 적용한다(`size` 기본 10, 최대 100).
 - [ ] **데이터 정합성**
     - 멤버십은 soft delete이므로 “재가입 시 insert vs 복구(update)” 정책을 고정한다.
