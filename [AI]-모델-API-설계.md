@@ -457,32 +457,53 @@
 **프로세스 (Step A~H):**
 
 1. **Step A: 타겟 긍정 근거 후보 수집**
-   - `restaurant_id`로 필터링
-   - 최신/별점 기준으로 샘플링 (최신 6개월 + 상위 300개)
-   - 긍정 리뷰만 선별
+   - 대표 벡터 기반 TOP-K 선택 (대표성)
+   - 최근 리뷰 추가 (최신성)
+   - 랜덤 샘플링 추가 (다양성)
+   - 중복 제거 (review_id 기준)
 
-2. **Step B: 강점 후보 생성 (LLM 구조화 출력)**
+2. **Step B: 강점 후보 생성 (LLM 구조화 출력, Recall 단계)**
    - LLM으로 aspect 단위 강점 추출
-   - 출력 형식: `[{aspect, claim, evidence_quotes[], evidence_review_ids[]}]`
+   - 최소 5개 후보 보장 (부족하면 generic 후보 자동 생성)
+   - 출력 형식: `[{aspect, claim, type, confidence, evidence_quotes[], evidence_review_ids[]}]`
+   - Generic aspect도 허용 (Step C에서 필터링)
 
 3. **Step C: 강점별 근거 확장/검증**
    - 각 aspect에 대해 Qdrant 벡터 검색으로 근거 확장
-   - support_count, support_ratio, consistency, recency 계산
-   - `support_count < min_support` 또는 `consistency < 0.5`면 버림
+   - **유효 근거 수 계산**: score >= 0.3 필터링 + 긍정 리뷰만
+   - **"강점은 긍정이어야 한다" 가드**: 감성 라벨이 있으면 positive만, 없으면 부정 키워드 제외
+   - support_count_raw (전체 검색 결과 수), support_count_valid (score 기준 유효 수), support_count (긍정 필터링 후 최종 유효 수) 저장
+   - support_ratio, consistency, recency 계산
+   - `support_count < min_support` 또는 `consistency < 0.25`면 버림
 
 4. **Step D: 의미 중복 제거 (Connected Components)**
    - 유사도 그래프 만들기 (모든 pair에 대해 cosine sim 계산)
    - Connected Components로 그룹 생성 (Union-Find 알고리즘)
    - 이중 임계값 가드레일 (T_high=0.88 즉시 merge, T_low=0.82~0.88 가드레일)
    - Evidence overlap 가드레일 (30% 이상 겹치면 merge)
+   - Aspect type 체크 (다른 type은 merge 금지)
    - 대표 aspect명 선정 (support_count 가장 큰 member)
    - 대표 벡터 재계산 (evidence 리뷰 벡터의 centroid)
 
-5. **Step E~H: 비교군 기반 차별 강점 계산** (distinct 또는 both일 때만)
+5. **Step D-1: Claim 후처리 재생성**
+   - **템플릿 기반 보정** (LLM 없이, 우선 적용)
+     - 15-28자 범위 (모바일 카드 1줄 기준)
+     - 메타 표현 통일: "언급이 많음" 사용 ("리뷰가 자주 보임" 등 제거)
+     - 예시: "맛있다" → "맛에 대한 만족도가 높다는 언급이 많음"
+   - **LLM 기반 생성** (템플릿 실패 시)
+     - 맛 관련 claim은 구체명사 1개 포함 필수 (국물/면/유자라멘/디저트/커피/육즙/불맛 등)
+     - 예시: "유자라멘 국물이 진하다는 언급이 많음"
+
+6. **Step E~H: 비교군 기반 차별 강점 계산** (distinct 또는 both일 때만)
    - 비교군 구성 (같은 카테고리/지역/가격대)
    - 타겟 aspect vs 비교군 aspect 유사도 계산
    - `distinct = 1 - max_sim`
    - 최종 점수: `rep × (1 + alpha × distinct)`
+
+7. **Top-K 선택 (both 모드): 쿼터 적용**
+   - 대표 최소 2개 확보 (대표 1개뿐이면 1개)
+   - distinct 최대 3개
+   - 같은 타입 중복 방지: 대표 섹션에 aspect가 있으면 차별 섹션의 같은 aspect는 1개만 허용, "맛"은 "시그니처 메뉴"로 변경
 
 **Step A~H 파이프라인 실행 조건:**
 - **대표 강점 (representative)**: Step A~D만 실행 (근거 수집 → LLM 추출 → 검증 → 중복 제거)
@@ -496,9 +517,9 @@
   "restaurant_id": 123,
   "strength_type": "both",
   "strengths": [
-    {
+        {
       "aspect": "불맛",
-      "claim": "숫불향과 화력이 좋아 불맛이 강함",
+      "claim": "유자라멘 국물이 진하다는 언급이 많음",
       "strength_type": "distinct",
       "support_count": 17,
       "support_ratio": 0.85,
@@ -521,7 +542,7 @@
       ],
       "final_score": 15.2
     },
-    {
+{
       "aspect": "서비스",
       "claim": "직원이 친절하고 웨이팅이 빠름",
       "strength_type": "representative",
@@ -546,7 +567,7 @@
   "debug": {
     "request_id": "req_123",
     "processing_time_ms": 1250.5
-  }
+    }
 }
 ```
 
@@ -554,11 +575,14 @@
 - `restaurant_id` (int): 레스토랑 ID
 - `strength_type` (str): 요청한 강점 타입
 - `strengths` (List[StrengthDetail]): 강점 리스트
-  - `aspect` (str): 강점 카테고리 (예: "불맛", "서비스")
-  - `claim` (str): 구체적 주장 (1문장)
+  - `aspect` (str): 강점 카테고리 (예: "불맛", "서비스", "시그니처 메뉴")
+  - `claim` (str): 구체적 주장 (1문장, 15-28자, 모바일 카드 1줄 기준)
   - `strength_type` (str): "representative" 또는 "distinct"
-  - `support_count` (int): 지원 리뷰 개수
+  - `support_count` (int): 유효 근거 수 (긍정 필터링 후)
+  - `support_count_raw` (int, optional): 전체 검색 결과 수 (디버깅용)
+  - `support_count_valid` (int, optional): score 기준 유효 수 (디버깅용)
   - `support_ratio` (float): 지원 비율 (0~1)
+  - `representative_evidence` (str, optional): 대표 근거 1줄 (요약+대표 장점 섹션용)
   - `distinct_score` (float or null): 차별성 점수 (distinct일 때만)
   - `closest_competitor_sim` (float or null): 가장 유사한 경쟁자 유사도 (distinct일 때만)
   - `closest_competitor_id` (int or null): 가장 유사한 경쟁자 ID (distinct일 때만)
