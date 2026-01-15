@@ -519,10 +519,9 @@ erDiagram
 - **구현 상세:**
   - **요청**
     - **Cookies:**
-      - `refresh_token`: string (필수, API 명세서 기준) - Refresh Token
-      - `refreshToken`: string (필수, 구현/문서 기준) - Refresh Token(쿠키명 정합성 확정 필요)
+      - `refreshToken`: string (필수) - Refresh Token(쿠키명 정합성 확정 필요)
     - **Headers:**
-      - `Authorization`: string (선택, API 명세서 기준) - `Bearer {accessToken}`
+      - `Authorization`: string (선택) - `Bearer {accessToken}`
     - 예시
       ```
       POST /api/v1/auth/token/refresh
@@ -568,7 +567,7 @@ erDiagram
 - **구현 상세:**
   - **요청**
     - **Headers:**
-      - `Authorization`: string (필수, API 명세서 기준) - `Bearer {accessToken}`
+      - `Authorization`: string (필수) - `Bearer {accessToken}`
     - **Cookies:**
       - `refresh_token` 또는 `refreshToken`: string (선택, 정책 확정) - Refresh Token(로그아웃 무효화 범위/정책에 따라 사용)
     - 예시(API 명세서)
