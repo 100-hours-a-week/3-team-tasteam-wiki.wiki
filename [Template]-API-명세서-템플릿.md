@@ -1,25 +1,11 @@
 | 항목 | 내용 |
 |---|---|
-| 문서 제목 | `<서비스/도메인> API 명세서` |
-| 문서 목적 | 프론트/백엔드가 동일한 API 계약을 공유하고, 구현/테스트/QA까지 가능한 수준으로 명세한다. |
-| 작성 및 관리 | `<팀/스쿼드명>` |
-| 최초 작성일 | `<YYYY.MM.DD>` |
-| 최종 수정일 | `<YYYY.MM.DD>` |
-| 문서 버전 | `<v1.0>` |
-
-<!--
-작성 규약
-
-- 이 문서는 “프론트/백엔드 공통 계약서”다.
-  - 백엔드 내부 구현(트랜잭션/DB 스키마/내부 모듈/로그 등)은 쓰지 않는다.
-- `(선택)` / `(필요시)`가 붙은 블록은 필요한 경우에만 작성하고, 필요 없으면 해당 블록 자체를 삭제한다.
-- 필드 표는 가능한 한 다음 정보를 포함한다.
-  - 타입, 필수 여부(Required), 기본값, 제약(min/max/enum/regex/길이), 설명, 예시
-- 성공/실패 응답은 “클라이언트가 분기 처리 가능한 수준”으로 상태 코드와 code를 명시한다.
-- 중첩 필드 표기 규칙(권장)
-  - object: `profile.nickname`
-  - array: `items[]`, `items[].id`
--->
+| 문서 제목 | API 설계 컨벤션 / 공통 규약 가이드 |
+| 문서 목적 | 본 문서는 Tasteam 서비스의 API 설계 및 구현 시 공통으로 준수해야 할 규약을 정의하여, <br> 일관된 인터페이스 제공과 유지보수 비용 절감을 목적으로 한다. |
+| 작성 및 관리 | Backend Team |
+| 최초 작성일 | 2026.01.07 |
+| 최종 수정일 | 2026.01.07 |
+| 문서 버전 | v1.0 |
 
 ---
 
@@ -38,42 +24,44 @@
 
 | 항목 | 내용 |
 |---|---|
-| Base URL | `<예: https://api.example.com>` |
-| API Prefix | `<예: /api/v1>` |
-| API 문서(공통) | `[API 공통 컨벤션 문서](../../프로젝트 정의서/API/API 공통 컨벤션 문서.md)` |
+| Base URL | `<환경별 Base URL>` |
+| API Prefix | `/api/v1` |
+| API 문서(공통) | `[API 공통 컨벤션 문서](../../프로젝트%20정의서/API/API%20공통%20컨벤션%20문서.md)` |
 
 ## **[1-2] 인증/인가**
 
 <!--
 (선택) 프로젝트에서 사용하는 인증 방식만 남기고 나머지는 삭제합니다.
+상세 규약은 “API 공통 컨벤션 문서”를 참고합니다.
 -->
 
-- **인증 방식:** `<예: Bearer AccessToken / Cookie 기반 / Public>`
-- **권한 표기:** `<예: PUBLIC / USER / ADMIN>`
+- **인증 방식:** `Authorization: Bearer {accessToken}`
+- **권한 표기:** `PUBLIC / USER / ADMIN`
 - **토큰 전달(예시, 선택)**
-  - Header: `Authorization: Bearer <accessToken>`
-  - Cookie: `<cookieName>=<value>`
+  - Header: `Authorization: Bearer {accessToken}`
+  - Cookie: `{cookieName}={value}`
 
 ## **[1-3] 공통 Headers**
 
 | 이름 | 필수 | 예시 | 설명 |
 |---|---:|---|---|
-| `Content-Type` | 선택 | `application/json` | 요청 본문이 JSON인 경우 |
-| `Authorization` | 선택 | `Bearer <token>` | 인증이 필요한 경우 |
+| `Content-Type` | 선택 | `application/json; charset=utf-8` | 요청 본문이 JSON인 경우 |
+| `Authorization` | 선택 | `Bearer {accessToken}` | 인증이 필요한 경우 |
 | `X-Request-Id` | 선택 | `<uuid>` | 추적용(있다면) |
 
 ## **[1-4] 데이터 타입/포맷**
 
 | 항목 | 규칙 | 예시 |
 |---|---|---|
-| 날짜/시간 | `<예: ISO-8601 (UTC)>` | `2026-01-15T10:00:00Z` |
-| ID | `<예: number(BIGINT) / string(UUID)>` | `123`, `550e8400-e29b-41d4-a716-446655440000` |
+| 날짜/시간 | RFC3339 UTC 사용: `YYYY-MM-DDTHH:mm:ssZ`, 화면 표시는 클라이언트 변환 | `2026-01-15T10:00:00Z` |
+| ID | 숫자형 PK는 응답에 그대로 노출 가능 (`id: number`) | `123` |
 | Boolean | `true/false` | `true` |
 
 ## **[1-5] 공통 응답 포맷**
 
 <!--
 (선택) 프로젝트가 공통 래퍼를 쓰면 그 규격으로 고정합니다.
+상세 규약은 “API 공통 컨벤션 문서”를 참고합니다.
 -->
 
 ### 성공 응답(예시)
@@ -106,11 +94,12 @@
 
 <!--
 (선택) 프로젝트 표준이 있으면 한 방식으로 고정합니다.
+상세 규약은 “API 공통 컨벤션 문서”를 참고합니다.
 -->
 
-- **방식:** `<cursor / offset>`
-- **Query Params:** `<cursor, size>` 또는 `<page, size>`
-- **응답:** `<items + page(nextCursor/hasNext) 또는 totalCount>`
+- **방식:** `cursor` (기본), `page` (필요 시)
+- **Query Params:** `cursor, size` 또는 `page, size`
+- **응답:** `data + page(nextCursor/size/hasNext)` 또는 `data + page(page/size/totalPages/totalElements)`
 
 ## **[1-7] 에러 코드(공통)**
 
@@ -119,8 +108,8 @@
 | 400 | `INVALID_REQUEST` | 유효성 검증 실패 |
 | 401 | `UNAUTHORIZED` | 인증 필요/실패 |
 | 403 | `FORBIDDEN` | 권한 없음 |
-| 404 | `RESOURCE_NOT_FOUND` | 리소스 없음(포괄) |
-| 409 | `CONFLICT` | 충돌/중복 |
+| 404 | `*_NOT_FOUND` | 리소스 없음 |
+| 409 | `*_CONFLICT` / `DUPLICATE_*` | 비즈니스 충돌/중복 |
 | 429 | `TOO_MANY_REQUESTS` | 요청 제한 |
 | 500 | `INTERNAL_SERVER_ERROR` | 서버 오류 |
 
