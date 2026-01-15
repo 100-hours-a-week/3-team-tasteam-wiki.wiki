@@ -350,7 +350,7 @@ erDiagram
 ### **[그룹 생성 신청]**
 
 **API 명세:** `POST /api/v1/group-creation-requests`  
-**API 문서 링크:** [API 명세서(3-18)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#3-18-그룹-생성-신청-post-group-requests)  
+**API 문서 링크:** [API 명세서(3-18)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#api-18)  
 **권한:** 로그인 사용자  
 **요청:** body `name`, `joinType`, `email`, `address`, `detail_address`, `postal_code`
 
@@ -371,7 +371,7 @@ erDiagram
 ### **[그룹 상세 조회]**
 
 **API 명세:** `GET /api/v1/groups/{groupId}`  
-**API 문서 링크:** [API 명세서(3-19)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#3-19-그룹-생성-관리자-post-groups)  
+**API 문서 링크:** [API 명세서(3-19)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#api-19)  
 **권한:** 로그인 사용자
 
 **처리 로직**
@@ -384,7 +384,7 @@ erDiagram
 ### **[그룹 정보 수정(운영 관리자)]**
 
 **API 명세:** `PATCH /api/v1/groups/{groupId}`  
-**API 문서 링크:** [API 명세서(3-20)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#3-20-그룹-상세-조회-get-groupsgroupid)  
+**API 문서 링크:** [API 명세서(3-20)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#api-20)  
 **권한:** 운영 관리자(`member.role=ADMIN`)  
 **요청:** body `name?`, `address?`, `detail_address?`, `emailDomain?`, `status?`, `(임시) imageIds?`
 
@@ -402,7 +402,7 @@ erDiagram
 ### **[그룹 삭제(운영 관리자)]**
 
 **API 명세:** `DELETE /api/v1/groups/{groupId}`  
-**API 문서 링크:** [API 명세서(3-21)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#3-21-그룹-정보-수정-관리자-patch-groupsgroupid)  
+**API 문서 링크:** [API 명세서(3-21)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#api-21)  
 **권한:** 운영 관리자
 
 **처리 로직**
@@ -419,7 +419,7 @@ erDiagram
 ### **[그룹 탈퇴(본인)]**
 
 **API 명세:** `DELETE /api/v1/groups/{groupId}/members/me`  
-**API 문서 링크:** [API 명세서(3-22)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#3-22-그룹-삭제-delete-groupsgroupid)  
+**API 문서 링크:** [API 명세서(3-22)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#api-22)  
 **권한:** 로그인 사용자(본인)
 
 **처리 로직**
@@ -436,7 +436,7 @@ erDiagram
 ### **[그룹 멤버 조회(운영 관리자)]**
 
 **API 명세:** `GET /api/v1/groups/{groupId}/members`  
-**API 문서 링크:** [API 명세서(3-23)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#3-23-그룹-탈퇴-delete-groupsgroupidmembersme)  
+**API 문서 링크:** [API 명세서(3-23)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#api-23)  
 **권한:** 운영 관리자  
 **요청:** query `cursor?`, `size?`(기본 10, 최대 100)
 
@@ -455,7 +455,7 @@ erDiagram
 ### **[그룹 멤버 삭제(운영 관리자)]**
 
 **API 명세:** `DELETE /api/v1/groups/{groupId}/members/{userId}`  
-**API 문서 링크:** [API 명세서(3-24)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#3-24-그룹-멤버-조회-관리자-get-groupsgroupidmembers)  
+**API 문서 링크:** [API 명세서(3-24)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#api-24)  
 **권한:** 운영 관리자
 
 **처리 로직**
@@ -474,7 +474,7 @@ erDiagram
 ### **[그룹 리뷰 목록 조회]**
 
 **API 명세:** `GET /api/v1/groups/{groupId}/reviews`  
-**API 문서 링크:** [API 명세서(3-25)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#3-25-그룹-멤버-삭제-관리자-get-groupsgroupidmembersuserid)  
+**API 문서 링크:** [API 명세서(3-25)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#api-25)  
 **권한:** 로그인 사용자  
 **요청:** query `cursor?`, `size?`(기본 10, 최대 100)
 
@@ -494,7 +494,7 @@ erDiagram
 ### **[내 그룹 조회]**
 
 **API 명세:** `GET /api/v1/me/groups`  
-**API 문서 링크:** [API 명세서(3-26)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#3-26-그룹-리뷰-목록-조회-get-groupsgroupidreviews)  
+**API 문서 링크:** [API 명세서(3-26)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#api-26)  
 **권한:** 로그인 사용자  
 **요청:** query `cursor?`, `size?`(기본 10, 최대 100)
 
@@ -511,7 +511,7 @@ erDiagram
 ### **[내 하위그룹 목록 조회]**
 
 **API 명세:** `GET /api/v1/me/groups/{groupId}/subgroups`  
-**API 문서 링크:** [API 명세서(3-27)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#3-27-내-그룹-조회-get-membersmegroups)  
+**API 문서 링크:** [API 명세서(3-27)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#api-27)  
 **권한:** 로그인 사용자  
 **요청:** query `cursor?`, `size?`
 
@@ -529,7 +529,7 @@ erDiagram
 ### **[하위그룹 목록 조회]**
 
 **API 명세:** `GET /api/v1/groups/{groupId}/subgroups`  
-**API 문서 링크:** [API 명세서(3-28)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#3-28-내-하위그룹-목록-조회-get-membersmegroupsgroupidsubgroups)  
+**API 문서 링크:** [API 명세서(3-28)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#api-28)  
 **권한:** 로그인 사용자  
 **요청:** query `cursor?`, `size?`
 
@@ -546,7 +546,7 @@ erDiagram
 ### **[하위그룹 상세 조회]**
 
 **API 명세:** `GET /api/v1/subgroups/{subgroupId}`  
-**API 문서 링크:** [API 명세서(3-29)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#3-29-하위그룹-목록-조회-get-groupsgroupidsubgroups)  
+**API 문서 링크:** [API 명세서(3-29)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#api-29)  
 **권한:** 로그인 사용자
 
 **처리 로직**
@@ -561,7 +561,7 @@ erDiagram
 ### **[하위그룹 생성]**
 
 **API 명세:** `POST /api/v1/groups/{groupId}/subgroups`  
-**API 문서 링크:** [API 명세서(3-32)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#3-32-하위-그룹-리뷰-전체-조회-get-subgroupssubgroupidreviews)  
+**API 문서 링크:** [API 명세서(3-32)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#api-32)  
 **권한:** 정책 확정 필요(후보: 그룹 멤버, 운영 관리자)  
 **요청:** body `name`, `description`, `profileImageId`, `joinType`, `groupPassword`
 
@@ -580,7 +580,7 @@ erDiagram
 ### **[하위그룹 탈퇴(본인)]**
 
 **API 명세:** `DELETE /api/v1/subgroups/{subgroupId}/members/me`  
-**API 문서 링크:** [API 명세서(3-30)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#3-30-하위그룹-상세-조회-get-subgroupssubgroupid)  
+**API 문서 링크:** [API 명세서(3-30)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#api-30)  
 **권한:** 로그인 사용자(본인)
 
 **처리 로직**
@@ -595,7 +595,7 @@ erDiagram
 ### **[하위그룹 리뷰 목록 조회]**
 
 **API 명세:** `GET /api/v1/subgroups/{subgroupId}/reviews`  
-**API 문서 링크:** [API 명세서(3-31)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#3-31-하위그룹-탈퇴-delete-subgroupssubgroupidmembersme)  
+**API 문서 링크:** [API 명세서(3-31)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#api-31)  
 **권한:** 로그인 사용자  
 **요청:** query `cursor?`, `size?`
 
@@ -611,7 +611,7 @@ erDiagram
 ### **[그룹 가입: 이메일 인증번호 발송]**
 
 **API 명세:** `POST /api/v1/groups/{groupId}/join/auth-email`  
-**API 문서 링크:** [API 명세서(3-40)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#3-40-하위-그룹-찜-삭제-delete-subgroupssubgroupidfavoritesrestaurantid)  
+**API 문서 링크:** [API 명세서(3-40)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#api-40)  
 **권한:** 로그인 사용자  
 **요청:** body `email`
 
@@ -633,7 +633,7 @@ erDiagram
 ### **[그룹 가입: 이메일 인증번호 검증 후 가입]**
 
 **API 명세:** `POST /api/v1/groups/{groupId}/join/auth-email/verify`  
-**API 문서 링크:** [API 명세서(3-41)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#3-41-이메일-인증번호-발송-post-groupsgroupidemail-verifications)  
+**API 문서 링크:** [API 명세서(3-41)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#api-41)  
 **권한:** 로그인 사용자  
 **요청:** body `code`(명세 기준)
 
@@ -651,8 +651,8 @@ erDiagram
 
 ### **[그룹 가입: 비밀번호 검증 후 가입]**
 
-**API 명세:** `POST /api/v1/groups/{groupId}/join/password`  
-**API 문서 링크:** [API 명세서(3-42)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#3-42-이메일-인증번호-검증-후-가입-post-groupsgroupidemail-authentications)  
+**API 명세:** `POST /groups/{groupId}/password-authentications`  
+**API 문서 링크:** [API 명세서(3-43)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#api-43)  
 **권한:** 로그인 사용자  
 **요청:** body `code`(명세 기준이나 실제 의미는 비밀번호/초대코드로 해석)
 
