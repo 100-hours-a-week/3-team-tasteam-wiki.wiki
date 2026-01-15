@@ -86,7 +86,7 @@
 
 ### “알림 카탈로그”(이벤트 → 타입/채널/딥링크) 초안
 
-| 이벤트 | notificationType | WEB | PUSH | EMAIL | SMS | deepLink |
+| 이벤트 | 알림 타입 | WEB | PUSH | EMAIL | SMS | deepLink |
 |---|---|---:|---:|---:|---:|---|
 | 새 채팅 메시지 | `CHAT` | on | on | off | off | `/chat/rooms/{chatRoomId}` |
 | 새 리뷰 작성(하위그룹) | `NOTICE` | on | on | off | off | `/restaurants/{restaurantId}?tab=reviews&reviewId={reviewId}` |
