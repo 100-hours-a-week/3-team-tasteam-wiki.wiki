@@ -27,7 +27,7 @@
 
 ## 템플릿
 
-### A
+### [문서 기본 템플릿](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTemplate%5D-%EB%AC%B8%EC%84%9C-%EA%B8%B0%EB%B3%B8-%ED%85%9C%ED%94%8C%EB%A6%BF)
 
 ### B
 
