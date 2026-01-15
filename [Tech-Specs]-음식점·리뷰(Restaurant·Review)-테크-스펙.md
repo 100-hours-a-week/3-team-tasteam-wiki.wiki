@@ -1,7 +1,7 @@
 | 항목 | 내용 |
 |---|---|
 | 문서 제목 | 음식점+리뷰(Restaurant+Review) 테크 스펙 |
-| 문서 목적 | 음식점 조회(주변/상세) 및 리뷰 작성/조회/삭제 기능과, 리뷰 작성 이벤트 기반 알림 생성 정책의 <br> 요구사항·데이터 모델·API 계약·처 흐름을 정의하여 구현/리뷰/테스트 기준으로 활용한다. |
+| 문서 목적 | 음식점 조회(주변/상세) 및 리뷰 작성/조회/삭제 기능과, 리뷰 작성 이벤트 기반 알림 생성 정책의 요구사항·데이터 모델·API 계약·처리 흐름을 정의하여 구현/리뷰/테스트 기준으로 활용한다. |
 | 작성 및 관리 | Backend Team |
 | 최초 작성일 | 2026.01.13 |
 | 최종 수정일 | 2026.01.15 |
@@ -40,14 +40,6 @@
 음식점 조회의 표준 쿼리(거리/페이징)와 리뷰 작성의 권한/정합성 규칙, 그리고 리뷰 이벤트 기반 알림 생성 규칙을 한 문서로 고정하면 구현·리뷰·테스트의 해석 차이를 줄이고 운영 안정성이 올라간다.
 
 <br>
-
-## **[1-4] 관련 자료**
-
-- [ERD/DDL](프로젝트%20정의서/ERD/SQL.sql)
-- [API 명세서](API%20명세서/API_명세서.md)
-- [API 인터페이스 공통 규약](API%20명세서/규약/API인터페이스%20공통%20규약.md)
-- [알림(Notification) 도메인 테크스펙](도메인%20설계서/알림(Notification)/알림(Notification)_테크스펙.md)
-- [확정된 기술/운영 전제](백엔드%20기술%20의사결정%20기록%20/백엔드_기술_결정_요약(확정사항).md)
 
 ---
 
@@ -140,14 +132,61 @@
 
 - **API 명세:**
   - `GET /api/v1/restaurants/{restaurantId}`
-  - API 문서 링크: [API 명세서(3-8)](API%20명세서/API_명세서.md#api-8)
+  - API 문서 링크: [API 명세서(3-8)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-8)
 - **권한:**
   - `USER`
-- **처리 로직(요약):**
-  1. 인증(access token) 검증
-  2. `restaurant` 조회(`deleted_at is null`)
-  3. 주소/카테고리/이미지/AI 요약 조합
-  4. 200 반환
+- **구현 상세:**
+  - **요청**
+    - **Path Params**
+      - `restaurantId`: number (필수)
+    - **Headers(선택):**
+      - `Authorization`: string (필수) - `Bearer {accessToken}`
+  - **응답**
+    - status: `200`
+    - body 스키마(요약)
+      - `data.id`: number
+      - `data.name`: string
+      - `data.address`: string
+      - `data.location.latitude`: number
+      - `data.location.longitude`: number
+      - `data.distanceMeter`: number
+      - `data.foodCategories[]`: array(string)
+      - `data.businessHours[]`: array(object)
+      - `data.images[]`: array(object)
+      - `data.isFavorite`: boolean
+      - `data.recommendStat`: object
+      - `data.aiSummary`: string | null
+      - `data.aiFeatures`: string | null
+      - `data.createdAt`: string (ISO-8601)
+      - `data.updatedAt`: string (ISO-8601)
+    - 예시(JSON)
+      ```json
+      {
+        "data": {
+          "id": 10,
+          "name": "판교 버거킹",
+          "address": "경기 성남시 분당구 대왕판교로 660",
+          "location": { "latitude": 37.395, "longitude": 127.11 },
+          "distanceMeter": 870,
+          "foodCategories": ["패스트푸드", "햄버거"],
+          "businessHours": [{ "day": "MON", "open": "09:00", "close": "22:00" }],
+          "images": [{ "id": "a3f1c9e0-7a9b...", "url": "https://cdn.xxx..." }],
+          "isFavorite": true,
+          "recommendStat": { "recommendedCount": 78, "notRecommendedCount": 12, "positiveRatio": 87 },
+          "aiSummary": "가성비가 좋고....",
+          "aiFeatures": "주변 음식점 대비...",
+          "createdAt": "2025-12-01T10:15:00Z",
+          "updatedAt": "2026-01-12T11:20:00Z"
+        }
+      }
+      ```
+  - **처리 로직(요약):**
+    1. 인증(access token) 검증
+    2. `restaurant` 조회(`deleted_at is null`)
+    3. 주소/카테고리/이미지/AI 요약 조합
+    4. 200 반환
+- **트랜잭션 관리:** 없음(읽기)
+- **동시성/멱등성(필요시):** 조회 API는 멱등
 - **에러 코드(주요, API 명세서 기준):** `UNAUTHORIZED`(401), `RESTAURANT_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
 
 <br>
@@ -156,13 +195,55 @@
 
 - **API 명세:**
   - `GET /api/v1/restaurants`
-  - API 문서 링크: [API 명세서(3-9)](API%20명세서/API_명세서.md#api-9)
+  - API 문서 링크: [API 명세서(3-9)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-9)
 - **권한:**
   - `PUBLIC` (Authorization 선택)
-- **처리 로직(요약):**
-  1. 좌표 검증(범위/형식)
-  2. PostGIS 반경/거리 정렬 기반 목록 조회 + 썸네일 1장 조합
-  3. 200 반환(`data + page`)
+- **구현 상세:**
+  - **요청**
+    - **Query Params**
+      - `latitude`: number (필수) - 위도
+      - `longitude`: number (필수) - 경도
+      - `cursor`: string (선택) - 커서(opaque)
+      - `size`: number (선택, 기본값: 10, 제약: 1~100)
+      - `category`: string (선택)
+    - **Headers(선택):**
+      - `Authorization`: string (선택) - `Bearer {accessToken}`
+  - **응답**
+    - status: `200`
+    - body 스키마(요약)
+      - `data[]`: array
+        - `id`: number
+        - `name`: string
+        - `address`: string
+        - `distanceMeter`: number
+        - `foodCategories[]`: array(string)
+        - `thumbnailImage.id`: string
+        - `thumbnailImage.url`: string
+      - `page.nextCursor`: string
+      - `page.size`: number
+      - `page.hasNext`: boolean
+    - 예시(JSON)
+      ```json
+      {
+        "data": [
+          {
+            "id": 10,
+            "name": "판교 버거킹",
+            "address": "경기 성남시 분당구",
+            "distanceMeter": 870,
+            "foodCategories": ["패스트푸드"],
+            "thumbnailImage": { "id": "a3f1c9e0-7a9b...", "url": "https://cdn.xxx..." }
+          }
+        ],
+        "page": { "nextCursor": "opaque...", "size": 10, "hasNext": true }
+      }
+      ```
+  - **처리 로직(요약):**
+    1. 좌표 검증(범위/형식)
+    2. PostGIS 반경/거리 정렬 기반 목록 조회 + 썸네일 1장 조합
+    3. 200 반환(`data + page`)
+- **트랜잭션 관리:** 없음(읽기)
+- **동시성/멱등성(필요시):** 조회 API는 멱등
 - **에러 코드(주요, API 명세서 기준):** `INTERNAL_SERVER_ERROR`(500)
 
 <br>
@@ -171,15 +252,56 @@
 
 - **API 명세:**
   - `GET /api/v1/restaurants/{restaurantId}/reviews`
-  - API 문서 링크: [API 명세서(3-10)](API%20명세서/API_명세서.md#api-10)
+  - API 문서 링크: [API 명세서(3-10)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-10)
 - **권한:**
   - `PUBLIC` (Authorization 선택)
 - **명세 이슈(참고):** 성공 status가 201로 표기되어 있으나, 목록 조회는 200이 표준이다.
-- **처리 로직(요약):**
-  1. `restaurant` 존재 확인(`deleted_at is null`)
-  2. `review` 커서 기반 조회(`restaurant_id`, `deleted_at is null`)
-  3. 작성자/키워드/썸네일 조합(batch 조회)
-  4. 반환(`data + page`)
+- **구현 상세:**
+  - **요청**
+    - **Path Params**
+      - `restaurantId`: number (필수)
+    - **Query Params(선택):**
+      - `cursor`: string (선택) - 커서(opaque)
+      - `size`: number (선택, 기본값: 10, 제약: 1~100)
+  - **응답**
+    - status: `200` *(권장)* / `201` *(API 명세서 표기)*
+    - body 스키마(요약)
+      - `data[]`: array
+        - `id`: number
+        - `author.nickname`: string
+        - `contentPreview`: string
+        - `isRecommended`: boolean
+        - `keywords[]`: array(string)
+        - `thumbnailImage.id`: string
+        - `thumbnailImage.url`: string
+        - `createdAt`: string (ISO-8601)
+      - `page.nextCursor`: string
+      - `page.size`: number
+      - `page.hasNext`: boolean
+    - 예시(JSON)
+      ```json
+      {
+        "data": [
+          {
+            "id": 555,
+            "author": { "nickname": "user123" },
+            "contentPreview": "리뷰 내용 ...",
+            "isRecommended": true,
+            "keywords": ["가성비", "점심"],
+            "thumbnailImage": { "id": "a3f1c9e0-7a9b...", "url": "https://cdn.xxx..." },
+            "createdAt": "2026-01-12T13:10:00Z"
+          }
+        ],
+        "page": { "nextCursor": "opaque...", "size": 10, "hasNext": true }
+      }
+      ```
+  - **처리 로직(요약):**
+    1. `restaurant` 존재 확인(`deleted_at is null`)
+    2. `review` 커서 기반 조회(`restaurant_id`, `deleted_at is null`)
+    3. 작성자/키워드/썸네일 조합(batch 조회)
+    4. 반환(`data + page`)
+- **트랜잭션 관리:** 없음(읽기)
+- **동시성/멱등성(필요시):** 조회 API는 멱등
 - **에러 코드(주요, API 명세서 기준):** `RESTAURANT_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
 
 <br>
@@ -188,14 +310,60 @@
 
 - **API 명세:**
   - `POST /api/v1/restaurants`
-  - API 문서 링크: [API 명세서(3-11)](API%20명세서/API_명세서.md#api-11)
+  - API 문서 링크: [API 명세서(3-11)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-11)
 - **권한:**
   - `USER` (내부 API이므로 `ADMIN` 전환 필요 여부는 Open Questions)
 - **명세 이슈(참고):** request field 오탈자(`businissHoures`) 및 이미지 ID 타입(UUID string vs `image.id` BIGINT) 불일치.
-- **처리 로직(요약):**
-  1. 인증/권한 확인
-  2. `restaurant`/`restaurant_address` 생성 + 카테고리/이미지 매핑 저장
-  3. 200 반환
+- **구현 상세:**
+  - **요청**
+    - **Headers(선택):**
+      - `Authorization`: string (필수) - `Bearer {accessToken}`
+      - `Content-Type`: string (필수) - `application/json; charset=utf-8`
+    - **Request Body**
+      - content-type: `application/json`
+      - 스키마(필드 정의, API 명세서 기준)
+        - `name`: string (필수)
+        - `address.text`: string (필수)
+        - `address.sido`: string (필수)
+        - `address.sigungu`: string (필수)
+        - `address.postalCode`: string (필수)
+        - `location.latitude`: number (필수)
+        - `location.longitude`: number (필수)
+        - `foodCategoryIds[]`: array(number) (선택)
+        - `imageIds[]`: array(string) (선택)
+        - `businessHours[]`: array(object) (선택)
+      - 예시(JSON)
+        ```json
+        {
+          "name": "판교 버거킹",
+          "address": {
+            "text": "경기 성남시 분당구 대왕판교로 660",
+            "sido": "경기",
+            "sigungu": "성남시 분당구",
+            "postalCode": "13524"
+          },
+          "location": { "latitude": 37.395, "longitude": 127.11 },
+          "foodCategoryIds": [1, 3],
+          "imageIds": ["a3f1c9e0-7a9b..."],
+          "businessHours": [{ "day": "MON", "open": "09:00", "close": "22:00" }]
+        }
+        ```
+  - **응답**
+    - status: `200`
+    - body 스키마(요약)
+      - `data.id`: number
+      - `data.createdAt`: string (ISO-8601)
+    - 예시(JSON)
+      ```json
+      { "data": { "id": 987, "createdAt": "2026-01-10T15:10:30Z" } }
+      ```
+  - **처리 로직(요약):**
+    1. 인증/권한 확인
+    2. `restaurant`/`restaurant_address` 생성 + 카테고리/이미지 매핑 저장
+    3. 200 반환
+- **트랜잭션 관리:** `restaurant` + 연관 매핑 생성 단일 트랜잭션
+- **동시성/멱등성(필요시):** 중복 생성 방지 정책(유니크/검증) 확정 필요(Open Questions)
+- **에러 코드(주요, API 명세서 기준):** `INVALID_REQUEST`(400), `UNAUTHORIZED`(401), `FORBIDDEN`(403), `INTERNAL_SERVER_ERROR`(500)
 
 <br>
 
@@ -203,14 +371,49 @@
 
 - **API 명세:**
   - `PATCH /api/v1/restaurants/{restaurantId}`
-  - API 문서 링크: [API 명세서(3-12)](API%20명세서/API_명세서.md#api-12)
+  - API 문서 링크: [API 명세서(3-12)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-12)
 - **권한:**
   - `USER` (내부 API이므로 `ADMIN` 전환 필요 여부는 Open Questions)
-- **처리 로직(요약):**
-  1. 인증/권한 확인
-  2. `restaurant` 조회(`deleted_at is null`) 후 변경값 검증
-  3. `restaurant` update + 매핑 갱신
-  4. 200 반환
+- **구현 상세:**
+  - **요청**
+    - **Path Params**
+      - `restaurantId`: number (필수)
+    - **Headers(선택):**
+      - `Authorization`: string (필수) - `Bearer {accessToken}`
+      - `Content-Type`: string (필수) - `application/json; charset=utf-8`
+    - **Request Body**
+      - content-type: `application/json`
+      - 스키마(필드 정의, API 명세서 기준)
+        - `name`: string (선택)
+        - `address`: object (선택)
+        - `location`: object (선택)
+        - `foodCategoryIds[]`: array(number) (선택)
+        - `imageIds[]`: array(string) (선택)
+        - `businessHours[]`: array(object) (선택)
+  - **응답**
+    - status: `200`
+    - body 스키마(요약)
+      - `data.id`: number
+      - `data.createdAt`: string (ISO-8601)
+      - `data.updatedAt`: string (ISO-8601)
+    - 예시(JSON)
+      ```json
+      {
+        "data": {
+          "id": 987,
+          "createdAt": "2026-01-10T15:10:30Z",
+          "updatedAt": "2026-01-10T16:40:00Z"
+        }
+      }
+      ```
+  - **처리 로직(요약):**
+    1. 인증/권한 확인
+    2. `restaurant` 조회(`deleted_at is null`) 후 변경값 검증
+    3. `restaurant` update + 매핑 갱신
+    4. 200 반환
+- **트랜잭션 관리:** `restaurant` update(+ 연관 매핑 갱신) 단일 트랜잭션
+- **동시성/멱등성(필요시):** 동일 요청 반복은 멱등(마지막 값 유지)
+- **에러 코드(주요, API 명세서 기준):** `INVALID_REQUEST`(400), `UNAUTHORIZED`(401), `FORBIDDEN`(403), `RESTAURANT_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
 
 <br>
 
@@ -218,13 +421,25 @@
 
 - **API 명세:**
   - `DELETE /api/v1/restaurants/{restaurantId}`
-  - API 문서 링크: [API 명세서(3-13)](API%20명세서/API_명세서.md#api-13)
+  - API 문서 링크: [API 명세서(3-13)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-13)
 - **권한:**
   - `USER` (내부 API이므로 `ADMIN` 전환 필요 여부는 Open Questions)
-- **처리 로직(요약):**
-  1. 인증/권한 확인
-  2. soft delete: `deleted_at=now()`, `updated_at=now()`
-  3. 204 반환
+- **구현 상세:**
+  - **요청**
+    - **Path Params**
+      - `restaurantId`: number (필수)
+    - **Headers(선택):**
+      - `Authorization`: string (필수) - `Bearer {accessToken}`
+  - **응답**
+    - status: `204`
+    - body: 없음
+  - **처리 로직(요약):**
+    1. 인증/권한 확인
+    2. soft delete: `deleted_at=now()`, `updated_at=now()`
+    3. 204 반환
+- **트랜잭션 관리:** `restaurant` update(soft delete) 단일 트랜잭션
+- **동시성/멱등성(필요시):** 중복 삭제 요청은 204(멱등) vs 404 정책 확정(Open Questions)
+- **에러 코드(주요, API 명세서 기준):** `UNAUTHORIZED`(401), `FORBIDDEN`(403), `RESTAURANT_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
 
 <br>
 
@@ -232,31 +447,67 @@
 
 - **API 명세:**
   - `POST /api/v1/restaurants/{restaurantId}/reviews`
-  - API 문서 링크: [API 명세서(3-14)](API%20명세서/API_명세서.md#api-14)
+  - API 문서 링크: [API 명세서(3-14)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-14)
 - **권한:**
   - `USER`
-- **요청(요약):**
-  - path: `restaurantId`
-  - body: `groupId`, `subgroupId?`, `content?`, `isRecommended`, `keywordIds?`, `imageIds?`
-- **처리 로직(고도화 포함):**
-  1. 인증(access token) 검증
-  2. `restaurant` 존재 확인(`deleted_at is null`)
-  3. 리뷰 작성 권한 확인
-     - `group_member`: `member_id=me and group_id=:groupId and deleted_at is null`
-     - `subgroupId`가 있으면 `subgroup_member`: `member_id=me and subgroup_id=:subgroupId and deleted_at is null`
-  4. 입력 검증(길이/배열 크기/ID 존재)
-  5. `review` insert
-  6. (선택) `review_keyword` bulk insert
-  7. (선택) `review_image` bulk insert + `sort_order` 부여
-  8. (알림 고도화) “리뷰 작성 알림” 생성
-     - 조건: `subgroupId`가 존재하는 리뷰(그룹 활동 컨텍스트)만 기본 트리거(정책은 Open Questions)
-     - 수신자: `subgroup_member.subgroup_id=:subgroupId and deleted_at is null`의 멤버 중 작성자 제외
-     - 생성: 수신자별 `notification` row insert(알림 도메인 DB)
-     - 타입: 기본 `NOTICE` (추후 `REVIEW` 타입 신설 여부는 Open Questions)
-     - deepLink 예시: `/restaurants/{restaurantId}` 또는 `/restaurants/{restaurantId}?tab=reviews&reviewId={reviewId}`
-     - PUSH 전송은 알림 도메인 파이프라인에서 `member_notification_preference`/`push_notification_target`를 기준으로 처리
-  9. 201 반환(`data.id`, `createdAt`)
+- **구현 상세:**
+  - **요청(요약):**
+    - path: `restaurantId`
+    - body: `groupId`, `subgroupId?`, `content?`, `isRecommended`, `keywordIds?`, `imageIds?`
+  - **요청(상세, API 명세서 기준):**
+    - **Path Params**
+      - `restaurantId`: number (필수)
+    - **Request Body**
+      - content-type: `application/json`
+      - 스키마(필드 정의)
+        - `restaurantId`: number (선택) - path와 중복(명세 예시 기준)
+        - `groupId`: number (선택)
+        - `subgroupId`: number (선택)
+        - `content`: string | null (선택)
+        - `isRecommended`: boolean (필수)
+        - `keywordIds[]`: array(number) (선택)
+        - `imageIds[]`: array(string) (선택)
+      - 예시(JSON)
+        ```json
+        {
+          "restaurantId": 10,
+          "groupId": 1,
+          "subgroupId": 1,
+          "content": "리뷰 내용 ...",
+          "isRecommended": true,
+          "keywordIds": [3, 7, 12],
+          "imageIds": ["a3f1c9e0-7a9b...", "b92d77c4-12a2..."]
+        }
+        ```
+  - **응답**
+    - status: `201`
+    - body 스키마(요약)
+      - `data.id`: number
+      - `data.createdAt`: string (ISO-8601)
+    - 예시(JSON)
+      ```json
+      { "data": { "id": 987, "createdAt": "2026-01-10T15:10:30Z" } }
+      ```
+  - **처리 로직(고도화 포함):**
+    1. 인증(access token) 검증
+    2. `restaurant` 존재 확인(`deleted_at is null`)
+    3. 리뷰 작성 권한 확인
+       - `group_member`: `member_id=me and group_id=:groupId and deleted_at is null`
+       - `subgroupId`가 있으면 `subgroup_member`: `member_id=me and subgroup_id=:subgroupId and deleted_at is null`
+    4. 입력 검증(길이/배열 크기/ID 존재)
+    5. `review` insert
+    6. (선택) `review_keyword` bulk insert
+    7. (선택) `review_image` bulk insert + `sort_order` 부여
+    8. (알림 고도화) “리뷰 작성 알림” 생성
+       - 조건: `subgroupId`가 존재하는 리뷰(그룹 활동 컨텍스트)만 기본 트리거(정책은 Open Questions)
+       - 수신자: `subgroup_member.subgroup_id=:subgroupId and deleted_at is null`의 멤버 중 작성자 제외
+       - 생성: 수신자별 `notification` row insert(알림 도메인 DB)
+       - 타입: 기본 `NOTICE` (추후 `REVIEW` 타입 신설 여부는 Open Questions)
+       - deepLink 예시: `/restaurants/{restaurantId}` 또는 `/restaurants/{restaurantId}?tab=reviews&reviewId={reviewId}`
+       - PUSH 전송은 알림 도메인 파이프라인에서 `member_notification_preference`/`push_notification_target`를 기준으로 처리
+    9. 201 반환(`data.id`, `createdAt`)
 - **트랜잭션 관리:** `review` + 매핑 + (선택) `notification` 생성까지 단일 트랜잭션(권장) 또는 “커밋 후 outbox”(알림 도메인)로 분리(Open Questions)
+- **동시성/멱등성(필요시):** 중복 요청 방지(멱등키/event_key)는 Open Questions로 관리
 - **에러 코드(주요, API 명세서 기준):** `INVALID_REQUEST`(400), `UNAUTHORIZED`(401), `RESTAURANT_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
 
 <br>
@@ -265,17 +516,60 @@
 
 - **API 명세:**
   - `GET /api/v1/reviews/{reviewId}`
-  - API 문서 링크: [API 명세서(3-15)](API%20명세서/API_명세서.md#api-15)
+  - API 문서 링크: [API 명세서(3-15)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-15)
 - **권한:**
   - `USER`
 - **명세 이슈(참고):**
   - query에 latitude/longitude/cursor/size/category 등이 포함되어 있어, 실제 단건 조회 계약과 불일치 가능성이 있다.
   - 에러 코드에 `FAVORITE_ALREADY_EXISTS`(409) 등이 포함되어 있어 정리 필요(Open Questions).
-- **처리 로직(요약):**
-  1. 인증(access token) 검증
-  2. `review` 조회(`deleted_at is null`)
-  3. 음식점/작성자/키워드/이미지 조합
-  4. 200 반환
+- **구현 상세:**
+  - **요청**
+    - **Path Params**
+      - `reviewId`: number (필수)
+    - **Query Params(선택, API 명세서 기준):**
+      - `latitude`: number (필수로 표기되어 있음)
+      - `longitude`: number (필수로 표기되어 있음)
+      - `cursor`: string (선택)
+      - `size`: number (선택, 기본값: 10, 제약: 1~100)
+      - `category`: string (선택)
+  - **응답**
+    - status: `200`
+    - body 스키마(요약)
+      - `data.id`: number
+      - `data.restaurant.id`: number
+      - `data.restaurant.name`: string
+      - `data.author.id`: number
+      - `data.author.nickname`: string
+      - `data.content`: string | null
+      - `data.isRecommended`: boolean
+      - `data.keywords[]`: array(string)
+      - `data.images[]`: array(object)
+      - `data.createdAt`: string (ISO-8601)
+      - `data.updatedAt`: string (ISO-8601)
+    - 예시(JSON)
+      ```json
+      {
+        "data": {
+          "id": 555,
+          "restaurant": { "id": 10, "name": "판교 버거킹" },
+          "author": { "id": 3, "nickname": "user123" },
+          "content": "리뷰 내용 ...",
+          "isRecommended": true,
+          "keywords": ["가성비", "점심식사", "회전율 빠름"],
+          "images": [{ "id": "a3f1c9e0-7a9b...", "url": "https://cdn.xxx..." }],
+          "createdAt": "2026-01-12T13:10:00Z",
+          "updatedAt": "2026-01-12T13:10:00Z"
+        }
+      }
+      ```
+  - **처리 로직(요약):**
+    1. 인증(access token) 검증
+    2. `review` 조회(`deleted_at is null`)
+    3. 음식점/작성자/키워드/이미지 조합
+    4. 200 반환
+- **트랜잭션 관리:** 없음(읽기)
+- **동시성/멱등성(필요시):** 조회 API는 멱등
+- **에러 코드(주요, API 명세서 기준):** `UNAUTHORIZED`(401), `RESTAURANT_NOT_FOUND`(404), `FAVORITE_ALREADY_EXISTS`(409), `INTERNAL_SERVER_ERROR`(500)
 
 <br>
 
@@ -283,15 +577,27 @@
 
 - **API 명세:**
   - `DELETE /api/v1/reviews/{reviewId}`
-  - API 문서 링크: [API 명세서(3-16)](API%20명세서/API_명세서.md#api-16)
+  - API 문서 링크: [API 명세서(3-16)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-16)
 - **권한:**
   - `USER`
-- **처리 로직(요약):**
-  1. 인증(access token) 검증
-  2. `review` 조회(`deleted_at is null`)
-  3. 작성자 본인 검증(`review.member_id == me`)
-  4. soft delete: `deleted_at=now()`, `updated_at=now()`
-  5. 204 반환
+- **구현 상세:**
+  - **요청**
+    - **Path Params**
+      - `reviewId`: number (필수)
+    - **Headers(선택):**
+      - `Authorization`: string (필수) - `Bearer {accessToken}`
+  - **응답**
+    - status: `204`
+    - body: 없음
+  - **처리 로직(요약):**
+    1. 인증(access token) 검증
+    2. `review` 조회(`deleted_at is null`)
+    3. 작성자 본인 검증(`review.member_id == me`)
+    4. soft delete: `deleted_at=now()`, `updated_at=now()`
+    5. 204 반환
+- **트랜잭션 관리:** `review` update(soft delete) 단일 트랜잭션
+- **동시성/멱등성(필요시):** 중복 삭제 요청은 204(멱등) vs 404 정책 확정(Open Questions)
+- **에러 코드(주요, API 명세서 기준):** `UNAUTHORIZED`(401), `RESTAURANT_NOT_FOUND`(404), `REVIEW_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
 
 <br>
 
@@ -300,12 +606,12 @@
 > 외부 Webhook이 아니라 내부 이벤트이며, “생성/조회/읽음/푸시 대상/선호도” API는 알림 도메인이 담당한다.
 
 - **관련 API(조회/읽음/선호도/토큰):**
-  - 알림 목록: [API 명세서(3-47)](API%20명세서/API_명세서.md#api-47)
-  - 개별 읽음: [API 명세서(3-48)](API%20명세서/API_명세서.md#api-48)
-  - 전체 읽음: [API 명세서(3-49)](API%20명세서/API_명세서.md#api-49)
-  - 미읽음 개수: [API 명세서(3-50)](API%20명세서/API_명세서.md#api-50)
-  - 선호도 조회/수정: [API 명세서(3-51)](API%20명세서/API_명세서.md#api-51), [API 명세서(3-52)](API%20명세서/API_명세서.md#api-52)
-  - 푸시 토큰 등록: [API 명세서(3-53)](API%20명세서/API_명세서.md#api-53)
+  - 알림 목록: [API 명세서(3-47)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-47)
+  - 개별 읽음: [API 명세서(3-48)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-48)
+  - 전체 읽음: [API 명세서(3-49)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-49)
+  - 미읽음 개수: [API 명세서(3-50)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-50)
+  - 선호도 조회/수정: [API 명세서(3-51)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-51), [API 명세서(3-52)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-52)
+  - 푸시 토큰 등록: [API 명세서(3-53)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-53)
 
 <br>
 
