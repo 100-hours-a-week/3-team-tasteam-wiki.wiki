@@ -286,8 +286,8 @@ FastAPI Router (llm.py)
   │
   ├─→ 각 aspect별 Qdrant 벡터 검색
   │   → support_count, support_ratio 계산
-  │
-  ▼
+      │
+      ▼
 ┌─────────────────────────────────────────┐
 │  Step D: 의미 중복 제거                  │
 │  (Connected Components)                  │
@@ -296,6 +296,16 @@ FastAPI Router (llm.py)
   ├─→ 유사도 그래프 생성 (cosine sim)
   │   → Connected Components (Union-Find)
   │   → 클러스터별 병합 (이중 임계값 + Evidence overlap 가드레일)
+  │   → Aspect type 체크 (다른 type은 merge 금지)
+  │
+  ▼
+┌─────────────────────────────────────────┐
+│  Step D-1: Claim 후처리 재생성          │
+│  (템플릿 보정 + LLM)                     │
+└─────────────────────────────────────────┘
+  │
+  ├─→ 템플릿 기반 보정 (15-28자, 메타 표현 통일)
+  │   → LLM 기반 생성 (맛 claim은 구체명사 포함 필수)
   │
   ▼
 ┌─────────────────────────────────────────┐
@@ -310,8 +320,8 @@ FastAPI Router (llm.py)
   ├─→ Step G: 타겟 vs 비교군 유사도 (distinct = 1 - max_sim)
   │
   ├─→ Step H: 최종 점수 계산 (rep * (1 + alpha * distinct))
-  │
-  ▼
+      │
+      ▼
 결과 반환 (구조화된 JSON 형식)
 ```
 
@@ -386,17 +396,20 @@ FastAPI Router (llm.py)
 #### 3.4. 구조화된 멀티스텝 파이프라인 (Step A~H)
 
 **구성 요소:**
-- **Step A**: 타겟 긍정 근거 후보 수집 (Qdrant 필터링으로 효율적 수집)
-- **Step B**: LLM으로 구조화된 강점 후보 생성 (aspect, claim, evidence)
-- **Step C**: Qdrant 벡터 검색으로 근거 확장 및 검증 (support_count, support_ratio)
+- **Step A**: 타겟 긍정 근거 후보 수집 (대표 벡터 TOP-K + 다양성 샘플링)
+- **Step B**: LLM으로 구조화된 강점 후보 생성 (aspect, claim, evidence, type, 최소 5개 보장)
+- **Step C**: Qdrant 벡터 검색으로 근거 확장 및 검증 (유효 근거 수 계산, 긍정 리뷰만, support_count_raw/valid/count 저장)
 - **Step D**: Connected Components (Union-Find)로 의미 중복 제거
   - 이중 임계값 (T_high=0.88, T_low=0.82)
   - Evidence overlap 가드레일 (30%)
+  - Aspect type 체크 (다른 type은 merge 금지)
+- **Step D-1**: Claim 후처리 재생성 (템플릿 보정 15-28자, 메타 표현 통일, 맛 claim은 구체명사 포함)
 - **Step E~H**: 비교군 기반 차별 강점 계산 (representative vs distinct)
   - Step E: 비교군 구성 (category 필터 + 대표 벡터 검색)
   - Step F: 비교군 강점 인덱스 (실시간 계산 또는 캐시)
   - Step G: 타겟 vs 비교군 유사도 (distinct = 1 - max_sim)
   - Step H: 최종 점수 계산 (rep * (1 + alpha * distinct))
+- **Top-K 선택 (both 모드)**: 쿼터 적용, 같은 타입 중복 방지
 
 **연동 방식:**
 1. Step A: Qdrant 필터링으로 타겟 긍정 근거 후보 수집
