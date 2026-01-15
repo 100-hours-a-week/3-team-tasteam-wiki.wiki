@@ -78,7 +78,7 @@
 - 인증 관련 정책/모델/데이터/흐름/API를 한 문서에서 “구현 가능한 수준”으로 고정합니다.
 -->
 
-## **[3-5] 인증 모델 개요**
+## **[3-1] 인증 모델 개요**
 
 - 사용자 식별 방식: OAuth2 Authorization Code + JWT(Access)
 - 인증 주체: `member.id`
@@ -92,7 +92,7 @@
 
 <br>
 
-## **[3-6] 인증 필터/예외 설계 (JWT/OAuth2)**
+## **[3-2] 인증 필터/예외 설계 (JWT/OAuth2)**
 
 - 필터 체인 배치
     - `FilterChainExceptionFilter`: 전역 필터 예외 캐치 → 공통 500 JSON 응답
@@ -107,7 +107,7 @@
 
 <br>
 
-## **[3-7] 모듈 구성**
+## **[3-3] 모듈 구성**
 
 - security 모듈
     - 필터 체인 구성, 예외 처리, 공통 상수/유틸, 권한 규칙 조립
@@ -152,9 +152,9 @@ flowchart LR
 
 ---
 
-## **[3-8] 토큰/세션 정책**
+## **[3-4] 토큰/세션 정책**
 
-### **[3-8-1] Access Token**
+### **Access Token**
 
 | 항목 | 내용 |
 |---|---|
@@ -167,7 +167,7 @@ flowchart LR
 
 <br>
 
-### **[3-8-2] Refresh Token**
+### **Refresh Token**
 
 | 항목 | 내용 |
 |---|---|
@@ -180,7 +180,7 @@ flowchart LR
 
 <br>
 
-### **[3-8-3] 로그아웃/세션 종료**
+## **[3-5]로그아웃/세션 종료**
 
 - 무효화 범위: 단일 디바이스
 - 처리: RefreshToken 블랙리스트 등록 + 클라이언트 쿠키 삭제
@@ -190,7 +190,7 @@ flowchart LR
 
 ---
 
-## **[3-9] 인증 핵심 Flow**
+## **[3-6] 인증 핵심 Flow**
 
 ### **OAuth2 로그인**
 
@@ -325,7 +325,7 @@ sequenceDiagram
 
 ---
 
-## **[3-1] 데이터베이스 스키마 (ERD)**
+## **[3-7] 데이터베이스 스키마 (ERD)**
 
 - ERD Cloud: [ERD Cloud](https://www.erdcloud.com/d/TXZ3CApePpKwEyacT)
 - ERD 테이블 정의서: [ERD 테이블 정의서](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BERD%5D-%ED%85%8C%EC%9D%B4%EB%B8%94-%EC%A0%95%EC%9D%98%EC%84%9C)
@@ -434,21 +434,21 @@ erDiagram
 
 ---
 
-## **[3-2] API 명세 (API Specifications)**
+## **[3-8] API 명세 (API Specifications)**
 
 - **목차:**
-  - [3-2-1 카카오 OAuth 인증 시작 (GET /api/v1/auth/oauth/{provider})](#3-2-1-카카오-oauth-인증-시작)
-  - [3-2-2 카카오 OAuth 인증 완료 (GET /login/oauth2/code/{provider})](#3-2-2-카카오-oauth-인증-완료)
-  - [3-2-3 액세스 토큰 재발급 (POST /api/v1/auth/token/refresh)](#3-2-3-액세스-토큰-재발급)
-  - [3-2-4 로그아웃 (DELETE /api/v1/auth/token)](#3-2-4-로그아웃)
-  - [3-2-5 OAuth2 인증 시작(내부) (GET /api/v1/auth/oauth/{provider})](#3-2-5-oauth2-인증-시작내부)
-  - [3-2-6 OAuth2 콜백(내부) (GET /login/oauth2/code/{provider})](#3-2-6-oauth2-콜백내부)
+  - [3-8-1 카카오 OAuth 인증 시작 (GET /api/v1/auth/oauth/{provider})](#3-8-1-카카오-oauth-인증-시작)
+  - [3-8-2 카카오 OAuth 인증 완료 (GET /login/oauth2/code/{provider})](#3-8-2-카카오-oauth-인증-완료)
+  - [3-8-3 액세스 토큰 재발급 (POST /api/v1/auth/token/refresh)](#3-8-3-액세스-토큰-재발급)
+  - [3-8-4 로그아웃 (DELETE /api/v1/auth/token)](#3-8-4-로그아웃)
+  - [3-8-5 OAuth2 인증 시작(내부) (GET /api/v1/auth/oauth/{provider})](#3-8-5-oauth2-인증-시작내부)
+  - [3-8-6 OAuth2 콜백(내부) (GET /login/oauth2/code/{provider})](#3-8-6-oauth2-콜백내부)
 
 
 
 <br>
 
-### **[3-2-1] 카카오 OAuth 인증 시작**
+### **[3-8-1] 카카오 OAuth 인증 시작**
 
 - **API 명세:**
   - `GET /api/v1/auth/oauth/{provider}`
@@ -474,7 +474,7 @@ erDiagram
 
 <br>
 
-### **[3-2-2] 카카오 OAuth 인증 완료**
+### **[3-8-2] 카카오 OAuth 인증 완료**
 
 - **API 명세:**
   - `GET /login/oauth2/code/{provider}` (Spring Security 내부 엔드포인트)
@@ -510,11 +510,11 @@ erDiagram
 
 <br>
 
-### **[3-2-3] 액세스 토큰 재발급**
+### **[3-8-3] 액세스 토큰 재발급**
 
 - **API 명세:**
   - `POST /api/v1/auth/token/refresh`
-  - API 문서 링크: [API 명세서(3-2)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-2)
+  - API 문서 링크: [API 명세서(3-8)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-2)
 - **권한:** `PUBLIC` (단, Refresh Token Cookie 필요)
 - **구현 상세:**
   - **요청**
@@ -558,7 +558,7 @@ erDiagram
 
 <br>
 
-### **[3-2-4] 로그아웃**
+### **[3-8-4] 로그아웃**
 
 - **API 명세:**
   - `DELETE /api/v1/auth/token` (API 명세서)
@@ -590,7 +590,7 @@ erDiagram
 
 <br>
 
-### **[3-2-5] OAuth2 인증 시작(내부)**
+### **[3-8-5] OAuth2 인증 시작(내부)**
 
 - **API 명세:**
   - `GET /api/v1/auth/oauth/{provider}`
@@ -600,7 +600,7 @@ erDiagram
 
 <br>
 
-### **[3-2-6] OAuth2 콜백(내부)**
+### **[3-8-6] OAuth2 콜백(내부)**
 
 - **API 명세:**
   - `GET /login/oauth2/code/{provider}`
@@ -613,7 +613,7 @@ erDiagram
 
 ---
 
-## **[3-3] 도메인 에러 코드(공통 정의)**
+## **[3-9] 도메인 에러 코드(공통 정의)**
 
 > API 섹션에서는 “이 API에서 쓰는 코드”만 나열하고, 의미/재시도/UX는 아래 정의를 따른다.
 
@@ -639,7 +639,7 @@ erDiagram
 
 ---
 
-## **[3-4] 기술 스택 (Technology Stack)**
+## **[3-10] 기술 스택 (Technology Stack)**
 
 - **Backend:** Spring Boot 3, Spring Security(OAuth2 Client), JPA
 - **Database:** RDB (프로젝트 표준)
