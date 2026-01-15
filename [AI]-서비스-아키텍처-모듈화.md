@@ -453,27 +453,38 @@ Prefill 비용 기반 우선순위 큐를 사용하여 작은 요청의 SLA를 �
 
 **주요 기능:**
 - `collect_positive_evidence_candidates()`: 타겟 긍정 근거 후보 수집 (Step A)
-  - restaurant_id로 필터링
-  - 최신/별점 기준으로 샘플링 (최신 6개월 + 상위 300개)
-  - 긍정 리뷰만 선별
-- `extract_strength_candidates()`: LLM으로 강점 후보 생성 (Step B)
-  - 구조화 출력: `[{aspect, claim, evidence_quotes[], evidence_review_ids[]}]`
+  - 대표 벡터 기반 TOP-K 선택 (대표성)
+  - 최근 리뷰 추가 (최신성)
+  - 랜덤 샘플링 추가 (다양성)
+  - 중복 제거 (review_id 기준)
+- `extract_strength_candidates()`: LLM으로 강점 후보 생성 (Step B, Recall 단계)
+  - 구조화 출력: `[{aspect, claim, type, confidence, evidence_quotes[], evidence_review_ids[]}]`
+  - 최소 5개 후보 보장 (부족하면 generic 후보 자동 생성)
+  - Generic aspect도 허용 (Step C에서 필터링)
 - `expand_and_validate_evidence()`: 강점별 근거 확장/검증 (Step C)
-  - Qdrant 벡터 검색으로 support 계산
+  - Qdrant 벡터 검색으로 근거 확장
+  - **유효 근거 수 계산**: score >= 0.3 필터링 + 긍정 리뷰만
+  - **"강점은 긍정이어야 한다" 가드**: 감성 라벨이 있으면 positive만, 없으면 부정 키워드 제외
+  - support_count_raw, support_count_valid, support_count 저장
   - consistency, recency 가중치 계산
-  - `support_count < min_support` 또는 `consistency < 0.5`면 버림
+  - `support_count < min_support` 또는 `consistency < 0.25`면 버림
 - `merge_similar_strengths()`: 의미 중복 제거 (Step D)
   - Connected Components (Union-Find) 방식
   - 이중 임계값 가드레일 (T_high=0.88, T_low=0.82)
   - Evidence overlap 가드레일 (30% 이상 겹치면 merge)
+  - Aspect type 체크 (다른 type은 merge 금지)
   - 대표 aspect명 선정 (support_count 가장 큰 member)
   - 대표 벡터 재계산 (evidence 리뷰 벡터의 centroid)
+- `regenerate_claims()`: Claim 후처리 재생성 (Step D-1)
+  - 템플릿 기반 보정 (LLM 없이, 15-28자 범위, 메타 표현 통일)
+  - LLM 기반 생성 (템플릿 실패 시, 맛 claim은 구체명사 포함 필수)
 - `calculate_distinct_strengths()`: 비교군 기반 차별 강점 계산 (Step E~H)
   - 비교군 구성 (같은 카테고리/지역/가격대)
   - 타겟 aspect vs 비교군 aspect 유사도 계산
   - `distinct = 1 - max_sim`
   - 최종 점수: `rep × (1 + alpha × distinct)`
 - `extract_strengths()`: 전체 파이프라인 실행
+  - Top-K 선택 (both 모드): 쿼터 적용, 같은 타입 중복 방지
 
 **강점 타입:**
 - **대표 강점 (representative)**: 자주 언급되는 장점 (Step A~D만 실행)
