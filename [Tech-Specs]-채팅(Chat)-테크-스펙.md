@@ -19,9 +19,10 @@
 
 서브그룹(Subgroup) 단위의 채팅을 제공하여, 그룹 활동의 실시간 커뮤니케이션을 가능하게 한다. 단일/2 인스턴스 환경에서 WebSocket+STOMP로 안정적인 메시지 전달(순서/유실 최소화)을 확보한다.
 
-- **핵심 결과 (Key Result) 1:** 채팅 메시지 목록 조회 p95 `TBD`ms 달성
-- **핵심 결과 (Key Result) 2:** 메시지 전송/브로드캐스트 5xx 비율 `TBD`% 이하(WS/STOMP 포함)
-- **핵심 결과 (Key Result) 3:** 읽음 커서 갱신 실패/권한 거부(403) 급증 알람 운영 + 재연결 후 유실률 `TBD`% 이하(HTTP afterId 보완)
+- **핵심 결과 (Key Result) 1:** 채팅 메시지 목록 조회(`GET /chat-rooms/{chatRoomId}/messages`, size=20) p95 ≤ `200ms`, p99 ≤ `400ms`
+- **핵심 결과 (Key Result) 2:** 메시지 전송/브로드캐스트(WS/STOMP end-to-end) 성공률 ≥ `99.9%`(5xx ≤ `0.1%`), p95 브로드캐스트 지연 ≤ `500ms`
+- **핵심 결과 (Key Result) 3:** 읽음 커서 갱신(`PATCH /chat-rooms/{chatRoomId}/read-cursor`) 성공률 ≥ `99.99%` + 단조 증가 위반(역행 업데이트) `0건`
+- **핵심 결과 (Key Result) 4:** 재연결 후 유실률 `0%`(표준 복구: `lastMessageId` 기반 afterId 재조회 + STOMP 구독 재개)
 
 <br>
 
