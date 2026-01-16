@@ -6,6 +6,7 @@
 - **[컨벤션]()**
 - **[ERD 설계](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BERD%5D-ERD-%EC%84%A4%EA%B3%84%EC%84%9C)**
 - **[API 명세](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/API-%EC%84%A4%EA%B3%84-%EB%AC%B8%EC%84%9C)**
+- **[스킬 스택](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BSkill-Stack%5D-BE-%EA%B8%B0%EC%88%A0-%EC%84%A0%EC%A0%95)**
 
 ## [Cloud Wiki](Cloud-Wiki)
 - []() 
