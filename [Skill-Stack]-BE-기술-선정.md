@@ -667,16 +667,7 @@ Actuator는 애플리케이션의 상태를 외부에서 확인할 수 있도록
 
 ---
 
-
-# 6. 기술 리스크 및 대응 전략
-
-- 기술 학습 리스크
-- 지원 종료/변화 가능성
-- 확장성 리스크
-
----
-
-# 7. 최종 스택 선정 요약
+# 5. 최종 스택 선정 요약
 
 Backend
 
@@ -692,6 +683,6 @@ Backend
 - Logback, Spring Actuator
 - JUnit, Mockito, Spring Test
 - Jacoco, Testcontainers
-- ~~ElasticSearch~~
+- ElasticSearch
 
 
