@@ -1,7 +1,7 @@
 | 항목 | 내용 |
 |---|---|
 | 문서 제목 | 음식점+리뷰(Restaurant+Review) 테크 스펙 |
-| 문서 목적 | 음식점 조회(주변/상세) 및 리뷰 작성/조회/삭제 기능과, 리뷰 작성 이벤트 기반 알림 생성 정책의 요구사항·데이터 모델·API <br> 계약·처리 흐름을 정의하여 구현/리뷰/테스트 기준으로 활용한다. |
+| 문서 목적 | 음식점 조회(주변/상세) 및 리뷰 작성/조회/삭제 기능과, 리뷰 작성 이벤트 기반 알림 생성 정책의 요구사항·데이터 모델·API 계약·처리 흐름을 정의하여 구현/리뷰/테스트 기준으로 활용한다. |
 | 작성 및 관리 | Backend Team |
 | 최초 작성일 | 2026.01.13 |
 | 최종 수정일 | 2026.01.15 |
@@ -122,11 +122,8 @@ flowchart LR
 
 ## **[3-3] 데이터베이스 스키마 (ERD)**
 
-- ERD 링크/이미지: https://www.erdcloud.com/d/TXZ3CApePpKwEyacT
-- DDL: `프로젝트 정의서/ERD/SQL.sql`
-- 참고(고정값)
-  - ERD Cloud: https://www.erdcloud.com/d/TXZ3CApePpKwEyacT
-  - ERD 테이블 정의서: https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BERD%5D-%ED%85%8C%EC%9D%B4%EB%B8%94-%EC%A0%95%EC%9D%98%EC%84%9C
+- ERD: [ERD Cloud](https://www.erdcloud.com/d/TXZ3CApePpKwEyacT)
+- DDL: [ERD 테이블 정의서](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BERD%5D-%ED%85%8C%EC%9D%B4%EB%B8%94-%EC%A0%95%EC%9D%98%EC%84%9C)
 
 **주요 테이블 요약**
 
