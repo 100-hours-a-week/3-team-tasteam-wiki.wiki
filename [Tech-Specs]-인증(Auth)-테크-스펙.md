@@ -86,7 +86,7 @@
 - 시간 표준: 서버 저장은 ISO TIMESTAMP(UTC), 외부 표시는 클라이언트 로컬 시간(국가/타임존)
 - 아키텍처 요약
     - AccessToken: Stateless, `Authorization: Bearer {token}`
-    - RefreshToken: 서버 통제(회전 + 블랙리스트 + 재사용 감지), HttpOnly Cookie로 전달
+    - RefreshToken: 서버 통제(현재는 블랙리스트 기반 무효화, 추후 화이트리스트 회전+재사용 감지 도입 예정), HttpOnly Cookie로 전달
     - OAuth2 Authorization Request는 쿠키에 저장(단기 TTL, HMAC 서명) 후 콜백에서 복원
     - Spring Security Filter Chain에서 JWT 검증 후 `SecurityContext` 세팅
 
@@ -112,16 +112,15 @@
 - security 모듈
     - 필터 체인 구성, 예외 처리, 공통 상수/유틸, 권한 규칙 조립
 - jwt 모듈
-    - Access/Refresh 발급·검증, refresh 회전/재사용 감지, 블랙리스트 관리
+    - Access/Refresh 발급·검증, refresh 블랙리스트 관리(회전/재사용 감지는 후속 고도화)
 - oauth 모듈
     - OAuth2 로그인 플로우, provider user info 조회, 로그인 성공/실패 처리
 - Persistence
     - 회원 조회/생성: `member`, `member_oauth_account`
-    - RefreshToken 차단 저장소: Redis 블랙리스트 해시 키 + TTL, 필요 시 DB 전환
-    - 회전/재사용 감지 저장소: Redis에 회원별 최신 RefreshToken 해시 저장
+    - RefreshToken 차단 저장소: RDB(어댑터 패턴으로 Redis 전환 가능)
 - External/Infra
     - OAuth Provider: code 교환/token/userinfo
-    - Redis: 블랙리스트/최신 RT 저장소
+    - Redis: 후속 단계에서 차단 저장소 대체 가능
 
 
 ### **의존성 개요**
@@ -137,8 +136,7 @@ flowchart LR
   OAUTH --> OAUTH_REPO["OAuthMember Repository<br/>RDB"]
 
   JWT --> MEMBER_REPO["Member Repository<br/>RDB"]
-  JWT --> REFRESH_STORE["RefreshToken Store<br/>Redis"]
-  JWT --> BLACKLIST_STORE["Blacklist Store<br/>Redis"]
+  JWT --> BLACKLIST_STORE["RefreshToken Blacklist<br/>RDB<br/>(Adapter→Redis)"]
   JWT --> JWT_PROVIDER["JWT Provider<br/>signing key"]
 ```
 
@@ -162,7 +160,7 @@ flowchart LR
 | 만료 | 10~30분(운영값 확정 필요) |
 | 전달 | `Authorization` Header |
 | 검증 | 서명/만료/issuer/audience(사용 시) |
-| 블랙리스트 | 정책에 따라 적용<br/>- 기본: 블랙리스트 미사용(현 구현), 짧은 TTL로 피해 최소화<br/>- 필요 시: `jti` 기반 블랙리스트(저장소는 Redis 등 후속) |
+| 블랙리스트 | 정책에 따라 적용<br/>- 기본: 블랙리스트 미사용(현 구현), 짧은 TTL로 피해 최소화<br/>- 필요 시: `jti` 기반 블랙리스트(저장소는 RDB/Redis 전환 가능) |
 | 클레임 | `memberId`, `role`, `iat`, `exp`, `jti` |
 
 <br>
@@ -175,8 +173,8 @@ flowchart LR
 | 만료 | 14~30일(운영값 확정 필요) |
 | 전달 | HttpOnly Cookie |
 | 쿠키 | `refreshToken`<br/>- `HttpOnly`<br/>- `SameSite=Strict`<br/>- `Path=/api/v1/auth`<br/>- `Secure`: 운영 필수(환경별 적용) |
-| 서버 신뢰(통제) | 회전: 재발급 시 기존 RT 블랙리스트 등록 + 신규 RT 발급/쿠키 재발급<br/>재사용 감지: 회원별 최신 RT 해시와 불일치 시 재사용 오류로 차단<br/>블랙리스트: 로그아웃/탈퇴/보안 이벤트 시 즉시 차단 |
-| 저장 | 블랙리스트/최신 RT 해시는 Redis에 저장(TTL은 토큰 만료 기준), 필요 시 DB 전환 |
+| 서버 신뢰(통제) | 현재: 블랙리스트 기반 차단(로그아웃/탈퇴/보안 이벤트/회전 시 이전 RT 등록)으로 무효화<br/>추후: 화이트리스트(최신 RT 해시 저장) 회전 + 재사용 감지로 고도화 예정 |
+| 저장 | RDB에 refresh 토큰 해시 블랙리스트 저장(평문 미저장), TTL/만료 컬럼으로 정리<br/>어댑터로 Redis 전환 가능(RDB ↔ Redis 무중단 교체) |
 
 <br>
 
@@ -247,7 +245,7 @@ sequenceDiagram
     10. (15~17) RefreshToken을 발급해 쿠키로 전달하고, `oauth2_auth_request`/`redirect_uri` 쿠키를 삭제한 뒤 프론트로 리다이렉트한다.
 - DB 변경
     - `member`, `member_oauth_account`
-    - refresh 저장소/블랙리스트(정책에 따라)
+    - refresh 블랙리스트(`refresh_token_blacklist`)
 - 비고
     - Provider access token은 user info 조회에만 사용하며 프론트로 전달하지 않는다.
     - 실패 시 실패 핸들러가 쿠키를 정리하고 `/login?error`로 리다이렉트한다.
@@ -257,24 +255,20 @@ sequenceDiagram
 ### **토큰 재발급(Refresh)**
 
 로그인 성공 후 프론트는 Refresh 쿠키를 가진 상태로 `/api/v1/auth/token/refresh`를 호출한다.
-블랙리스트 저장소와 RefreshToken 저장소는 Redis/DB 등 구현체를 추상화한 저장소를 의미한다.
+블랙리스트 저장소는 RDB를 기본으로 하고, 어댑터로 Redis 전환이 가능하다.
 
 ```mermaid
 sequenceDiagram
   autonumber
   participant C as 사용자+프론트(SPA)
   participant BE as 백엔드
-  participant BL as 블랙리스트 토큰 저장소
-  participant RT as RefreshToken 저장소
+  participant BL as 블랙리스트 토큰 저장소(RDB)
 
   C->>BE: POST /api/v1/auth/token/refresh (refresh 쿠키 전송)
-  BE->>BE: refresh 토큰 유형/만료/재사용/회원 활성 검증
+  BE->>BE: refresh 토큰 유형/만료/회원 활성 검증
   BE->>BL: 블랙리스트 조회
   BL-->>BE: 블랙리스트 여부
-  BE->>RT: 회원별 최신 refresh 조회
-  RT-->>BE: 최신 refresh 해시
   BE->>BL: 기존 refresh 블랙리스트 등록
-  BE->>RT: 신규 refresh 저장
   BE-->>C: 200 JSON {accessToken} + Set-Cookie refreshToken(회전)
   C->>BE: Authorization: Bearer accessToken (보호 API 호출)
   BE->>BE: JwtAuthenticationFilter로 액세스 토큰 검증
@@ -284,13 +278,10 @@ sequenceDiagram
 1. (1) `/api/v1/auth/token/refresh` 호출 시 쿠키에서 `refreshToken`을 추출한다.
 2. (2) refresh 토큰 유형/만료/회원 활성 여부를 검증한다.
 3. (3~4) 블랙리스트 조회 후 차단된 토큰이면 401로 종료한다.
-4. (5~6) 회원별 최신 refresh 해시와 비교해 재사용 여부를 판정한다.
-5. (7~8) 기존 refresh를 블랙리스트에 등록
-6. (9) AccessToken을 JSON으로 응답하고 refresh 쿠키를 회전한다.
-7. (10~12) 이후 보호 API 호출 시 `JwtAuthenticationFilter`가 Access 토큰을 검증한다.
+4. (5~6) 기존 refresh를 블랙리스트에 등록하고 새 refresh를 발급/쿠키 재설정한다.
+5. (7~9) 이후 보호 API 호출 시 `JwtAuthenticationFilter`가 Access 토큰을 검증한다.
 - 실패/복구
     - 블랙리스트/만료/서명불일치: 401
-    - 재사용 감지: 401(REFRESH_TOKEN_REUSED) + 블랙리스트 등록
 - 비고
     - 발급된 Access 토큰은 동일 백엔드의 보호 API 호출에 사용된다.
 
@@ -303,21 +294,18 @@ sequenceDiagram
   autonumber
   participant C as 사용자+프론트(SPA)
   participant BE as 백엔드
-  participant BL as 블랙리스트 토큰 저장소
-  participant RT as RefreshToken 저장소
+  participant BL as 블랙리스트 토큰 저장소(RDB)
 
   C->>BE: POST /api/v1/auth/logout (refresh 쿠키 전송)
   BE->>BL: refresh 토큰 블랙리스트 등록
-  BE->>RT: 회원별 최신 refresh 삭제
   BE->>BE: refresh 쿠키 삭제
   BE-->>C: 200 응답
 ```
 
 1. (1) `/api/v1/auth/logout` 요청에서 `refreshToken`을 식별한다.
 2. (2) refresh 토큰을 블랙리스트에 등록한다.
-3. (3) 회원별 최신 refresh 저장소 항목을 삭제한다.
-4. (4) refresh 쿠키를 삭제한다.
-5. (5) 200 응답을 반환한다.
+3. (3) refresh 쿠키를 삭제한다.
+4. (4) 200 응답을 반환한다.
 - 비고
     - AccessToken은 TTL 만료 전까지 자연 만료
 
@@ -403,24 +391,14 @@ sequenceDiagram
 
 <br>
 
-## Redis 저장 구조
+## RefreshToken 블랙리스트 저장 구조
 
-<br>
-
-### `refresh_token_blacklist` (Redis)
-
-| 키 패턴 | 값 | TTL | 설명 |
-|---|---|---|---|
-| `refresh-token:blacklist:{hash}` | `BLACKLISTED` | refresh 만료까지 | 블랙리스트 등록 |
-
-<br>
-
-
-### `refresh_token_current` (Redis)
-
-| 키 패턴 | 값 | TTL | 설명 |
-|---|---|---|---|
-| `refresh-token:current:{memberId}` | `sha256(refreshToken)` | refresh 만료까지 | 회원별 최신 refresh 해시 |
+- **기본 구현:** RDB 테이블 `refresh_token_blacklist`
+    - 컬럼 예시: `id(PK)`, `refresh_token_hash(VARCHAR, UNIQUE)`, `member_id(BIGINT, Nullable)`, `expires_at(TIMESTAMP)`, `created_at(TIMESTAMP)`
+    - 인덱스: `refresh_token_hash` unique, `expires_at`(정리 배치)
+    - 정책: 평문 저장 금지(sha256/HMAC), 만료 시 배치 정리
+- **전환 대비:** 어댑터로 Redis 구현체를 동일 인터페이스로 제공 가능
+    - Redis 키 패턴: `refresh-token:blacklist:{hash}` → `BLACKLISTED`, TTL은 refresh 만료까지
 
 
 <br>
@@ -546,14 +524,12 @@ erDiagram
     2. refresh 토큰 형식/서명/만료를 검증한다.
     3. 블랙리스트에서 차단 여부를 확인한다(차단이면 401).
     4. 토큰의 `memberId`로 회원을 조회하고 `ACTIVE`만 허용한다.
-    5. 재사용 감지 및 회전 정책을 적용한다.
-    6. AccessToken을 발급하고 JSON으로 응답한다.
+    5. 기존 refresh를 블랙리스트에 등록하고 새 refresh/AccessToken을 발급해 쿠키와 JSON으로 응답한다.
   - **트랜잭션 관리:**
     - 블랙리스트 등록까지는 DB 단일 트랜잭션으로 처리한다.
-    - 차단 + 신규 발급 기록의 원자성 보장 방식은 추가 확정이 필요하다.
   - **동시성/멱등성(필요시):**
     - 동일 RT로 동시 요청 시 1개만 성공하고 나머지는 실패 처리한다.
-  - **에러 코드(주요):** `INVALID_REQUEST`(400), `AUTHENTICATION_REQUIRED`(401), `UNAUTHORIZED`(401), `ACCESS_DENIED`(403), `REFRESH_TOKEN_INVALID`(401), `REFRESH_TOKEN_EXPIRED`(401), `REFRESH_TOKEN_REUSED`(401), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500)
+  - **에러 코드(주요):** `INVALID_REQUEST`(400), `AUTHENTICATION_REQUIRED`(401), `UNAUTHORIZED`(401), `ACCESS_DENIED`(403), `REFRESH_TOKEN_INVALID`(401), `REFRESH_TOKEN_EXPIRED`(401), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500)
 
 <br>
 
@@ -630,7 +606,7 @@ erDiagram
 | `OAUTH_PROVIDER_ERROR` | 502 | provider 연동 실패(code 교환/userinfo) | yes | timeout/retry 정책 적용 |
 | `REFRESH_TOKEN_INVALID` | 401 | refresh 토큰 위변조/형식 오류/차단 | no | 로그아웃 유도 |
 | `REFRESH_TOKEN_EXPIRED` | 401 | refresh 만료 | no | 재로그인 유도 |
-| `REFRESH_TOKEN_REUSED` | 401 | 회전된 refresh 재사용 감지 | no | 보안 이벤트/전체 로그아웃(정책) |
+| `REFRESH_TOKEN_REUSED` | 401 | (예약) 화이트리스트 회전 도입 시 사용 | no | 현재 미사용 |
 | `INTERNAL_SERVER_ERROR` | 500 | 예기치 못한 서버 오류 | yes | 관측/알람 |
 
 
@@ -642,7 +618,7 @@ erDiagram
 
 - **Backend:** Spring Boot 3, Spring Security(OAuth2 Client), JPA
 - **Database:** RDB (프로젝트 표준)
-- **Cache:** Redis(선택: refresh 차단/회전 저장소로 전환 가능)
+- **Cache:** Redis(선택: refresh 차단 저장소로 전환 가능)
 - **Async/Queue:** Redis Streams(기본), 필요 시 Kafka
 - **Infrastructure:** AWS(운영 기준)
 - **외부 연동:** OAuth Provider(예: Kakao/Google)
@@ -667,15 +643,15 @@ erDiagram
     - 시크릿 관리
         - OAuth client secret/JWT signing key는 리포지토리 저장 금지(Secret Manager 사용)
         - signing key 교체(회전) 시 “기발급 토큰 검증” 전략 포함(키 버전/키셋 등)
-    - 민감정보 로깅 금지
+        - 민감정보 로깅 금지
         - token/cookie/authorization 헤더는 로그 마스킹(원문 저장 금지)
     - 공격 대응
-        - refresh 재사용 감지 시 대응 정책 확정(전체 폐기/계정 보호)
+        - 화이트리스트 회전/재사용 감지 도입 시 대응 정책을 함께 정의
         - rate limit(특히 authorize/callback/refresh)
 - [ ] **성능/확장성**
     - 보호 API는 DB 조회 없이 AccessToken 검증만 수행(Stateless).
-    - refresh 요청만 저장소 접근(블랙리스트/회전).
-    - 블랙리스트 저장소는 MVP RDB, 이후 Redis 전환 가능(무중단 전환 절차 필요).
+    - refresh 요청만 저장소 접근(블랙리스트).
+    - 블랙리스트 저장소는 RDB, 필요 시 Redis 전환 가능(무중단 전환 절차 포함).
 - [ ] **관측성**
     - 주요 키: `memberId`, `provider`, `oauth_error_code`, `request_id/trace_id`
     - 범위: 본 문서(MVP)는 “보안/확장성” 구현이 목적이며, 아래 항목은 **추후 운영 단계에서 필요한 관측성 가이드** 이다.
@@ -693,15 +669,15 @@ erDiagram
     - provider 장애: 로그인 재시도 유도
 - [ ] **결정 기록(Decision Log)**
     - `DEC-01` Stateless 인증 채택: 세션 미사용, AccessToken은 짧은 TTL로만 보호
-    - `DEC-02` RefreshToken은 서버 통제: 회전 + 블랙리스트 전략 채택
+    - `DEC-02` RefreshToken은 서버 통제: 블랙리스트 기반 무효화 + 회전(재발급 시 이전 토큰 블랙리스트 등록)
     - `DEC-03` RefreshToken 전달: HttpOnly Cookie 채택(PWA 고려)
 
 <br>
 
 ## **[4-2] 리스크 및 대응 (Risks & Mitigations)**
 
-- **RefreshToken 저장 정책 미확정(회전/재사용 감지)**: 현재 ERD는 `refresh_token_blacklist`만 존재하여 “회전 상태”를 표현할 수 없다
-  - 대응: 최소 정책(회전 미사용 + 블랙리스트만) vs 저장소 확장(별도 테이블/Redis) 중 하나를 Open Questions에서 확정한다.
+- **RefreshToken 화이트리스트/재사용 감지 미적용**: 현재는 블랙리스트 기반 차단만 사용하므로, 탈취 RT가 처음 사용될 때까지는 차단이 지연될 수 있다.
+  - 대응: 보안 고도화 단계에서 화이트리스트 회전+재사용 감지(최신 RT 해시 저장)로 전환하고, 전환 절차/마이그레이션을 사전에 준비한다.
 - **CSRF 방어 방식 미확정(Refresh Endpoint)**: SameSite만으로 충분한지/추가 토큰이 필요한지에 따라 클라이언트 계약이 달라진다
   - 대응: SameSite=Strict + Origin 검증 + (필요 시) double-submit CSRF 토큰 중 하나로 고정한다.
 - **OAuth Provider 장애 전파**: 로그인 성공률이 외부 장애에 직접 영향을 받는다
@@ -714,8 +690,8 @@ erDiagram
 # **[5] 테스트 (Testing)**
 
 - OAuth 로그인: provider 장애/지연, 쿠키 TTL 만료, redirect_uri allowlist 실패 시나리오
-- 토큰 재발급: refresh 회전/재사용 감지, 블랙리스트, CSRF 방어(정책 확정 후) 시나리오
-- 로그아웃: refresh 블랙리스트 등록, 최신 RT 삭제, 쿠키 삭제 멱등 시나리오
+- 토큰 재발급: refresh 회전 + 블랙리스트, CSRF 방어(정책 확정 후) 시나리오
+- 로그아웃: refresh 블랙리스트 등록, 쿠키 삭제 멱등 시나리오
 - 보안: 토큰/쿠키 로그 마스킹, 키/시크릿 미노출, rate limit 적용 시나리오
 
 <br>
@@ -724,25 +700,21 @@ erDiagram
 
 # **[6] 함께 논의하고 싶은 내용 (Open Questions)**
 
-1. **[RefreshToken 저장소/회전 모델]**
-   - ERD에는 `refresh_token_blacklist(refresh_token)`만 존재한다.
-   - 회전/재사용 감지를 위해 별도 저장 테이블(예: `auth_refresh_token`) 추가 또는 Redis 전환 여부를 결정해야 한다.
-   - RefreshToken 포맷(opaque vs JWT)과 “원문 저장 금지(해시 저장)” 기준을 함께 확정한다. ([관련자: @TBD])
-2. **[CSRF 방어 방식(Refresh Endpoint)]**
+1. **[CSRF 방어 방식(Refresh Endpoint)]**
    - Cookie 기반 refresh 호출의 CSRF 방어 방식을 확정해야 한다(SameSite=Strict만으로 충분한지, Origin 검증, CSRF 토큰 필요 여부). ([관련자: @TBD])
-3. **[PWA 환경 쿠키 정책]**
+2. **[PWA 환경 쿠키 정책]**
    - SameSite/Domain/Path 정책이 PWA/인앱 브라우저에서 문제 없는지 최종 결정이 필요하다. ([관련자: @TBD])
-4. **[PKCE 도입 여부]**
+3. **[PKCE 도입 여부]**
    - provider/클라이언트 환경에 따라 PKCE 적용 필요 여부를 결정한다. ([관련자: @TBD])
-5. **[다중 디바이스 RefreshToken 전략]**
+4. **[다중 디바이스 RefreshToken 전략]**
    - deviceId 도입 여부, 단일/다중 RT 정책, 로그아웃 범위(단일/전체) 확정이 필요하다. ([관련자: @TBD])
-6. **[AccessToken 전달 계약]**
+5. **[AccessToken 전달 계약]**
    - OAuth 콜백에서 AccessToken을 직접 전달할지, refresh로만 발급받게 할지 계약을 확정한다. ([관련자: @TBD])
-7. **[API 스펙-테크스펙 불일치 정리]**
+6. **[API 스펙-테크스펙 불일치 정리]**
 - `/api/v1/auth/oauth/kakao`의 `redirect_uri` 지원 여부(현재 API 명세 미기재)
 - `/login/oauth2/code/kakao`의 `code` 전달 방식(body/query)(현재 API 명세 미기재)
    - `/api/v1/auth/token/refresh` 응답 계약(`data.accessToken` vs `data: {}`)(현재 API 명세 불명확) ([관련자: @TBD])
-8. **[에러 코드 표준화]**
+7. **[에러 코드 표준화]**
    - `FORBIDDEN` vs `ACCESS_DENIED`(403), OAuth 관련 code(`OAUTH_PROVIDER_ERROR` vs `OAUTH_*_FAILED`)를 문서/코드/API 명세에서 1개 체계로 고정한다. ([관련자: @TBD])
 
 <br>
@@ -777,3 +749,4 @@ erDiagram
 | v1.2 | 2026.01.13 | Devon(우승화) - Backend | API별 요청/응답/에러 코드 보강, API 명세 불일치 항목을 Open Questions로 명시, 에러 코드 카탈로그에 API 명세 코드 반영 | - |
 | v1.3 | 2026.01.14 | Devon(우승화) - Backend | OAuth 시작 경로 커스텀(`/api/v1/auth/oauth/{provider}`), OAuth 쿠키 HMAC 서명, Refresh 토큰 회전/재사용 감지/Redis 저장 반영 | - |
 | v1.4 | 2026.01.14 | Devon(우승화) - Backend | OAuth/JWT 경로 정합성 수정, 인증 플로우/의존성/토큰 재발급·로그아웃 설명 최신화 | - |
+| v1.5 | 2026.01.16 | Devon(우승화) - Backend | RefreshToken 정책을 “블랙리스트 우선 + 회전”으로 고정, 화이트리스트 회전/재사용 감지는 후속 단계로 분리, 저장소 기본을 RDB로 명시(어댑터로 Redis 전환 가능) | - |
