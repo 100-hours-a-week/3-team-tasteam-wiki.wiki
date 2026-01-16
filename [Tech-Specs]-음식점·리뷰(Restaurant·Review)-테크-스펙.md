@@ -71,7 +71,40 @@
   - 저장: 수신자별 `notification` row 생성(인앱 알림 단일 진실)
   - 전송: PUSH는 알림 도메인 파이프라인에서 best-effort(토큰/선호도 기반)
 
-## **[3-0] 위치 기반 조회 정책**
+## **[3-1] 의존성 관계 (Dependency Graph)**
+
+- 핵심 의존성: `restaurant`/`review` RDB, PostGIS, Image Domain(image), Notification Domain(리뷰 알림), Member/Group(권한)
+- 캐시/보조: Redis(목록 캐시/쿼리 캐시)
+
+```mermaid
+flowchart LR
+  subgraph RestaurantReview["Restaurant+Review Domain"]
+    Api["HTTP API"]
+    RestaurantUC["Restaurant Use-cases"]
+    ReviewUC["Review Use-cases"]
+    Db[(DB: restaurant/review/image)]
+  end
+
+  Auth["Auth Domain"]
+  Member["Member Domain"]
+  Group["Group/Subgroup Domain"]
+  Upload["Image Domain"]
+  Notification["Notification Domain"]
+  Cache[(Redis Cache)]
+
+  Api --> RestaurantUC
+  Api --> ReviewUC
+  Api --> Auth
+  RestaurantUC --> Db
+  RestaurantUC --> Cache
+  RestaurantUC --> Upload
+  ReviewUC --> Db
+  ReviewUC --> Member
+  ReviewUC --> Group
+  ReviewUC --> Notification
+```
+
+## **[3-2] 위치 기반 조회 정책**
 
 음식점 목록/상세에서 `distanceMeter`는 “어느 기준점(origin)”으로부터의 거리인지가 고정되어야 한다.
 
@@ -87,7 +120,7 @@
   - 정렬: `distanceMeter asc`, tie-breaker `restaurant.id asc`
   - cursor: `(distanceMeter, restaurant.id)`를 담은 opaque cursor(거리 정렬에서 안정적인 keyset을 위해)
 
-## **[3-1] 데이터베이스 스키마 (ERD)**
+## **[3-3] 데이터베이스 스키마 (ERD)**
 
 - ERD 링크/이미지: https://www.erdcloud.com/d/TXZ3CApePpKwEyacT
 - DDL: `프로젝트 정의서/ERD/SQL.sql`
@@ -251,7 +284,7 @@ erDiagram
 | `review` | `IDX_review_restaurant_id_id` | `restaurant_id, id` | 음식점 리뷰 목록(커서) |
 | `review_keyword` | `UQ_review_keyword_review_keyword` | `review_id, keyword_id` | 중복 매핑 방지 |
 
-## **[3-2] API 명세 (API Specifications)**
+## **[3-4] API 명세 (API Specifications)**
 
 - **목차:**
   - [음식점 단건 조회 (GET /api/v1/restaurants/{restaurantId})](#음식점-단건-조회)
@@ -775,7 +808,7 @@ erDiagram
 
 <br>
 
-## **[3-3] 도메인 에러 코드(공통 정의)**
+## **[3-5] 도메인 에러 코드(공통 정의)**
 
 | code | status | 의미(요약) | retryable | 비고 |
 |---|---:|---|---|---|
@@ -788,14 +821,14 @@ erDiagram
 
 <br>
 
-## **[3-4] 기술 스택 (Technology Stack)**
+## **[3-6] 기술 스택 (Technology Stack)**
 
 - **Backend:** Spring Boot 3, JPA
 - **Database:** PostgreSQL + PostGIS
 - **Cache:** Redis (음식점 목록 캐시/쿼리 캐시)
 - **Async/Queue:** Redis Streams (알림/집계 트리거 outbox 필요 시 도입)
 - **Infrastructure:** AWS(S3, CloudFront)
-- **외부 연동:** Upload Domain(image),  AI 서비스,  Notification Domain(푸시)
+- **외부 연동:** Image Domain(image), AI 서비스, Notification Domain(푸시)
 
 <br>
 
