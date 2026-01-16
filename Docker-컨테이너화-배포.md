@@ -954,367 +954,391 @@ tests/
 
 ### 3.1 Caddy 레포지토리
 
-- **Dockerfile**
-    
-    ```docker
-    FROM caddy:2.7-alpine
+<details>
+<summary>Dockerfile</summary>
 
-    # Caddyfile 복사
-    COPY Caddyfile /etc/caddy/Caddyfile
+```docker
+FROM caddy:2.7-alpine
 
-    # 정적 파일 디렉토리 생성
-    RUN mkdir -p /srv
+# Caddyfile 복사
+COPY Caddyfile /etc/caddy/Caddyfile
 
-    # 포트 노출
-    EXPOSE 80 443
+# 정적 파일 디렉토리 생성
+RUN mkdir -p /srv
 
-    # Health check
-    HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-      CMD wget --no-verbose --tries=1 --spider http://localhost:80/health || exit 1
-    ```
-    
-- **compose.yaml**
-    
-    ```yaml
-    version: '3.8'
+# 포트 노출
+EXPOSE 80 443
 
-    services:
-      caddy:
-        image: caddy:latest
-        container_name: caddy
-        restart: unless-stopped
-        ports:
-          - "80:80"
-          - "443:443"
-        volumes:
-          - ./Caddyfile:/etc/caddy/Caddyfile
-          - ./static:/srv
-          - caddy_data:/data
-          - caddy_config:/config
-        networks:
-          - web
-        environment:
-          - BACKEND_URL=http://backend:8080
-          - AI_API_URL=http://backend:8000
-        healthcheck:
-          test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:80/health"]
-          interval: 30s
-          timeout: 3s
-          retries: 3
-          start_period: 5s
+# Health check
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+  CMD wget --no-verbose --tries=1 --spider http://localhost:80/health || exit 1
+```
 
+</details>
+
+<details>
+<summary>compose.yaml</summary>
+
+```yaml
+version: '3.8'
+
+services:
+  caddy:
+    image: caddy:latest
+    container_name: caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
     volumes:
-      caddy_data:
-        driver: local
-      caddy_config:
-        driver: local
-
+      - ./Caddyfile:/etc/caddy/Caddyfile
+      - ./static:/srv
+      - caddy_data:/data
+      - caddy_config:/config
     networks:
-      web:
-        driver: bridge
-    ```
-    
+      - web
+    environment:
+      - BACKEND_URL=http://backend:8080
+      - AI_API_URL=http://backend:8000
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:80/health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+
+volumes:
+  caddy_data:
+    driver: local
+  caddy_config:
+    driver: local
+
+networks:
+  web:
+    driver: bridge
+```
+
+</details>
+
 
 ### 3.2 Spring Boot 레포지토리
 
-- **Dockerfile**
-    
-    ```docker
-    # 멀티 스테이지 빌드
-    FROM gradle:8.5-jdk17 AS builder
+<details>
+<summary>Dockerfile</summary>
 
-    WORKDIR /app
+```docker
+# 멀티 스테이지 빌드
+FROM gradle:8.5-jdk17 AS builder
 
-    # 의존성 다운로드를 위한 Gradle 파일 먼저 복사
-    COPY build.gradle settings.gradle ./
-    COPY gradle ./gradle
+WORKDIR /app
 
-    # 의존성 캐싱
-    RUN gradle dependencies --no-daemon
+# 의존성 다운로드를 위한 Gradle 파일 먼저 복사
+COPY build.gradle settings.gradle ./
+COPY gradle ./gradle
 
-    # 소스 코드 복사 및 빌드
-    COPY src ./src
-    RUN gradle build --no-daemon -x test
+# 의존성 캐싱
+RUN gradle dependencies --no-daemon
 
-    # 실행 이미지
-    FROM eclipse-temurin:17-jre-alpine
+# 소스 코드 복사 및 빌드
+COPY src ./src
+RUN gradle build --no-daemon -x test
 
-    WORKDIR /app
+# 실행 이미지
+FROM eclipse-temurin:17-jre-alpine
 
-    # 빌드된 JAR 파일 복사
-    COPY --from=builder /app/build/libs/*.jar app.jar
+WORKDIR /app
 
-    # 비 root 사용자 생성 및 전환
-    RUN addgroup -S spring && adduser -S spring -G spring
-    USER spring:spring
+# 빌드된 JAR 파일 복사
+COPY --from=builder /app/build/libs/*.jar app.jar
 
-    # 포트 노출
-    EXPOSE 8080
+# 비 root 사용자 생성 및 전환
+RUN addgroup -S spring && adduser -S spring -G spring
+USER spring:spring
 
-    # Health check
-    HEALTHCHECK --interval=30s --timeout=3s --start-period=40s --retries=3 \
-      CMD wget --no-verbose --tries=1 --spider http://localhost:8080/actuator/health || exit 1
+# 포트 노출
+EXPOSE 8080
 
-    # JVM 옵션 설정
-    ENV JAVA_OPTS="-Xmx512m -Xms256m"
+# Health check
+HEALTHCHECK --interval=30s --timeout=3s --start-period=40s --retries=3 \
+  CMD wget --no-verbose --tries=1 --spider http://localhost:8080/actuator/health || exit 1
 
-    # 실행
-    ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -jar app.jar"]
-    ```
-    
-- **compose.yaml**
-    
-    ```yaml
-    version: '3.8'
+# JVM 옵션 설정
+ENV JAVA_OPTS="-Xmx512m -Xms256m"
 
-    services:
-      springboot:
-        build:
-          context: .
-          dockerfile: Dockerfile
-        container_name: springboot
-        restart: unless-stopped
-        ports:
-          - "8080:8080"
-        environment:
-          - SPRING_PROFILES_ACTIVE=prod
-          - DB_HOST=mysql
-          - DB_PORT=3306
-          - DB_NAME=myapp
-          - DB_USERNAME=${DB_USERNAME}
-          - DB_PASSWORD=${DB_PASSWORD}
-          - FASTAPI_URL=http://fastapi:8000
-          - JAVA_OPTS=-Xmx512m -Xms256m
-        depends_on:
-          mysql:
-            condition: service_healthy
-        networks:
-          - backend
-        healthcheck:
-          test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/actuator/health"]
-          interval: 30s
-          timeout: 3s
-          retries: 3
-          start_period: 40s
+# 실행
+ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -jar app.jar"]
+```
 
+</details>
+
+<details>
+<summary>compose.yaml</summary>
+
+```yaml
+version: '3.8'
+
+services:
+  springboot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: springboot
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
+      - DB_HOST=mysql
+      - DB_PORT=3306
+      - DB_NAME=myapp
+      - DB_USERNAME=${DB_USERNAME}
+      - DB_PASSWORD=${DB_PASSWORD}
+      - FASTAPI_URL=http://fastapi:8000
+      - JAVA_OPTS=-Xmx512m -Xms256m
+    depends_on:
       mysql:
-        image: mysql:8.0
-        container_name: mysql
-        restart: unless-stopped
-        environment:
-          - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
-          - MYSQL_DATABASE=myapp
-          - MYSQL_USER=${DB_USERNAME}
-          - MYSQL_PASSWORD=${DB_PASSWORD}
-        volumes:
-          - mysql_data:/var/lib/mysql
-        networks:
-          - backend
-        healthcheck:
-          test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
-          interval: 10s
-          timeout: 5s
-          retries: 5
-          start_period: 30s
-
-    volumes:
-      mysql_data:
-        driver: local
-
+        condition: service_healthy
     networks:
-      backend:
-        driver: bridge
-    ```
-    
+      - backend
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 40s
+
+  mysql:
+    image: mysql:8.0
+    container_name: mysql
+    restart: unless-stopped
+    environment:
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
+      - MYSQL_DATABASE=myapp
+      - MYSQL_USER=${DB_USERNAME}
+      - MYSQL_PASSWORD=${DB_PASSWORD}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+volumes:
+  mysql_data:
+    driver: local
+
+networks:
+  backend:
+    driver: bridge
+```
+
+</details>
+
 
 ### 3.3 FastAPI 레포지토리
 
-- **Dockerfile**
-    
-    ```docker
-    # 멀티 스테이지 빌드
-    FROM python:3.11-slim AS builder
+<details>
+<summary>Dockerfile</summary>
 
-    WORKDIR /app
+```docker
+# 멀티 스테이지 빌드
+FROM python:3.11-slim AS builder
 
-    # 시스템 의존성 설치
-    RUN apt-get update && apt-get install -y \
-        gcc \
-        && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
 
-    # Python 의존성 설치
-    COPY requirements.txt .
-    RUN pip install --no-cache-dir --user -r requirements.txt
+# 시스템 의존성 설치
+RUN apt-get update && apt-get install -y \
+    gcc \
+    && rm -rf /var/lib/apt/lists/*
 
-    # 실행 이미지
-    FROM python:3.11-slim
+# Python 의존성 설치
+COPY requirements.txt .
+RUN pip install --no-cache-dir --user -r requirements.txt
 
-    WORKDIR /app
+# 실행 이미지
+FROM python:3.11-slim
 
-    # 빌더에서 설치한 패키지 복사
-    COPY --from=builder /root/.local /root/.local
+WORKDIR /app
 
-    # 소스 코드 복사
-    COPY . .
+# 빌더에서 설치한 패키지 복사
+COPY --from=builder /root/.local /root/.local
 
-    # PATH에 로컬 bin 추가
-    ENV PATH=/root/.local/bin:$PATH
+# 소스 코드 복사
+COPY . .
 
-    # 비 root 사용자 생성 및 전환
-    RUN useradd -m -u 1000 fastapi && chown -R fastapi:fastapi /app
-    USER fastapi
+# PATH에 로컬 bin 추가
+ENV PATH=/root/.local/bin:$PATH
 
-    # 포트 노출
-    EXPOSE 8000
+# 비 root 사용자 생성 및 전환
+RUN useradd -m -u 1000 fastapi && chown -R fastapi:fastapi /app
+USER fastapi
 
-    # Health check
-    HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
-      CMD python -c "import requests; requests.get('http://localhost:8000/health')" || exit 1
+# 포트 노출
+EXPOSE 8000
 
-    # 실행
-    CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]
-    ```
-    
-- **compose.yaml**
-    
-    ```yaml
-    version: '3.8'
+# Health check
+HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
+  CMD python -c "import requests; requests.get('http://localhost:8000/health')" || exit 1
 
-    services:
-      fastapi:
-        build:
-          context: .
-          dockerfile: Dockerfile
-        container_name: fastapi
-        restart: unless-stopped
-        ports:
-          - "8000:8000"
-        environment:
-          - ENVIRONMENT=production
-          - LOG_LEVEL=info
-          - MODEL_PATH=/app/models
-          - MAX_WORKERS=2
-        volumes:
-          - ./models:/app/models:ro
-        networks:
-          - backend
-        healthcheck:
-          test: ["CMD-SHELL", "python -c \"import requests; requests.get('http://localhost:8000/health')\""]
-          interval: 30s
-          timeout: 3s
-          retries: 3
-          start_period: 10s
-        deploy:
-          resources:
-            limits:
-              cpus: '1.0'
-              memory: 1G
-            reservations:
-              cpus: '0.5'
-              memory: 512M
+# 실행
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]
+```
 
+</details>
+
+<details>
+<summary>compose.yaml</summary>
+
+```yaml
+version: '3.8'
+
+services:
+  fastapi:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: fastapi
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - ENVIRONMENT=production
+      - LOG_LEVEL=info
+      - MODEL_PATH=/app/models
+      - MAX_WORKERS=2
+    volumes:
+      - ./models:/app/models:ro
     networks:
-      backend:
-        driver: bridge
-    ```
-    
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import requests; requests.get('http://localhost:8000/health')\""]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+
+networks:
+  backend:
+    driver: bridge
+```
+
+</details>
+
 
 ### 3.4 통합 배포용 compose.yaml
 
 프로덕션 환경에서 백엔드 인스턴스에 Spring Boot와 FastAPI를 함께 배포할 때 사용하는 통합 설정입니다.
 
-- **compose.yaml 보기**
-    
-    ```yaml
-    version: '3.8'
+<details>
+<summary>compose.yaml</summary>
 
-    services:
-      springboot:
-        image: ${ECR_REGISTRY}/springboot:${IMAGE_TAG:-latest}
-        container_name: springboot
-        restart: unless-stopped
-        ports:
-          - "8080:8080"
-        environment:
-          - SPRING_PROFILES_ACTIVE=prod
-          - DB_HOST=${DB_HOST}
-          - DB_PORT=3306
-          - DB_NAME=${DB_NAME}
-          - DB_USERNAME=${DB_USERNAME}
-          - DB_PASSWORD=${DB_PASSWORD}
-          - FASTAPI_URL=http://fastapi:8000
-          - JAVA_OPTS=-Xmx512m -Xms256m
-        networks:
-          - app_network
-        healthcheck:
-          test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/actuator/health"]
-          interval: 30s
-          timeout: 3s
-          retries: 3
-          start_period: 40s
-        logging:
-          driver: "json-file"
-          options:
-            max-size: "10m"
-            max-file: "3"
+```yaml
+version: '3.8'
 
-      fastapi:
-        image: ${ECR_REGISTRY}/fastapi:${IMAGE_TAG:-latest}
-        container_name: fastapi
-        restart: unless-stopped
-        ports:
-          - "8000:8000"
-        environment:
-          - ENVIRONMENT=production
-          - LOG_LEVEL=info
-          - MAX_WORKERS=2
-        networks:
-          - app_network
-        healthcheck:
-          test: ["CMD-SHELL", "python -c \"import requests; requests.get('http://localhost:8000/health')\""]
-          interval: 30s
-          timeout: 3s
-          retries: 3
-          start_period: 10s
-        deploy:
-          resources:
-            limits:
-              cpus: '1.0'
-              memory: 1G
-            reservations:
-              cpus: '0.5'
-              memory: 512M
-        logging:
-          driver: "json-file"
-          options:
-            max-size: "10m"
-            max-file: "3"
-
+services:
+  springboot:
+    image: ${ECR_REGISTRY}/springboot:${IMAGE_TAG:-latest}
+    container_name: springboot
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
+      - DB_HOST=${DB_HOST}
+      - DB_PORT=3306
+      - DB_NAME=${DB_NAME}
+      - DB_USERNAME=${DB_USERNAME}
+      - DB_PASSWORD=${DB_PASSWORD}
+      - FASTAPI_URL=http://fastapi:8000
+      - JAVA_OPTS=-Xmx512m -Xms256m
     networks:
-      app_network:
-        driver: bridge
-    ```
-    
-- **사용 방법**
-    
-    ```bash
-    # 환경 변수 설정
-    export ECR_REGISTRY=123456789012.dkr.ecr.ap-northeast-2.amazonaws.com
-    export IMAGE_TAG=a3f2c1b
-    export DB_HOST=mydb.xxxxx.ap-northeast-2.rds.amazonaws.com
-    export DB_NAME=myapp
-    export DB_USERNAME=admin
-    export DB_PASSWORD=secure_password
-    
-    # 배포
-    docker-compose up -d
-    
-    # 로그 확인
-    docker-compose logs -f
-    
-    # 중지
-    docker-compose down
-    ```
-    
+      - app_network
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 40s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  fastapi:
+    image: ${ECR_REGISTRY}/fastapi:${IMAGE_TAG:-latest}
+    container_name: fastapi
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - ENVIRONMENT=production
+      - LOG_LEVEL=info
+      - MAX_WORKERS=2
+    networks:
+      - app_network
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import requests; requests.get('http://localhost:8000/health')\""]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  app_network:
+    driver: bridge
+```
+
+</details>
+
+<details>
+<summary>사용 방법</summary>
+
+```bash
+# 환경 변수 설정
+export ECR_REGISTRY=123456789012.dkr.ecr.ap-northeast-2.amazonaws.com
+export IMAGE_TAG=a3f2c1b
+export DB_HOST=mydb.xxxxx.ap-northeast-2.rds.amazonaws.com
+export DB_NAME=myapp
+export DB_USERNAME=admin
+export DB_PASSWORD=secure_password
+
+# 배포
+docker-compose up -d
+
+# 로그 확인
+docker-compose logs -f
+
+# 중지
+docker-compose down
+```
+
+</details>
+
 
 ---
