@@ -1,11 +1,11 @@
 | 항목 | 내용 |
 |---|---|
 | 문서 제목 | 검색(Search) 테크 스펙 |
-| 문서 목적 | 통합 검색(`keyword` 기반 그룹/음식점/기타 섹션) API의 데이터/흐름/운영 정책을 “문서만 보고 개발 가능한 수준”으로 고정한다. |
+| 문서 목적 | 키워드 기반 통합 검색 API의 데이터 모델·결과 조합·운영·모니터링 기준을 명문화해 구현/리뷰/운영팀이 <br> 일관된 방향으로 개발/점검하도록 한다. |
 | 작성 및 관리 | Backend Team |
 | 최초 작성일 | 2026.01.14 |
-| 최종 수정일 | 2026.01.15 |
-| 문서 버전 | v1.1 |
+| 최종 수정일 | 2026.01.18 |
+| 문서 버전 | v1.2 |
 
 <br>
 
@@ -21,9 +21,9 @@
 
 사용자가 키워드를 입력하면 “그룹/음식점/추천” 등 관련된 대상이 빠르게 묶여서 돌아오는 통합 검색 경험을 제공하고, 추후 search engine/추천/자동완성 고도화를 통해 검색 품질을 강화하며 정렬·페이징·캐싱 정책으로 p95를 관리한다.
 
-- **핵심 결과 (Key Result) 1:** `/api/v1/search` 응답 p95 `TBD`ms 이하 유지 (거리/캐싱 고려)
-- **핵심 결과 (Key Result) 2:** 검색 쿼리당 5xx 비율 `TBD`% 이하 + `TOO_MANY_REQUESTS` 발생 시 알람
-- **핵심 결과 (Key Result) 3:** sections(Hot/AI 추천 등)의 결과 누락률 `<1%` (로그/모니터링으로 추적)
+- **핵심 결과 (Key Result) 1:** `/api/v1/search` 응답 p95 150ms 이하 유지(거리/캐싱 포함, 99% 슬라이딩 윈도우)
+- **핵심 결과 (Key Result) 2:** 검색 쿼리당 5xx 비율 0.5% 미만 유지 + `TOO_MANY_REQUESTS` 트리거 발생 시 1분 이내 알람
+- **핵심 결과 (Key Result) 3:** `Hot`/`AI 추천` 등 section별 결과 누락률 <0.5% (로그/모니터링으로 주기적 검증)
 
 <br>
 
@@ -90,7 +90,11 @@
 
 <br>
 
-## **[3-2] 의존성 관계(Dependency Graph)**
+## **[3-2] 의존성 관계 (Dependency Graph)**
+
+- 모듈/책임 요약: `Search API`(통합 검색), `History API`(최근 검색어), `Telemetry Writer`(쿼리/클릭 수집)
+- 주요 의존성: PostgreSQL(PostGIS), Redis Cache, Search Index(검색 read model), Auth Domain
+- 핵심 흐름(요약): 키워드 검색 → 인덱스 조회 → 섹션 조합 → 응답, 최근 검색어 upsert
 
 ```mermaid
 flowchart LR
@@ -126,127 +130,156 @@ flowchart LR
 
 ## **[3-3] 데이터베이스 스키마 (ERD)**
 
-- ERD 소스: `프로젝트 정의서/ERD/SQL.sql`
+- ERD: [ERD Cloud](https://www.erdcloud.com/d/TXZ3CApePpKwEyacT)
+- DDL: [ERD 테이블 정의서](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BERD%5D-%ED%85%8C%EC%9D%B4%EB%B8%94-%EC%A0%95%EC%9D%98%EC%84%9C)
 
-### 주요 테이블 요약
+**주요 테이블 요약**
 
-| 테이블 | 설명 | 비고 |
-|---|---|---|
-| `restaurant` | 음식점 기본 정보+위치 | `location` PostGIS geometry(Point,4326) + soft delete |
-| `group` | 그룹/하위그룹 정보 | `status`, `join_type` 등 |
-| `restaurant_image`/`image` | 음식점 썸네일 | `sort_order=0`인 row를 기본 썸네일으로 사용 |
-| `review` + `review_keyword` | 리뷰/키워드(검색어 연관성) | `keyword` matching/AI `recommendStat` 포함 |
-| `member_serach_history` | 최근 검색어(히스토리) | 회원별 keyword + updated_at + count |
+- `member_serach_history`: 최근 검색어(회원별 keyword, count, 시각)
 
-### 관계 요약
+**관계 요약**
 
-| From 테이블 | From 컬럼 | 관계 | To 테이블 | To 컬럼 | 삭제 정책 | 비고 |
-|---|---|---|---|---|---|---|
-| `review` | `restaurant_id` | `N:1` | `restaurant` | `id` | `RESTRICT` | 리뷰 기반 추천/section 데이터 |
-| `restaurant_image` | `restaurant_id` | `N:1` | `restaurant` | `id` | `CASCADE` | 썸네일 데이터 |
-| `member_serach_history` | `member_id` | `N:1` | `member` | `id` | `RESTRICT` | `member_id=me`로만 접근 |
+- `member_serach_history.member_id -> member.id` (N:1, 삭제정책 `RESTRICT(기본)`, 비고: 최근 검색어 소유자)
 
-### 추가 인덱스/제약(권장)
+**ERD(Mermaid)**
 
-- `GIST(restaurant.location)` 및 `restaurant(deleted_at)` (거리 기반 filter)
-- `restaurant(name)`/`group(name)` FULLTEXT/GIN 인덱스(검색 키워드 매핑)
-- `review(keyword)` + `review(updated_at)` cursor for recommend stats
-- (선택) `search_index` 테이블/alien index: `keyword`, `entity_type`, `entity_id` + `score` (별도 도메인/검색 인프라에서 생성)
-- 최근 검색어(보조)
-  - `UNIQUE(member_serach_history.member_id, member_serach_history.keyword)`
-  - `member_serach_history(member_id, updated_at desc, id desc)` (최근 검색어 조회 커서)
-  - `member_serach_history(member_id, deleted_at)` partial index (soft delete 필터)
+```mermaid
+erDiagram
+  member ||--o{ member_serach_history : "searches"
+```
+
+**테이블 정의서**
+
+#### `member_serach_history`
+
+| 컬럼 | 타입 | Nullable | 기본값 | 설명 | 제약/고려사항 |
+|---|---|---|---|---|---|
+| `id` | `BIGINT` | N | `SEQUENCE` | 식별자 | `PK_MEMBER_SERACH_HISTORY` |
+| `member_id` | `BIGINT` | N | - | 회원 ID | FK(`member.id`) |
+| `keyword` | `VARCHAR(100)` | N | - | 검색어 | - |
+| `count` | `BIGINT` | N | - | 누적 검색 횟수 | - |
+| `created_at` | `TIMESTAMP` | N | - | 생성 시각 | - |
+| `updated_at` | `TIMESTAMP` | N | - | 수정 시각 | - |
+| `deleted_at` | `TIMESTAMP` | Y | - | soft delete 시각 | - |
+
+**주요 인덱스(권장)**
+
+| 테이블 | 인덱스 명 | 컬럼 | 목적 |
+|---|---|---|---|
+| `member_serach_history` | `IDX_member_search_member_updated` | `member_id, updated_at, id` | 최근 검색어 조회 |
 
 <br>
 
 ## **[3-4] API 명세 (API Specifications)**
 
 - **목차:**
-  - [통합 검색](#통합-검색)
-  - [최근 검색어 조회](#최근-검색어-조회)
-  - [최근 검색어 삭제](#최근-검색어-삭제)
+  - [최근 검색어 조회 (GET /api/v1/me/recent-searches)](#최근-검색어-조회)
+  - [최근 검색어 삭제 (DELETE /api/v1/me/recent-searches/{id})](#최근-검색어-삭제)
+  - [통합 검색 (GET /api/v1/search)](#통합-검색)
 
 <br>
 
 ---
 
-### **[최근 검색어 조회]**
+### **최근 검색어 조회**
 
-**API 명세:** `GET /api/v1/me/recent-searches`  
-**API 문서 링크:** [API 명세(섹션 7)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md#7)  
-**권한:** 로그인 사용자
-
-**요청**
-- query: `cursor?: string`, `size?: number`(default 10, max 100)
-
-**처리 로직**
-1. 인증/인가
-2. `member_serach_history`에서 `member_id=me` + `deleted_at is null` 기준 커서 조회
-3. 200 반환(`data + page`)
-
-**트랜잭션 관리:** 없음(읽기)  
-**에러 코드(주요):** `INVALID_REQUEST`(400), `UNAUTHORIZED`(401), `INTERNAL_SERVER_ERROR`(500)
-
-<br>
-
----
-
-### **[최근 검색어 삭제]**
-
-**API 명세:** `DELETE /api/v1/me/recent-searches/{id}`  
-**API 문서 링크:** [API 명세(섹션 8)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md#8)  
-**권한:** 로그인 사용자
-
-**처리 로직**
-1. 인증/인가
-2. `member_serach_history`에서 `id={id} AND member_id=me AND deleted_at is null` 조회
-3. soft delete: `deleted_at=now()`, `updated_at=now()`
-4. 204 반환
-
-**트랜잭션 관리:** 단일 update 트랜잭션  
-**동시성/멱등성:** 이미 삭제된 경우 204(멱등) 또는 404 중 표준 확정(Open Questions)  
-**에러 코드(주요):** `INVALID_REQUEST`(400), `UNAUTHORIZED`(401), `RECENT_SEARCH_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
+- **API 명세:**
+  - `GET /api/v1/me/recent-searches`
+  - API 문서 링크: [API 명세(섹션 7)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md#7)
+- **권한:** 로그인 사용자
+- **구현 상세:**
+  - **요청**
+    - Query Params: `cursor?: string`, `size?: number`(default 10, max 100)
+  - **응답**
+    - status: `200`
+    - body 스키마(요약)
+      - `data[]`: array
+        - `id`: number
+        - `keyword`: string
+        - `count`: number
+        - `updatedAt`: string (ISO-8601)
+      - `page.nextCursor`: string
+      - `page.size`: number
+      - `page.hasNext`: boolean
+  - **처리 로직**
+    1. 인증/인가
+    2. `member_serach_history`에서 `member_id=me AND deleted_at is null` 기준 커서 조회
+    3. 200 반환(`data + page`)
+  - **트랜잭션 관리:** 없음(읽기)
+  - **동시성/멱등성:** 조회 API는 멱등
+  - **에러 코드(주요):** `INVALID_REQUEST`(400), `UNAUTHORIZED`(401), `INTERNAL_SERVER_ERROR`(500)
 
 <br>
 
 ---
 
-### **[통합 검색]**
+### **최근 검색어 삭제**
 
-**API 명세:** `GET /api/v1/search`  
-**API 문서 링크:** [API 명세(섹션 6)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md)  
-**권한:** 로그인 사용자
-
-**요청**
-- query
-  - `keyword: string` (필수, trimmed, length 1~64)
-  - `cursor?: string` (base64 of `updated_at|entityId`)
-  - `size?: number` (default 10, max 100)
-  - (선택) `focus?: enum(group, restaurant, ai)` (추후 확장)
-
-**처리 로직**
-1. 인증/인가
-2. 입력 검증 (keyword non-empty, size range)
-3. (best effort) 최근 검색어 기록
-   - `member_serach_history` upsert: `(member_id, keyword)` 기준으로 `count++`, `updated_at=now()`
-   - 실패해도 검색 응답은 성공해야 한다(검색 결과 UX 우선)
-4. 검색 SDK/서비스 호출(예: search_index/Elasticsearch)
-5. 결과를 sections 단위로 재조합
-   - `groups`: 가입 가능한 그룹 목록 (`group.status=ACTIVE`, pagination)
-   - `restaurants.items`: 거리/키워드 기준 클러스터 + `restaurant_image.sort_order=0`)
-   - `sections[]`: `HOT`, `AI_RECOMMEND`, `SPONSORED` 등, `items` + `title`
-6. Cursor page 정보 구성(`nextCursor`, `size`, `hasNext`)
-7. 200 반환(`data` structure matching API 예시)
-
-**트랜잭션 관리:** 없음(읽기, read-only search index)
-**동시성/멱등성:** key=keyword cursor ensures idempotent pagination (retry same cursor -> same page)
-**에러 코드(주요):** `INVALID_REQUEST`(400), `UNAUTHORIZED`(401), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500)
+- **API 명세:**
+  - `DELETE /api/v1/me/recent-searches/{id}`
+  - API 문서 링크: [API 명세(섹션 8)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md#8)
+- **권한:** 로그인 사용자
+- **구현 상세:**
+  - **요청**
+    - Path Params
+      - `id`: number
+  - **응답**
+    - status: `204`
+  - **처리 로직**
+    1. 인증/인가
+    2. `member_serach_history`에서 `id=:id AND member_id=me AND deleted_at is null` 조회
+    3. soft delete: `deleted_at=now()`, `updated_at=now()`
+    4. 204 반환
+  - **트랜잭션 관리:** 단일 update 트랜잭션
+  - **동시성/멱등성:** 이미 삭제된 경우 204(멱등) 또는 404 기준 확정 필요
+  - **에러 코드(주요):** `INVALID_REQUEST`(400), `UNAUTHORIZED`(401), `RECENT_SEARCH_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
 
 <br>
 
 ---
 
-## **[4] 도메인 에러/메트릭**
+### **통합 검색**
+
+- **API 명세:**
+  - `GET /api/v1/search`
+  - API 문서 링크: [API 명세(섹션 6)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md)
+- **권한:** 로그인 사용자
+- **구현 상세:**
+  - **요청**
+    - Query Params
+      - `keyword`: string (trimmed, length 1~64)
+      - `cursor`: string | null (base64 of `updated_at|entityId`)
+      - `size`: number (default 10, max 100)
+      - `focus`: string | null (enum `group|restaurant|ai`, 확장 포인트)
+  - **응답**
+    - status: `200`
+    - body 스키마(요약)
+      - `data.groups[]`: array
+      - `data.restaurants.items[]`: array
+      - `data.sections[]`: array
+      - `page.*`: object
+  - **처리 로직**
+    1. 인증/인가
+    2. 입력 검증(keyword non-empty, size range)
+    3. 최근 검색어 기록(best effort)
+       - `member_serach_history` upsert: `(member_id, keyword)` 기준으로 `count++`, `updated_at=now()`
+       - 실패해도 검색 응답은 성공해야 한다(검색 결과 UX 우선)
+    4. Search Index 호출(예: search_index/Elasticsearch)
+    5. 결과를 section 단위로 재조합
+       - `groups`: 가입 가능한 그룹 목록(`group.status=ACTIVE`, pagination)
+       - `restaurants.items`: 거리/키워드 기준 클러스터 + 대표 이미지(`restaurant_image.sort_order=0`)
+       - `sections[]`: `HOT`, `AI_RECOMMEND`, `SPONSORED` 등
+    6. Cursor page 정보 구성(`nextCursor`, `size`, `hasNext`)
+    7. 200 반환(`data` structure matching API 예시)
+  - **트랜잭션 관리:** 없음(읽기, read-only search index)
+  - **동시성/멱등성:** 동일 cursor 재요청은 동일 페이지를 반환
+  - **에러 코드(주요):** `INVALID_REQUEST`(400), `UNAUTHORIZED`(401), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500)
+
+<br>
+
+---
+
+## **[3-5] 도메인 에러 코드(공통 정의)**
 
 | code | status | 의미(요약) | retryable | 비고 |
 |---|---:|---|---|---|
@@ -256,20 +289,14 @@ flowchart LR
 | `RECENT_SEARCH_NOT_FOUND` | 404 | 최근 검색어 없음 | no | 삭제 대상 없음/본인 아님 |
 | `INTERNAL_SERVER_ERROR` | 500 | 검색 처리 실패 | yes | alert/지표 |
 
-메트릭
-- `search.query.latency` (p95)
-- `search.too_many_requests` (count)
-- `search.sections.empty` (count per section)
-- `search.telemetry.events` (count of persisted queries/clicks for later ML)
-
 <br>
 
 ---
 
-## **[5] 기술 스택 (Technology Stack)**
+## **[3-6] 기술 스택 (Technology Stack)**
 
 - **Backend:** Spring Boot 3, WebFlux (non-blocking search)
-- **Search Index:** PostgreSQL + PostGIS + (선택) Elasticsearch/Kafka
+- **Search Index:** PostgreSQL + PostGIS, Elasticsearch/Kafka는 확장 항목
 - **Cache:** Redis(검색어 결과 캐시)
 - **Infra:** AWS
 - **External/Async:** Search Indexer Worker(예: Kafka → Elasticsearch)
@@ -278,31 +305,28 @@ flowchart LR
 
 ---
 
-# **[6] 실행 흐름(Flow)**
+# **[4] 이외 고려사항들 (Other Considerations)**
 
-- Client `GET /api/v1/search?keyword=...` → API layer
-- 인증/Rate limit → (best effort) 최근 검색어 upsert → Search service (Postgres/Elasticsearch) → Post-processing (sections, images)
-- Cursor + page metadata 생성 → Respond `data + page`
-- Rate limit exceed → 429 + alert
-  - 최근 검색어 조회/삭제는 별도 API로 제공: `GET /api/v1/me/recent-searches`, `DELETE /api/v1/me/recent-searches/{id}`
+## **[4-1] 고려사항 체크리스트(성능/외부연동/정합성/보안)**
 
-<br>
-
----
-
-# **[7] 이외 고려사항들 (Other Considerations)**
-
-- **성능:** cursor+size defaults (10) enforced, pre-warm cache for trending keywords, GIST 인덱스 & `search_index` read replica
-- **데이터 정합성:** search_index는 batch/stream으로 update(자료 부족 시 fallback to DB)
-- **보안:** keyword logs masked when sensitive, rate limit per member
-- **운영:** sections 비활성화/feature flag(Hot/AI), fallback to `restaurants` only when AI read fails
-- **분석/추천 활용:** 검색 쿼리/클릭 telemetry를 `search_telemetry` 테이블/stream에 기록하여 (1) rate limit/abuse 탐지, (2) sections/AI 추천 학습/자동완성에 활용
+- **성능:**
+  - cursor 기반 pagination 적용(`size` 기본 10, 최대 100).
+  - 트렌딩 키워드 프리웜 캐시 및 GIST 인덱스, `search_index` read replica 고려.
+- **데이터 정합성:**
+  - search_index는 batch/stream으로 갱신하며, 자료 부족 시 DB fallback 정책을 유지한다.
+  - 최근 검색어는 best effort upsert로 처리하고 검색 응답 성공을 우선한다.
+- **보안:**
+  - keyword 로그는 민감 정보 마스킹 정책을 적용한다.
+  - 회원 단위 rate limit을 적용한다.
+- **운영/관측:**
+  - 섹션 비활성화/feature flag(Hot/AI) 제공, AI 실패 시 `restaurants`만 반환하는 fallback 정책 유지.
+  - 메트릭 수집: `search.query.latency(p95)`, `search.too_many_requests`, `search.sections.empty`, `search.telemetry.events`.
 
 <br>
 
 ---
 
-# **[8] 리스크 및 대응 (Risks & Mitigations)**
+## **[4-2] 리스크 및 대응 (Risks & Mitigations)**
 
 - **검색 실패 리스크:** external search index stale → fallback to DB queries + alert
 - **Rate limit 리스크:** burst 대처 → leaky bucket + 429 지표
@@ -312,7 +336,23 @@ flowchart LR
 
 ---
 
-# **[9] 함께 논의하고 싶은 내용 (Open Questions)**
+# **[5] 테스트 (Testing)**
+
+- **공통 테스트 규약 링크**
+  - `<프로젝트 테스트 컨벤션/드라이버/원칙 문서 링크>`
+- **이 도메인에서 테스트해야 하는 것**
+  - 통합 검색 응답 조합(그룹/음식점/sections) 및 커서 페이징 일관성
+  - 최근 검색어 조회/삭제의 멱등성 및 soft delete 동작
+  - rate limit 적용 및 429 응답/알람 연동
+- **테스트에 필요한 준비물(추가해야 하는 것)**
+  - 테스트 데이터(fixture/seed): `member`, `member_serach_history`, `restaurant`, `group`, `image`, `restaurant_image`
+  - 테스트 더블(fake/mock/stub): Search Index Client, Cache Client
+
+<br>
+
+---
+
+# **[6] 함께 논의하고 싶은 내용 (Open Questions)**
 
 1. sections(`HOT`, `AI_RECOMMEND`, `SPONSORED`)을 어디서/어떤 기준으로 생성할까? (Owner: @Backend+PM, Due: TBD)  
 2. Cursor 포맷(base64(`updated_at|entityId`) vs plain) 중 어느 쪽을 고정할까? (Owner: @Backend, Due: TBD)  
@@ -323,25 +363,9 @@ flowchart LR
 
 ---
 
-# **[10] 용어 정의 (Glossary)**
-
-- **Sections:** `groups`, `restaurants`, `Hot/AI` 같은 테마별 결과 묶음  
-- **Cursor Pagination:** `cursor` string for `updated_at|entityId` unlimited scroll  
-- **Search Index:** `keyword` → entity mapping store(read model)  
-- **Rate Limit:** `search/hr/member` threshold (default 60 req/hour)
-
-<br>
-
-<br>
-
-<br>
-
----
-
-<br>
-
-## 변경이력
+# **[7] 변경이력**
 
 | 버전 | 일자 | 작성자 | 변경 내역 | 비고 |
 |---|---|---|---|---|
+| `v1.2` | 2026.01.18 | Backend Team | 템플릿 정합성 반영(ERD/API/에러/테스트 섹션 정리) | - |
 | `v1.1` | 2026.01.15 | Backend Team | 검색 중심 스펙 정리 | - |
