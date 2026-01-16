@@ -42,6 +42,7 @@
     - [3.2 Spring Boot 레포지토리](#32-spring-boot-레포지토리)
     - [3.3 FastAPI 레포지토리](#33-fastapi-레포지토리)
     - [3.4 통합 배포용 compose.yaml](#34-통합-배포용-composeyaml)
+- [아키텍처 구조도](#아키텍처-구조도)
 
 # 아키텍처 재구성
 
@@ -1342,3 +1343,8 @@ docker-compose down
 
 
 ---
+
+# 아키텍처 구조도
+
+<img width="971" height="871" alt="ktb-final-4 drawio" src="https://github.com/user-attachments/assets/07a32a5e-7b5a-43e4-aa71-ccb2eb5f3c6b" />
+
