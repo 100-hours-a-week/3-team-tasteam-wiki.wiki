@@ -1,7 +1,7 @@
 | 항목 | 내용 |
 |---|---|
 | 문서 제목 | 채팅(Chat) 테크 스펙 |
-| 문서 목적 | 채팅 메시지 조회/전송 및 읽음 커서 갱신 기능의 요구사항·데이터 모델·API 계약·처리 흐름·운영 기준을 <br> 정의하여 구현/리뷰/테스트 기준으로 활용한다. |
+| 문서 목적 | 채팅 메시지 조회/전송 및 읽음 커서 갱신 기능의 요구사항·데이터 모델·API 계약·처리 흐름·운영 기준을 정의하여 구현/리뷰/테스트 기준으로 활용한다. |
 | 작성 및 관리 | Backend Team |
 | 최초 작성일 | 2026.01.13 |
 | 최종 수정일 | 2026.01.15 |
@@ -17,11 +17,11 @@
 
 ## **[1-1] 프로젝트 목표 (Objective)**
 
-서브그룹(Subgroup) 단위의 채팅을 제공하여, 그룹 활동의 실시간 커뮤니케이션을 가능하게 한다.
+서브그룹(Subgroup) 단위의 채팅을 제공하여, 그룹 활동의 실시간 커뮤니케이션을 가능하게 한다. 단일/2 인스턴스 환경에서 WebSocket+STOMP로 안정적인 메시지 전달(순서/유실 최소화)을 확보한다.
 
 - **핵심 결과 (Key Result) 1:** 채팅 메시지 목록 조회 p95 `TBD`ms 달성
-- **핵심 결과 (Key Result) 2:** 메시지 전송 5xx 비율 `TBD`% 이하
-- **핵심 결과 (Key Result) 3:** 읽음 커서 갱신 실패/권한 거부(403) 급증 알람 운영
+- **핵심 결과 (Key Result) 2:** 메시지 전송/브로드캐스트 5xx 비율 `TBD`% 이하(WS/STOMP 포함)
+- **핵심 결과 (Key Result) 3:** 읽음 커서 갱신 실패/권한 거부(403) 급증 알람 운영 + 재연결 후 유실률 `TBD`% 이하(HTTP afterId 보완)
 
 <br>
 
@@ -39,13 +39,6 @@
 
 <br>
 
-## **[1-4] 관련 자료**
-
-- [ERD/DDL](프로젝트%20정의서/ERD/SQL.sql)
-- [API 명세서](API%20명세서/API_명세서.md)
-- [API 인터페이스 공통 규약](API%20명세서/규약/API인터페이스%20공통%20규약.md)
-- [확정된 기술/운영 전제](백엔드%20기술%20의사결정%20기록%20/백엔드_기술_결정_요약(확정사항).md)
-
 ---
 
 # **[2] 목표가 아닌 것 (Non-goals)**
@@ -53,10 +46,10 @@
 **이번 작업에서 다루지 않는 내용:**
 
 - 채팅방 생성/삭제/초대/강퇴(채팅방 운영 관리 기능)
-- 실시간 전송(WebSocket/SSE) 및 타이핑 인디케이터
-- 메시지 수정/삭제(soft delete UI 포함)
+- 타이핑 인디케이터, 메시지 수정/삭제(soft delete UI 포함)
 - 멀티미디어(이미지/파일) 전송의 “업로드 플로우”(요청/응답 포맷은 Open Questions로 관리)
 - 멤버 차단/신고, 금칙어 필터링
+- 대규모 확장(대량 방/대량 동시접속) 및 강한 전달 보장(Exactly-once 등)
 
 <br>
 
@@ -69,100 +62,127 @@
 - 소유(Owner) 테이블: `chat_room`, `chat_room_member`, `chat_message`, `chat_message_file`
 - 의존(검증/조합) 테이블: `member`, `subgroup`, `subgroup_member`
 
+## **[3-0] 실시간 채팅 전송 설계(필수)**
+
+- 전송 채널: WebSocket + STOMP (Handshake는 HTTP + AccessToken)
+  - Connect: `ws(s)://<host>/ws/chat` (예시), 헤더 `Authorization: Bearer {accessToken}`
+  - Subscribe: `/topic/chat-rooms/{chatRoomId}` (방 단위 브로드캐스트)
+  - Send: `/pub/chat-rooms/{chatRoomId}/messages` (메시지 전송)
+- 인증/인가
+  - CONNECT 시 AccessToken 검증 → `member.id` 바인딩
+  - SEND/Subscribe 시 `chat_room_member.deleted_at is null` 확인(비멤버 차단)
+- 메시지 흐름(단일/2 인스턴스 기준)
+  1) 클라이언트 SEND → 애플리케이션 인스턴스 수신
+  2) 요청 검증(멤버십/내용 길이/타입)
+  3) DB insert(`chat_message` + 필요한 경우 `chat_message_file`) → 생성된 `id`를 순서 기준으로 사용
+  4) Redis Stream `chat:room:{chatRoomId}`에 `{messageId, chatRoomId, senderId, type, content, createdAt}` 적재(append-only)
+  5) 같은 인스턴스 또는 다른 인스턴스가 Stream consumer로 읽어 `/topic/chat-rooms/{chatRoomId}`로 브로드캐스트
+- 순서/중복/유실
+  - 순서: DB PK(`chat_message.id`) 기준 오름차순 전송. Stream은 append-only라 인스턴스 간 정렬 불일치 방지.
+  - 중복: 클라이언트 `clientMessageId`를 optional로 받아 `UNIQUE(chat_room_id, client_message_id)`(정책 시)로 멱등 처리 가능. 기본은 서버 발급 id만 사용.
+  - 유실/재전송: 재연결 시 최근 수신한 `lastMessageId`로 HTTP 조회(`GET /chat-rooms/{id}/messages?afterId=...`) 후, 이후 메시지는 STOMP로 수신. Stream consumer 장애 시 pending list 재처리.
+- 조회(무한 스크롤)
+  - 기본 UX: “마지막 읽은 지점(last_read_message_id)”을 기준으로 unread 구분선을 표시하고, 화면에는 최신 메시지부터 `size=20`개를 우선 로드한다.
+  - 과거 메시지 로드: `cursor(=가장 오래된 메시지 id)`를 전달해 `id < cursor` 조건으로 다음 페이지(더 과거)를 가져온다.
+- 동시성
+  - `last_read_message_id` 업데이트는 “증가만 허용” 규칙: `UPDATE ... SET last_read_message_id = GREATEST(last_read_message_id, :newId)`.
+  - 소규모(≤2 인스턴스) 기준: Redis Stream 하나 사용, consumer group은 인스턴스별 1개. 역순/중복 소비 발생 시에도 message.id 기준으로 재정렬 후 전송.
+- 에러/연결 관리
+  - STOMP ERROR frame: 인증 실패/멤버십 없음/유효하지 않은 payload
+  - Keepalive: 서버/클라이언트 heart-beat 설정(예: 10s/10s)
+  - Rate limit(간단): 메시지 크기(예: 2KB), 초당 전송 건수(예: 5req/s) 정책
+
+**채팅 메시지 흐름 (Mermaid)**  
+```mermaid
+sequenceDiagram
+  autonumber
+  participant C as Client (Web/앱)
+  participant WS as WebSocket/STOMP
+  participant APP as Chat App
+  participant DB as DB(chat_message)
+  participant RS as Redis Stream
+  participant SUB as Subscribers
+
+  C->>WS: CONNECT (Authorization: Bearer)
+  WS-->>C: CONNECTED (heart-beat 설정)
+  C->>WS: SUBSCRIBE /topic/chat-rooms/{roomId}
+  C->>WS: SEND /pub/chat-rooms/{roomId}/messages {content,type,clientMessageId?}
+  WS->>APP: 전달 (인증/멤버십 검증)
+  APP->>DB: INSERT chat_message (content/type/member_id/room_id)
+  APP->>RS: XADD chat:room:{roomId} {messageId,...}
+  RS-->>APP: ACK
+  APP-->>SUB: STOMP SEND /topic/chat-rooms/{roomId} payload(messageId,...)
+  C->>WS: DISCONNECT 또는 재연결(lastMessageId 동기화)
+```
+
 ## **[3-1] 데이터베이스 스키마 (ERD)**
 
 - ERD/DDL 소스: `프로젝트 정의서/ERD/SQL.sql`
 
 **주요 테이블 요약**
 
-| 테이블 | 설명 | 비고 |
-|---|---|---|
-| `chat_room` | 채팅방(서브그룹 단위) | FK `subgroup_id -> subgroup.id`, soft delete(`deleted_at`) |
-| `chat_room_member` | 채팅방 참여자 + 읽음 커서 | FK `chat_room_id -> chat_room.id`, `member_id -> member.id`, soft delete(`deleted_at`) |
-| `chat_message` | 채팅 메시지 | FK `chat_room_id -> chat_room.id`, `member_id -> member.id(NULL 가능)`, soft delete(`deleted_at`) |
-| `chat_message_file` | 메시지 첨부 파일 | FK `chat_message_id -> chat_message.id`, soft delete(`deleted_at`) |
-
-**관계 요약**
-
-| From 테이블 | From 컬럼 | 관계 | To 테이블 | To 컬럼 | 삭제 정책 | 비고 |
-|---|---|---|---|---|---|---|
-| `chat_room` | `subgroup_id` | `N:1` | `subgroup` | `id` | `RESTRICT(기본)` | DDL에 `ON DELETE` 미기재 |
-| `chat_room_member` | `chat_room_id` | `N:1` | `chat_room` | `id` | `RESTRICT(기본)` | DDL에 `ON DELETE` 미기재 |
-| `chat_room_member` | `member_id` | `N:1` | `member` | `id` | `RESTRICT(기본)` | DDL에 `ON DELETE` 미기재 |
-| `chat_message` | `chat_room_id` | `N:1` | `chat_room` | `id` | `RESTRICT(기본)` | DDL에 `ON DELETE` 미기재 |
-| `chat_message` | `member_id` | `N:1` | `member` | `id` | `RESTRICT(기본)` | DDL에 `ON DELETE` 미기재 |
-| `chat_message_file` | `chat_message_id` | `N:1` | `chat_message` | `id` | `RESTRICT(기본)` | DDL에 `ON DELETE` 미기재 |
+| 테이블 | 설명 |
+|---|---|
+| `chat_room` | 채팅방(서브그룹 단위) |
+| `chat_room_member` | 채팅방 참여자 및 읽음 커서 |
+| `chat_message` | 채팅 메시지 |
+| `chat_message_file` | 메시지 첨부 파일 |
 
 **테이블 정의서**
 
 #### `chat_room`
 
-| 컬럼 | 타입 | Nullable | 키 | 기본값 | 인덱스/제약 | 설명 |
-|---|---|---|---|---|---|---|
-| `id` | `BIGINT` | N | PK | `SEQUENCE` | `PK_CHAT_ROOM` | 식별자 |
-| `subgroup_id` | `BIGINT` | N | FK | - | `FK_subgroup_TO_chat_room_1 -> subgroup.id` | 서브그룹 ID |
-| `created_at` | `TIMESTAMP` | N | - | - | - | 생성 시각 |
-| `deleted_at` | `TIMESTAMP` | Y | - | - | - | soft delete 시각 |
+| 컬럼 | 타입 | Nullable | 제약/고려사항 | 설명 |
+|---|---|---|---|---|
+| `id` | `BIGINT` | N | `PK`, `SEQUENCE` | 채팅방 식별자 |
+| `subgroup_id` | `BIGINT` | N | `NOT NULL` | 소속 하위그룹 ID |
+| `created_at` | `TIMESTAMP` | N | `DEFAULT now()` | 생성 시각 |
+| `deleted_at` | `TIMESTAMP` | Y |  | soft delete 시각 |
 
 #### `chat_room_member`
 
-| 컬럼 | 타입 | Nullable | 키 | 기본값 | 인덱스/제약 | 설명 |
-|---|---|---|---|---|---|---|
-| `id` | `BIGINT` | N | PK | `SEQUENCE` | `PK_CHAT_ROOM_MEMBER` | 식별자 |
-| `member_id` | `BIGINT` | N | FK | - | `FK_member_TO_chat_room_member_1 -> member.id` | 참여자(회원) |
-| `chat_room_id` | `BIGINT` | N | FK | - | `FK_chat_room_TO_chat_room_member_1 -> chat_room.id` | 채팅방 |
-| `last_read_message_id` | `BIGINT` | Y | - | - | - | 마지막으로 읽은 메시지 ID(논리 참조, FK 없음) |
-| `created_at` | `TIMESTAMP` | N | - | - | - | 생성 시각 |
-| `updated_at` | `TIMESTAMP` | N | - | - | - | 수정 시각 |
-| `deleted_at` | `TIMESTAMP` | Y | - | - | - | soft delete 시각 |
+| 컬럼 | 타입 | Nullable | 제약/고려사항 | 설명 |
+|---|---|---|---|---|
+| `id` | `BIGINT` | N | `PK`, `SEQUENCE` | 멤버십 식별자 |
+| `member_id` | `BIGINT` | N | `NOT NULL` | 참여자 회원 ID |
+| `chat_room_id` | `BIGINT` | N | `NOT NULL` | 채팅방 ID |
+| `last_read_message_id` | `BIGINT` | Y |  | 마지막 읽은 메시지 ID(논리 참조) |
+| `created_at` | `TIMESTAMP` | N | `DEFAULT now()` | 생성 시각 |
+| `updated_at` | `TIMESTAMP` | N | `DEFAULT now()` | 수정 시각 |
+| `deleted_at` | `TIMESTAMP` | Y |  | soft delete 시각 |
 
 #### `chat_message`
 
-| 컬럼 | 타입 | Nullable | 키 | 기본값 | 인덱스/제약 | 설명 |
-|---|---|---|---|---|---|---|
-| `id` | `BIGINT` | N | PK | `SEQUENCE` | `PK_CHAT_MESSAGE` | 식별자 |
-| `chat_room_id` | `BIGINT` | N | FK | - | `FK_chat_room_TO_chat_message_1 -> chat_room.id` | 채팅방 |
-| `member_id` | `BIGINT` | Y | FK | - | `FK_member_TO_chat_message_1 -> member.id` | 작성자(시스템 메시지는 NULL 가능) |
-| `type` | `VARCHAR(20)` | N | - | - | enum `TEXT|FILE|SYSTEM` | 메시지 타입(DB) |
-| `content` | `VARCHAR(500)` | Y | - | - | - | 메시지 본문(TEXT인 경우 사용) |
-| `created_at` | `TIMESTAMP` | N | - | - | - | 생성 시각 |
-| `deleted_at` | `TIMESTAMP` | Y | - | - | - | soft delete 시각 |
+| 컬럼 | 타입 | Nullable | 제약/고려사항 | 설명 |
+|---|---|---|---|---|
+| `id` | `BIGINT` | N | `PK`, `SEQUENCE` | 메시지 식별자 |
+| `chat_room_id` | `BIGINT` | N | `NOT NULL` | 채팅방 ID |
+| `member_id` | `BIGINT` | Y |  | 작성자 ID(시스템 메시지는 NULL) |
+| `type` | `VARCHAR(20)` | N | `CHECK(type IN ('TEXT','FILE','SYSTEM'))` | 메시지 타입 |
+| `content` | `VARCHAR(500)` | Y |  | 메시지 본문(TEXT일 때) |
+| `created_at` | `TIMESTAMP` | N | `DEFAULT now()` | 생성 시각 |
+| `deleted_at` | `TIMESTAMP` | Y |  | soft delete 시각 |
 
 #### `chat_message_file`
 
-| 컬럼 | 타입 | Nullable | 키 | 기본값 | 인덱스/제약 | 설명 |
-|---|---|---|---|---|---|---|
-| `id` | `BIGINT` | N | PK | `SEQUENCE` | `PK_CHAT_MESSAGE_FILE` | 식별자 |
-| `chat_message_id` | `BIGINT` | N | FK | - | `FK_chat_message_TO_chat_message_file_1 -> chat_message.id` | 대상 메시지 |
-| `file_type` | `VARCHAR(20)` | N | - | - | enum `IMAGE` | 파일 타입 |
-| `file_url` | `VARCHAR(500)` | N | - | - | - | 파일 URL |
-| `created_at` | `TIMESTAMP` | N | - | - | - | 생성 시각 |
-| `deleted_at` | `TIMESTAMP` | Y | - | - | - | soft delete 시각 |
-
-**인덱스/제약(권장, DDL 미기재)**
-
-> `SQL.sql`에는 별도 INDEX/UNIQUE 정의가 거의 없으므로, 아래는 성능/정합성 관점의 “권장 마이그레이션”이다.
-
-- `chat_room(subgroup_id)`
-- `chat_room_member(chat_room_id, member_id)` + (정책에 따라) `UNIQUE(chat_room_id, member_id)`
-- `chat_message(chat_room_id, id)` (커서 페이지네이션)
-- `chat_message_file(chat_message_id)`
-
-**ERD(Mermaid)**
-
-```mermaid
-erDiagram
-  subgroup ||--o{ chat_room : "has"
-  chat_room ||--o{ chat_room_member : "has"
-  member ||--o{ chat_room_member : "joins"
-  chat_room ||--o{ chat_message : "has"
-  member ||--o{ chat_message : "writes"
-  chat_message ||--o{ chat_message_file : "has"
-```
+| 컬럼 | 타입 | Nullable | 제약/고려사항 | 설명 |
+|---|---|---|---|---|
+| `id` | `BIGINT` | N | `PK`, `SEQUENCE` | 첨부 식별자 |
+| `chat_message_id` | `BIGINT` | N | `NOT NULL` | 메시지 ID |
+| `file_type` | `VARCHAR(20)` | N | `CHECK(file_type IN ('IMAGE'))` | 파일 타입 |
+| `file_url` | `VARCHAR(500)` | N |  | 파일 URL |
+| `created_at` | `TIMESTAMP` | N | `DEFAULT now()` | 생성 시각 |
+| `deleted_at` | `TIMESTAMP` | Y |  | soft delete 시각 |
 
 <br>
 
 ## **[3-2] API 명세 (API Specifications)**
+
+- **WebSocket/STOMP 엔드포인트**
+  - Connect: `ws(s)://<host>/ws/chat` (헤더 `Authorization: Bearer {accessToken}`)
+  - Subscribe: `/topic/chat-rooms/{chatRoomId}`
+  - Send: `/pub/chat-rooms/{chatRoomId}/messages`
+- **REST 엔드포인트** (목록/전송/커서 갱신)
 
 - **목차:**
   - [채팅 메시지 목록 조회 (GET /chat-rooms/{chatRoomId}/messages)](#채팅-메시지-목록-조회)
@@ -177,7 +197,7 @@ erDiagram
 
 - **API 명세:**
   - `GET /chat-rooms/{chatRoomId}/messages`
-  - API 문서 링크: [API 명세서(3-44)](API%20명세서/API_명세서.md#api-44)
+  - API 문서 링크: [API 명세서(3-44)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-44)
 - **권한:**
   - `USER` + 채팅방 멤버(`chat_room_member.deleted_at is null`)
 - **구현 상세 :**
@@ -186,10 +206,11 @@ erDiagram
       - `chatRoomId`: number (필수) - 채팅방 ID
     - **Query Params (선택):**
       - `cursor`: string (선택, 기본값: 없음) - 다음 페이지 조회용 커서(서버 발급 opaque 권장)
-      - `size`: number (선택, 기본값: `10`, 제약: `1~100`) - 페이지 크기
+      - `size`: number (선택, 기본값: `20`, 제약: `1~100`) - 페이지 크기(무한 스크롤 기본 20)
   - **응답**
     - status: `200`
     - body 스키마(요약)
+      - `meta.lastReadMessageId`: number | null - 사용자의 마지막 읽은 메시지 ID(`chat_room_member.last_read_message_id`)
       - `data[]`: array
         - `id`: number
         - `memberId`: number
@@ -202,7 +223,30 @@ erDiagram
         - `nextCursor`: string
         - `size`: number
         - `hasNext`: boolean
-    - 예시(JSON): `API 명세서(3-44)`의 200 응답 예시 참조
+    - 예시(JSON)
+      ```json
+      {
+        "meta": {
+          "lastReadMessageId": 95
+        },
+        "data": [
+          {
+            "id": 101,
+            "memberId": 5,
+            "memberNickname": "세이",
+            "memberProfileImageUrl": "https://cdn.example.com/profile/5.png",
+            "content": "점심 뭐먹죠",
+            "messageType": "TEXT",
+            "createdAt": "2026-01-09T11:06:00+09:00"
+          }
+        ],
+        "page": {
+          "nextCursor": "opaque",
+          "size": 20,
+          "hasNext": true
+        }
+      }
+      ```
   - **처리 로직:**
     1. 인증(access token) 검증
     2. `chat_room` 존재 확인(`deleted_at is null`), 없으면 404(`CHAT_ROOM_NOT_FOUND`)
@@ -213,6 +257,7 @@ erDiagram
        - cursor가 있으면 `chat_message.id < :cursorMessageId` 형태로 다음 페이지(과거 메시지) 조회(커서 인코딩/디코딩 정책은 Open Questions)
     5. 응답 매핑
        - `memberNickname`, `memberProfileImageUrl`은 `member` 조인(또는 배치 조회)로 구성
+       - `meta.lastReadMessageId`는 `chat_room_member.last_read_message_id`를 그대로 내려 “unread 구분선” 렌더링에 사용
   - **트랜잭션 관리:** read-only(또는 트랜잭션 생략)
   - **동시성/멱등성(필요시):** 조회 API는 멱등
   - **에러 코드(주요, API 명세서 기준):** `UNAUTHORIZED`(401), `FORBIDDEN`(403), `CHAT_ROOM_NOT_FOUND`(404), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500)
@@ -223,7 +268,7 @@ erDiagram
 
 - **API 명세:**
   - `POST /chat-rooms/{chatRoomId}/messages`
-  - API 문서 링크: [API 명세서(3-45)](API%20명세서/API_명세서.md#api-45)
+  - API 문서 링크: [API 명세서(3-45)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-45)
 - **권한:**
   - `USER`
 - **구현 상세:**
@@ -235,7 +280,13 @@ erDiagram
       - 스키마(요약)
         - `messageType`: string (선택, 기본값: `TEXT`) - 메시지 타입
         - `content`: string (선택, 제약: `max 500`) - `messageType=TEXT`일 때 필수
-      - 예시(JSON): `API 명세서(3-45)`의 요청 예시 참조
+      - 예시(JSON)
+        ```json
+        {
+          "messageType": "TEXT",
+          "content": "점심 뭐먹죠"
+        }
+        ```
   - **응답**
     - status: `201`
     - body 스키마(요약)
@@ -244,7 +295,18 @@ erDiagram
       - `data.content`: string | null
       - `data.image`: null
       - `data.createdAt`: string (ISO-8601)
-    - 예시(JSON): `API 명세서(3-45)`의 201 응답 예시 참조
+    - 예시(JSON)
+      ```json
+      {
+        "data": {
+          "id": 123,
+          "messageType": "TEXT",
+          "content": "점심 뭐먹죠",
+          "image": null,
+          "createdAt": "2026-01-09T11:06:00+09:00"
+        }
+      }
+      ```
   - **처리 로직:**
     1. 인증(access token) 검증
     2. `chat_room` 존재 확인(`deleted_at is null`), 없으면 404
@@ -268,7 +330,7 @@ erDiagram
 
 - **API 명세:**
   - `PATCH /chat-rooms/{chatRoomId}/read-cursor`
-  - API 문서 링크: [API 명세서(3-46)](API%20명세서/API_명세서.md#api-46)
+  - API 문서 링크: [API 명세서(3-46)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-46)
 - **권한:**
   - `USER`
 - **구현 상세:**
@@ -279,7 +341,10 @@ erDiagram
       - content-type: `application/json`
       - 스키마(요약)
         - `lastReadMessageId`: number (필수, 제약: `>= 1`) - 마지막으로 읽은 메시지 ID
-      - 예시(JSON): `API 명세서(3-46)`의 요청 예시 참조
+      - 예시(JSON)
+        ```json
+        { "lastReadMessageId": 101 }
+        ```
   - **응답**
     - status: `200`
     - body 스키마(요약)
@@ -287,7 +352,17 @@ erDiagram
       - `data.memberId`: number
       - `data.lastReadMessageId`: number
       - `data.updatedAt`: string (ISO-8601)
-    - 예시(JSON): `API 명세서(3-46)`의 200 응답 예시 참조
+    - 예시(JSON)
+      ```json
+      {
+        "data": {
+          "roomId": 10,
+          "memberId": 5,
+          "lastReadMessageId": 101,
+          "updatedAt": "2026-01-11T17:05:10+09:00"
+        }
+      }
+      ```
   - **처리 로직:**
     1. 인증(access token) 검증
     2. `chat_room` 존재 확인(`deleted_at is null`), 없으면 404
@@ -339,6 +414,10 @@ erDiagram
   - 메시지 목록은 커서 기반 페이징을 기본으로 하며, `size` 기본 10 / 최대 100으로 제한한다.
   - 목록 응답의 작성자 정보 조인으로 N+1이 발생하지 않도록, 단일 조인 또는 배치 조회 중 하나로 구현 방식을 고정한다.
   - 권장 인덱스: `chat_message(chat_room_id, id)` 및 멤버십 확인용 `chat_room_member(chat_room_id, member_id)`
+- **실시간(WebSocket/STOMP):**
+  - Handshake 인증 필수(AccessToken), heart-beat 설정(예: 10s/10s), 오류 시 ERROR frame 반환.
+  - 재연결 시 `lastMessageId` 기반 HTTP 재조회 경로를 표준으로 제공해 유실을 방지한다.
+  - Redis Stream 소비자는 1 consumer group(인스턴스당 1 consumer)로 단순화, pending 재처리로 유실/중복 방지.
 - **외부 연동(업로드/푸시 등):**
   - 파일 전송/첨부 계약은 Open Questions로 관리한다.
 - **데이터 정합성:**
@@ -366,9 +445,23 @@ erDiagram
   **제안:** `GREATEST` 기반 업데이트 또는 조건부 업데이트로 단조 증가를 보장한다.  
   **관측:** `last_read_message_id` 감소 탐지(로그/지표) -> **대응:** 핫픽스(조건부 업데이트) (Owner: `@Backend`, Due: `TBD`)
 
+- **리스크:** WebSocket 연결/재연결 시 메시지 유실 또는 중복 전달  
+  **제안:** `lastMessageId` 기준 HTTP 재조회(REST afterId) + Redis Stream pending 재처리 + 서버에서 message.id 정렬 후 송신  
+  **관측:** 재연결 직후 클라이언트 누락 신고/메시지 불일치 지표 -> **대응:** 재조회 API/Stream consumer 리플레이 검증, 알람 (Owner: `@Backend`, Due: `TBD`)
+
 <br>
 
 ---
+
+# **[4-3] 추후 확장 및 고도화 (Future Enhancements)**
+
+- **멱등/중복 방지 강화:** `clientMessageId`를 필수로 받고 `UNIQUE(chat_room_id, client_message_id)`로 재전송 중복을 서버가 흡수
+- **저장↔브로드캐스트 원자성:** Outbox 패턴(메시지 저장과 Stream publish를 트랜잭션적으로 연결) + 재처리 표준화
+- **규모 확장:** 방 단위 파티셔닝(단일 writer), 필요 시 Kafka 등으로 전환
+- **오프라인/유실 복구 고도화:** gap 탐지(누락 구간 감지) + 자동 resync
+- **운영/관측:** consumer lag/pending 모니터링, DLQ, rate limit 고도화
+
+<br>
 
 # **[5] 테스트 (Testing)**
 
