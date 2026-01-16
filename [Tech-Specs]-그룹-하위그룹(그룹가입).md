@@ -10,7 +10,6 @@
 <!--
 작성 규약
 
-- `(선택)` / `(필요시)`가 붙은 블록은 필요한 경우에만 작성하고, 필요 없으면 해당 블록 자체를 삭제한다.
 - 제목/문장에 붙는 `(...)` 형태의 부연 설명은 제거한다.
 - API 요청/응답은 구현 가능한 수준으로 작성한다.
   - 필드별로 `타입`, `필수 여부`, `기본값`, `제약(min/max/enum/regex)`, `설명`을 포함한다.
@@ -130,6 +129,7 @@
     - 그룹/하위그룹 조회 유스케이스: 목록/상세 조회 + 필요한 조합(하위그룹/멤버수/리뷰 요약 등)
     - 그룹/하위그룹 변경 유스케이스: 수정/삭제/생성/탈퇴(soft delete 포함)
     - 가입(Join) 유스케이스: 이메일 인증(발송/검증) 또는 비밀번호 검증 → 멤버십 생성/복구
+    - 하위그룹 찜 유스케이스: 하위그룹 내 찜 등록/삭제/조회
 - Persistence 레이어
     - Group/Subgroup/Request/Membership에 대한 조회·저장 책임 분리
     - 멤버십 중복 방지(유니크/조건 조회)와 soft delete 복구 전략을 포함
@@ -155,7 +155,7 @@ flowchart LR
   MemberDomain["Member Domain<br/>member profile"]
   MailVendor["Email Vendor"]
   ReviewDomain["Review Domain<br/>read model"]
-  ImageDomain["Image/Upload Domain<br/>S3/CloudFront"]
+  ImageDomain["Image Domain<br/>S3/CloudFront"]
 
   ApiLayer --> UseCaseLayer
   UseCaseLayer --> Db
@@ -171,18 +171,8 @@ flowchart LR
 
 ## **[3-3] 데이터베이스 스키마 (ERD)**
 
-<!--
-이 섹션에 무엇을 작성하나요?
-- ERD 링크/이미지를 제공하고, 핵심 테이블/관계를 요약합니다.
-- 구현 가능한 수준의 테이블 정의(컬럼 타입/nullable/PK/FK/기본값)를 정리합니다.
-
-주의할 점
-- 추정이 아니라 실제 DDL/엔티티/마이그레이션 기준으로 작성합니다.
-- 동시성/중복을 막는 제약조건(UNIQUE/INDEX)은 확정된 것만 적고, “권장”은 별도로 표시합니다.
--->
-
-- ERD 링크/이미지: `프로젝트 정의서/ERD/SQL.sql`
-- DDL: `프로젝트 정의서/ERD/SQL.sql`
+- ERD: [ERD Cloud](https://www.erdcloud.com/d/TXZ3CApePpKwEyacT)
+- DDL: [ERD 테이블 정의서](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BERD%5D-%ED%85%8C%EC%9D%B4%EB%B8%94-%EC%A0%95%EC%9D%98%EC%84%9C)
 
 **도메인 책임 요약**
 
@@ -190,115 +180,32 @@ flowchart LR
 - Subgroup: 그룹 하위 소모임
 - Membership: 그룹/하위그룹 소속(탈퇴는 soft delete)
 - Join(가입): 이메일 인증 또는 비밀번호 검증을 통해 멤버십 생성
+- Subgroup Favorite: 하위그룹 단위 찜(내 찜)
 
 **주요 테이블 요약**
 
-| 테이블 | 설명 | 비고 |
-|---|---|---|
-| `group` | 그룹 기본 정보 및 가입 정책 | `join_type`, `email_domain`, `location(geometry)` 포함 |
-| `subgroup` | 하위그룹 기본 정보 및 가입 정책 | `join_type`, `join_password` 포함 |
-| `group_member` | 회원의 그룹 소속 | `deleted_at` 기반 soft delete |
-| `subgroup_member` | 회원의 하위그룹 소속 | `deleted_at` 기반 soft delete |
-| `group_request` | 그룹 생성 신청 | 신청 상태/요청 타입/요청자/주소 포함 |
-| `group_auth_code` | 그룹 가입 인증 코드(스키마) | `email` 매핑 컬럼 없음(정책 확정 필요) |
+- `group`: 그룹 기본 정보 및 가입 정책
+- `subgroup`: 하위그룹 기본 정보 및 가입 정책
+- `group_member`: 회원의 그룹 소속
+- `subgroup_member`: 회원의 하위그룹 소속
+- `group_request`: 그룹 생성 신청
+- `group_auth_code`: 그룹 가입 인증 코드
+- `subgroup_favorite_restaurant`: 하위그룹 찜
 
 **관계 요약**
 
-| From 테이블 | From 컬럼 | 관계 | To 테이블 | To 컬럼 | 삭제 정책 | 비고 |
-|---|---|---|---|---|---|---|
-| `subgroup` | `group_id` | `N:1` | `group` | `id` | 정책 확정 | 하위그룹은 `deleted_at` 없음 |
-| `group_member` | `group_id` | `N:1` | `group` | `id` | soft delete | 멤버십은 `deleted_at`으로 탈퇴 처리 |
-| `group_member` | `member_id` | `N:1` | `member` | `id` | - | Member 도메인 |
-| `subgroup_member` | `subgroup_id` | `N:1` | `subgroup` | `id` | soft delete | 멤버십은 `deleted_at`으로 탈퇴 처리 |
-| `subgroup_member` | `member_id` | `N:1` | `member` | `id` | - | Member 도메인 |
-| `group_request` | `member_id` | `N:1` | `member` | `id` | - | 신청자 |
-| `group_request` | `request_result_group_id` | `N:1` | `group` | `id` | - | 승인 결과 그룹(선택) |
-| `group_auth_code` | `group_id` | `N:1` | `group` | `id` | - | 코드 저장 정책 확정 필요 |
+- `subgroup.group_id -> group.id` (N:1, 삭제정책 `RESTRICT(기본)`, 비고: 하위그룹 소속)
+- `group_member.group_id -> group.id` (N:1, 삭제정책 `RESTRICT(기본)`, 비고: 그룹 멤버십)
+- `group_member.member_id -> member.id` (N:1, 삭제정책 `RESTRICT(기본)`, 비고: 회원 소속)
+- `subgroup_member.subgroup_id -> subgroup.id` (N:1, 삭제정책 `RESTRICT(기본)`, 비고: 하위그룹 멤버십)
+- `subgroup_member.member_id -> member.id` (N:1, 삭제정책 `RESTRICT(기본)`, 비고: 회원 소속)
+- `group_request.member_id -> member.id` (N:1, 삭제정책 `RESTRICT(기본)`, 비고: 신청자)
+- `group_auth_code.group_id -> group.id` (N:1, 삭제정책 `RESTRICT(기본)`, 비고: 가입 인증 코드)
+- `subgroup_favorite_restaurant.subgroup_id -> subgroup.id` (N:1, 삭제정책 `RESTRICT(기본)`, 비고: 하위그룹 찜)
+- `subgroup_favorite_restaurant.member_id -> member.id` (N:1, 삭제정책 `RESTRICT(기본)`, 비고: 찜한 회원)
+- `subgroup_favorite_restaurant.restaurant_id -> restaurant.id` (N:1, 삭제정책 `RESTRICT(기본)`, 비고: 음식점 참조)
 
-**테이블 정의서**
-
-#### `group`
-
-| 컬럼 | 타입 | Nullable | 키 | 기본값 | 인덱스/제약 | 설명 |
-|---|---|---|---|---|---|---|
-| `id` | `BIGINT` | N | PK | `SEQUENCE` | - | 그룹 식별자 |
-| `name` | `VARCHAR(100)` | N | - | - | - | 그룹명 |
-| `type` | `VARCHAR(20)` | N | - | - | `ENUM('OFFICIAL','UNOFFICIAL')` | 그룹 타입 |
-| `logo_image_url` | `VARCHAR(500)` | Y | - | - | - | 로고 이미지 URL |
-| `address` | `VARCHAR(255)` | N | - | - | - | 주소 |
-| `detail_address` | `VARCHAR(255)` | Y | - | - | - | 상세 주소 |
-| `location` | `geometry(Point, 4326)` | Y | - | - | PostGIS | 위치 좌표 |
-| `join_type` | `VARCHAR(20)` | N | - | - | `ENUM('EMAIL','PASSWORD')` | 가입 방식 |
-| `email_domain` | `VARCHAR(100)` | Y | - | - | - | 이메일 가입 도메인 제한 |
-| `status` | `VARCHAR(20)` | N | - | `'ACTIVE'` | `ENUM('ACTIVE','INACTIVE')` | 그룹 상태 |
-| `created_at` | `TIMESTAMP` | N | - | - | - | 생성 시각 |
-| `updated_at` | `TIMESTAMP` | N | - | - | - | 수정 시각 |
-| `deleted_at` | `TIMESTAMP` | Y | - | - | - | 삭제 시각(soft delete) |
-
-#### `subgroup`
-
-| 컬럼 | 타입 | Nullable | 키 | 기본값 | 인덱스/제약 | 설명 |
-|---|---|---|---|---|---|---|
-| `id` | `BIGINT` | N | PK | `SEQUENCE` | - | 하위그룹 식별자 |
-| `group_id` | `BIGINT` | N | FK | - | `FK -> group.id` | 상위 그룹 |
-| `name` | `VARCHAR(100)` | N | - | - | - | 하위그룹명 |
-| `description` | `VARCHAR(500)` | Y | - | - | - | 소개 |
-| `profile_image_url` | `VARCHAR(500)` | Y | - | - | - | 프로필 이미지 URL |
-| `join_type` | `VARCHAR(20)` | N | - | - | `ENUM('OPEN','PASSWORD')` | 가입 방식 |
-| `join_password` | `VARCHAR(255)` | Y | - | - | - | 비밀번호(가입 방식이 PASSWORD일 때) |
-| `status` | `VARCHAR(20)` | N | - | `'ACTIVE'` | `ENUM('ACTIVE','INACTIVE')` | 하위그룹 상태 |
-| `created_at` | `TIMESTAMP` | N | - | - | - | 생성 시각 |
-| `updated_at` | `TIMESTAMP` | N | - | - | - | 수정 시각 |
-
-#### `group_member`
-
-| 컬럼 | 타입 | Nullable | 키 | 기본값 | 인덱스/제약 | 설명 |
-|---|---|---|---|---|---|---|
-| `id` | `BIGINT` | N | PK | `SEQUENCE` | - | 멤버십 식별자 |
-| `group_id` | `BIGINT` | N | FK | - | `FK -> group.id` | 그룹 |
-| `member_id` | `BIGINT` | N | FK | - | `FK -> member.id` | 회원 |
-| `created_at` | `TIMESTAMP` | N | - | - | - | 가입 시각 |
-| `deleted_at` | `TIMESTAMP` | Y | - | - | - | 탈퇴 시각(soft delete) |
-
-#### `subgroup_member`
-
-| 컬럼 | 타입 | Nullable | 키 | 기본값 | 인덱스/제약 | 설명 |
-|---|---|---|---|---|---|---|
-| `id` | `BIGINT` | N | PK | `SEQUENCE` | - | 멤버십 식별자 |
-| `member_id` | `BIGINT` | N | FK | - | `FK -> member.id` | 회원 |
-| `subgroup_id` | `BIGINT` | N | FK | - | `FK -> subgroup.id` | 하위그룹 |
-| `created_at` | `TIMESTAMP` | N | - | - | - | 가입 시각 |
-| `deleted_at` | `TIMESTAMP` | Y | - | - | - | 탈퇴 시각(soft delete) |
-
-#### `group_request`
-
-| 컬럼 | 타입 | Nullable | 키 | 기본값 | 인덱스/제약 | 설명 |
-|---|---|---|---|---|---|---|
-| `id` | `BIGINT` | N | PK | `SEQUENCE` | - | 그룹 생성 신청 식별자 |
-| `member_id` | `BIGINT` | N | FK | - | `FK -> member.id` | 신청자 |
-| `status` | `VARCHAR(20)` | N | - | - | `ENUM('PENDING','APPROVED','REJECTED')` | 신청 상태 |
-| `email` | `VARCHAR(255)` | N | - | - | - | 신청 이메일 |
-| `request_type` | `VARCHAR(20)` | N | - | - | `ENUM('OFFICIAL','UNOFFICIAL')` | 신청 타입 |
-| `company_name` | `VARCHAR(30)` | N | - | - | - | 그룹명(회사명) |
-| `address` | `VARCHAR(255)` | N | - | - | - | 주소 |
-| `detail_address` | `VARCHAR(255)` | Y | - | - | - | 상세 주소 |
-| `postal_code` | `VARCHAR(16)` | Y | - | - | - | 우편번호 |
-| `agreed_terms_at` | `TIMESTAMP` | Y | - | - | - | 약관 동의 시각 |
-| `agreed_privacy_at` | `TIMESTAMP` | Y | - | - | - | 개인정보 동의 시각 |
-| `created_at` | `TIMESTAMP` | N | - | - | - | 생성 시각 |
-| `request_result_group_id` | `BIGINT` | Y | FK | - | `FK -> group.id` | 승인 결과 그룹(선택) |
-
-#### `group_auth_code`
-
-| 컬럼 | 타입 | Nullable | 키 | 기본값 | 인덱스/제약 | 설명 |
-|---|---|---|---|---|---|---|
-| `id` | `BIGINT` | N | PK | `SEQUENCE` | - | 코드 식별자 |
-| `group_id` | `BIGINT` | N | FK | - | `FK -> group.id` | 그룹 |
-| `code` | `VARCHAR(20)` | N | - | - | - | 인증 코드 |
-| `expires_at` | `TIMESTAMP` | N | - | - | - | 만료 시각 |
-| `created_at` | `TIMESTAMP` | N | - | - | - | 생성 시각 |
-
-**ERD(Mermaid, 선택)**
+**ERD(Mermaid)**
 
 ```mermaid
 erDiagram
@@ -309,7 +216,114 @@ erDiagram
   MEMBER ||--o{ SUBGROUP_MEMBER : "joins"
   MEMBER ||--o{ GROUP_REQUEST : "requests"
   GROUP ||--o{ GROUP_AUTH_CODE : "codes"
+  SUBGROUP ||--o{ SUBGROUP_FAVORITE_RESTAURANT : "favorites"
+  MEMBER ||--o{ SUBGROUP_FAVORITE_RESTAURANT : "favorite_by"
+  RESTAURANT ||--o{ SUBGROUP_FAVORITE_RESTAURANT : "target"
 ```
+
+**테이블 정의서**
+
+#### `group`
+
+| 컬럼 | 타입 | Nullable | 기본값 | 설명 | 제약/고려사항 |
+|---|---|---|---|---|---|
+| `id` | `BIGINT` | N | `SEQUENCE` | 그룹 식별자 | `PK_GROUP` |
+| `name` | `VARCHAR(100)` | N | - | 그룹명 | - |
+| `type` | `VARCHAR(20)` | N | - | 그룹 타입 | enum `OFFICIAL|UNOFFICIAL` |
+| `logo_image_url` | `VARCHAR(500)` | Y | - | 로고 이미지 URL | - |
+| `address` | `VARCHAR(255)` | N | - | 주소 | - |
+| `detail_address` | `VARCHAR(255)` | Y | - | 상세 주소 | - |
+| `location` | `geometry(Point, 4326)` | Y | - | 위치 좌표 | PostGIS(4326 WGS84) |
+| `join_type` | `VARCHAR(20)` | N | - | 가입 방식 | enum `EMAIL|PASSWORD` |
+| `email_domain` | `VARCHAR(100)` | Y | - | 이메일 도메인 제한 | - |
+| `status` | `VARCHAR(20)` | N | `'ACTIVE'` | 상태 | enum `ACTIVE|INACTIVE` |
+| `created_at` | `TIMESTAMP` | N | - | 생성 시각 | - |
+| `updated_at` | `TIMESTAMP` | N | - | 수정 시각 | - |
+| `deleted_at` | `TIMESTAMP` | Y | - | soft delete 시각 | - |
+
+#### `subgroup`
+
+| 컬럼 | 타입 | Nullable | 기본값 | 설명 | 제약/고려사항 |
+|---|---|---|---|---|---|
+| `id` | `BIGINT` | N | `SEQUENCE` | 하위그룹 식별자 | `PK_SUBGROUP` |
+| `group_id` | `BIGINT` | N | - | 상위 그룹 ID | FK(`group.id`) |
+| `name` | `VARCHAR(100)` | N | - | 하위그룹명 | - |
+| `description` | `VARCHAR(500)` | Y | - | 소개 | - |
+| `profile_image_url` | `VARCHAR(500)` | Y | - | 프로필 이미지 URL | - |
+| `join_type` | `VARCHAR(20)` | N | - | 가입 방식 | enum `OPEN|PASSWORD` |
+| `join_password` | `VARCHAR(255)` | Y | - | 비밀번호 | - |
+| `status` | `VARCHAR(20)` | N | `'ACTIVE'` | 상태 | enum `ACTIVE|INACTIVE` |
+| `created_at` | `TIMESTAMP` | N | - | 생성 시각 | - |
+| `updated_at` | `TIMESTAMP` | N | - | 수정 시각 | - |
+
+#### `group_member`
+
+| 컬럼 | 타입 | Nullable | 기본값 | 설명 | 제약/고려사항 |
+|---|---|---|---|---|---|
+| `id` | `BIGINT` | N | `SEQUENCE` | 멤버십 식별자 | `PK_GROUP_MEMBER` |
+| `group_id` | `BIGINT` | N | - | 그룹 ID | FK(`group.id`) |
+| `member_id` | `BIGINT` | N | - | 회원 ID | FK(`member.id`) |
+| `created_at` | `TIMESTAMP` | N | - | 가입 시각 | - |
+| `deleted_at` | `TIMESTAMP` | Y | - | 탈퇴 시각(soft delete) | - |
+
+#### `subgroup_member`
+
+| 컬럼 | 타입 | Nullable | 기본값 | 설명 | 제약/고려사항 |
+|---|---|---|---|---|---|
+| `id` | `BIGINT` | N | `SEQUENCE` | 멤버십 식별자 | `PK_SUBGROUP_MEMBER` |
+| `member_id` | `BIGINT` | N | - | 회원 ID | FK(`member.id`) |
+| `subgroup_id` | `BIGINT` | N | - | 하위그룹 ID | FK(`subgroup.id`) |
+| `created_at` | `TIMESTAMP` | N | - | 가입 시각 | - |
+| `deleted_at` | `TIMESTAMP` | Y | - | 탈퇴 시각(soft delete) | - |
+
+#### `group_request`
+
+| 컬럼 | 타입 | Nullable | 기본값 | 설명 | 제약/고려사항 |
+|---|---|---|---|---|---|
+| `id` | `BIGINT` | N | `SEQUENCE` | 그룹 생성 신청 식별자 | `PK_GROUP_REQUEST` |
+| `member_id` | `BIGINT` | N | - | 신청자 | FK(`member.id`) |
+| `status` | `VARCHAR(20)` | N | - | 신청 상태 | enum `PENDING|APPROVED|REJECTED` |
+| `email` | `VARCHAR(255)` | N | - | 신청 이메일 | - |
+| `request_type` | `VARCHAR(20)` | N | - | 신청 타입 | enum `OFFICIAL|UNOFFICIAL` |
+| `company_name` | `VARCHAR(30)` | N | - | 그룹명(회사명) | - |
+| `address` | `VARCHAR(255)` | N | - | 주소 | - |
+| `detail_address` | `VARCHAR(255)` | Y | - | 상세 주소 | - |
+| `postal_code` | `VARCHAR(16)` | Y | - | 우편번호 | - |
+| `agreed_terms_at` | `TIMESTAMP` | Y | - | 약관 동의 시각 | - |
+| `agreed_privacy_at` | `TIMESTAMP` | Y | - | 개인정보 동의 시각 | - |
+| `created_at` | `TIMESTAMP` | N | - | 생성 시각 | - |
+| `request_result_group_id` | `BIGINT` | Y | - | 승인 결과 그룹 | - |
+
+#### `group_auth_code`
+
+| 컬럼 | 타입 | Nullable | 기본값 | 설명 | 제약/고려사항 |
+|---|---|---|---|---|---|
+| `id` | `BIGINT` | N | `SEQUENCE` | 코드 식별자 | `PK_GROUP_AUTH_CODE` |
+| `group_id` | `BIGINT` | N | - | 그룹 ID | FK(`group.id`) |
+| `code` | `VARCHAR(20)` | N | - | 인증 코드 | - |
+| `expires_at` | `TIMESTAMP` | N | - | 만료 시각 | - |
+| `created_at` | `TIMESTAMP` | N | - | 생성 시각 | - |
+
+#### `subgroup_favorite_restaurant`
+
+| 컬럼 | 타입 | Nullable | 기본값 | 설명 | 제약/고려사항 |
+|---|---|---|---|---|---|
+| `id` | `BIGINT` | N | `SEQUENCE` | 식별자 | `PK_SUBGROUP_FAVORITE_RESTAURANT` |
+| `member_id` | `BIGINT` | N | - | 회원 ID | FK(`member.id`) |
+| `subgroup_id` | `BIGINT` | N | - | 하위그룹 ID | FK(`subgroup.id`) |
+| `restaurant_id` | `BIGINT` | N | - | 음식점 ID | FK(`restaurant.id`) |
+| `created_at` | `TIMESTAMP` | N | - | 찜 생성 시각 | - |
+
+**주요 인덱스(권장)**
+
+| 테이블 | 인덱스 명 | 컬럼 | 목적 |
+|---|---|---|---|
+| `group` | `IDX_group_status` | `status, id` | 목록 필터/정렬 |
+| `group_member` | `IDX_group_member_member_created` | `member_id, deleted_at, created_at` | 내 그룹 조회 |
+| `subgroup_member` | `IDX_subgroup_member_member_created` | `member_id, deleted_at, created_at` | 내 하위그룹 조회 |
+| `group_request` | `IDX_group_request_member_created` | `member_id, created_at, id` | 신청 목록 |
+| `group_auth_code` | `IDX_group_auth_code_group_expires` | `group_id, expires_at` | 인증 코드 검증 |
+| `subgroup_favorite_restaurant` | `IDX_subgroup_favorite_member_created` | `member_id, subgroup_id, created_at, id` | 하위그룹 찜 목록 |
 
 ## **[3-4] API 명세 (API Specifications)**
 
@@ -340,6 +354,9 @@ erDiagram
     - [하위그룹 생성](#하위그룹-생성)
     - [하위그룹 탈퇴(본인)](#하위그룹-탈퇴본인)
     - [하위그룹 리뷰 목록 조회](#하위그룹-리뷰-목록-조회)
+    - [하위그룹 찜 목록 조회](#하위그룹-찜-목록-조회)
+    - [하위그룹 찜 등록](#하위그룹-찜-등록)
+    - [하위그룹 찜 삭제](#하위그룹-찜-삭제)
     - [그룹 가입: 이메일 인증번호 발송](#그룹-가입-이메일-인증번호-발송)
     - [그룹 가입: 이메일 인증번호 검증 후 가입](#그룹-가입-이메일-인증번호-검증-후-가입)
     - [그룹 가입: 비밀번호 검증 후 가입](#그룹-가입-비밀번호-검증-후-가입)
@@ -356,20 +373,20 @@ erDiagram
 - **권한:** 로그인 사용자
 - **구현 상세:**
   - **요청**
-    - **Headers(선택):**
-      - `Authorization`: string (필수) - `Bearer {accessToken}`
-      - `Content-Type`: string (필수) - `application/json; charset=utf-8`
+    - **Headers:**
+      - `Authorization`: string - `Bearer {accessToken}`
+      - `Content-Type`: string - `application/json; charset=utf-8`
     - **Request Body**
       - content-type: `application/json`
       - 스키마(필드 정의)
-        - `memberId`: number (선택) - API 명세서 예시에는 포함되어 있으나, 서버는 access token 기반으로 요청자를 식별한다.
-        - `name`: string (필수) - 그룹명(회사명)
-        - `joinType`: string (필수, enum: `WORK-EMAIL|PASSWORD`) - 가입 방식(명세 기준)
-        - `email`: string (필수, 형식: email) - 가입/신청 이메일
-        - `address`: object (필수) - 주소 정보
-          - `address`: string (필수) - 주소
-          - `detailAddress`: string | null (선택) - 상세 주소
-          - `postalCode`: string | null (선택) - 우편번호
+        - `memberId`: number - API 명세서 예시에는 포함되어 있으나, 서버는 access token 기반으로 요청자를 식별한다.
+        - `name`: string - 그룹명(회사명)
+        - `joinType`: string (enum: `WORK-EMAIL|PASSWORD`) - 가입 방식(명세 기준)
+        - `email`: string (형식: email) - 가입/신청 이메일
+        - `address`: object - 주소 정보
+          - `address`: string - 주소
+          - `detailAddress`: string | null - 상세 주소
+          - `postalCode`: string | null - 우편번호
       - 예시(JSON)
         ```json
         {
@@ -406,11 +423,11 @@ erDiagram
     3. 중복 신청 확인(정책): 동일 `email`에 대해 `PENDING` 신청이 있으면 409(`REQUEST_ALREADY_EXISTS`)
     4. `group_request` 생성
        - `company_name = name`(명세/ERD 매핑)
-       - `request_type = UNOFFICIAL`(임시 기본값, 추후 확정)
+       - `request_type = UNOFFICIAL`
        - `status = PENDING`
     5. `201` 반환(`data.id`, `status`, `createdAt`)
   - **트랜잭션 관리:** `group_request` insert 단일 트랜잭션
-  - **동시성/멱등성(필요시):** 중복 신청은 409 처리(멱등 응답으로 바꿀지 Open Questions)
+  - **동시성/멱등성:** 중복 신청은 409 처리(멱등 응답으로 바꿀지 Open Questions)
   - **에러 코드(주요):** `INVALID_REQUEST`(400), `UNAUTHORIZED`(401), `REQUEST_ALREADY_EXISTS`(409), `INTERNAL_SERVER_ERROR`(500)
 
 ### **그룹 생성(관리자)**
@@ -421,20 +438,20 @@ erDiagram
 - **권한:** 운영 관리자(`member.role=ADMIN`)
 - **구현 상세:**
   - **요청**
-    - **Headers(선택):**
-      - `Authorization`: string (필수) - `Bearer {accessToken}`
-      - `Content-Type`: string (필수) - `application/json; charset=utf-8`
+    - **Headers:**
+      - `Authorization`: string - `Bearer {accessToken}`
+      - `Content-Type`: string - `application/json; charset=utf-8`
     - **Request Body**
       - content-type: `application/json`
       - 스키마(필드 정의)
-        - `name`: string (필수) - 그룹명
-        - `imageIds`: string (선택) - 로고 이미지 식별자(명세 예시 기준, 타입 확정 필요)
-        - `address`: string (필수) - 주소
-        - `detailAddress`: string | null (선택) - 상세 주소
-        - `location.latitude`: number (선택) - 위도
-        - `location.longitude`: number (선택) - 경도
-        - `joinType`: string (필수, enum: `PASSWORD|WORK-EMAIL`) - 가입 방식(명세 기준)
-        - `emailDomain`: string | null (선택) - 이메일 가입 도메인 제한(이메일 가입 방식일 때)
+        - `name`: string - 그룹명
+        - `imageIds`: string - 로고 이미지 식별자(명세 예시 기준, 타입 확정 필요)
+        - `address`: string - 주소
+        - `detailAddress`: string | null - 상세 주소
+        - `location.latitude`: number - 위도
+        - `location.longitude`: number - 경도
+        - `joinType`: string (enum: `PASSWORD|WORK-EMAIL`) - 가입 방식(명세 기준)
+        - `emailDomain`: string | null - 이메일 가입 도메인 제한(이메일 가입 방식일 때)
       - 예시(JSON)
         ```json
         {
@@ -468,7 +485,7 @@ erDiagram
       ```
   - **처리 로직:** (관리자 생성 플로우는 명세/운영 정책 확정 후 문서에 고정)
   - **트랜잭션 관리:** `group` insert 단일 트랜잭션(예상)
-  - **동시성/멱등성(필요시):** 중복 생성 방지 정책(유니크 키/검증) 확정 필요
+  - **동시성/멱등성:** 중복 생성 방지 정책(유니크 키/검증) 확정 필요
   - **에러 코드(주요, API 명세서 기준):** `UNAUTHORIZED`(401), `GROUP_NOT_FOUND`(404), `ALREADY_EXISTS`(409), `INTERNAL_SERVER_ERROR`(500)
 
 ### **그룹 상세 조회**
@@ -480,9 +497,9 @@ erDiagram
 - **구현 상세:**
   - **요청**
     - **Path Params**
-      - `groupId`: number (필수)
-    - **Headers(선택):**
-      - `Authorization`: string (선택) - `Bearer {accessToken}`
+      - `groupId`: number
+    - **Headers:**
+      - `Authorization`: string - `Bearer {accessToken}`
   - **응답**
     - status: `200`
     - body 스키마(요약)
@@ -530,7 +547,14 @@ erDiagram
 - **구현 상세:**
   - **요청**
     - **Request Body**
-      - body `name?`, `address?`, `detail_address?`, `emailDomain?`, `status?`, `(임시) imageIds?`
+      - content-type: `application/json`
+      - 스키마(필드 정의)
+        - `name`: string | null - 그룹명(미포함 시 변경 없음)
+        - `address`: string | null - 주소
+        - `detailAddress`: string | null - 상세 주소
+        - `emailDomain`: string | null - 이메일 가입 도메인 제한
+        - `status`: string | null - 상태(`ACTIVE|INACTIVE`)
+        - `imageIds`: string | null - 로고 이미지 식별자(명세 예시 기준, 타입 확정 필요)
   - **응답**
     - status: `204`
   - **처리 로직:**
@@ -540,7 +564,7 @@ erDiagram
     4. `group` update + `updated_at` 갱신
     5. 204 반환
   - **트랜잭션 관리:** update 단일 트랜잭션
-  - **동시성/멱등성(필요시):** 동시 수정 충돌 정책(낙관락 등) 필요 시 도입(현재 ERD에는 version 컬럼 없음)
+  - **동시성/멱등성:** 동시 수정 충돌 정책(낙관락 등) 필요 시 도입(현재 ERD에는 version 컬럼 없음)
   - **에러 코드(주요):** `INVALID_REQUEST`(400), `UNAUTHORIZED`(401), `FORBIDDEN`(403), `GROUP_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
 
 ### **그룹 삭제(운영 관리자)**
@@ -552,9 +576,9 @@ erDiagram
 - **구현 상세:**
   - **요청**
     - **Path Params**
-      - `groupId`: number (필수)
-    - **Headers(선택):**
-      - `Authorization`: string (필수) - `Bearer {accessToken}`
+      - `groupId`: number
+    - **Headers:**
+      - `Authorization`: string - `Bearer {accessToken}`
   - **응답**
     - status: `200` *(API 명세서 기준)*
     - body: 없음
@@ -565,7 +589,7 @@ erDiagram
     4. 하위 리소스 처리 정책 적용(하위그룹/멤버십을 함께 soft delete할지 결정)
     5. 204 반환
   - **트랜잭션 관리:** `group` update(+ 정책에 따른 추가 update) 단일 트랜잭션
-  - **동시성/멱등성(필요시):** 이미 삭제된 그룹은 404 또는 204(멱등) 정책 확정 필요
+  - **동시성/멱등성:** 이미 삭제된 그룹은 404 또는 204(멱등) 정책 확정 필요
   - **에러 코드(주요, API 명세서 기준):** `UNAUTHORIZED`(401), `GROUP_NOT_FOUND`(404), `ALREADY_EXISTS`(409), `INTERNAL_SERVER_ERROR`(500)
 
 ### **그룹 탈퇴(본인)**
@@ -577,9 +601,9 @@ erDiagram
 - **구현 상세:**
   - **요청**
     - **Path Params**
-      - `groupId`: number (필수)
-    - **Headers(선택):**
-      - `Authorization`: string (필수) - `Bearer {accessToken}`
+      - `groupId`: number
+    - **Headers:**
+      - `Authorization`: string - `Bearer {accessToken}`
   - **응답**
     - status: `200` *(API 명세서 기준)*
     - body: 없음
@@ -590,7 +614,7 @@ erDiagram
     4. (정책) 해당 그룹의 하위그룹 멤버십도 함께 탈퇴 처리
     5. 204 반환
   - **트랜잭션 관리:** 멤버십 update(들) 단일 트랜잭션
-  - **동시성/멱등성(필요시):** 중복 탈퇴 요청에 대해 204(멱등) vs 409(충돌) 정책 확정 필요
+  - **동시성/멱등성:** 중복 탈퇴 요청에 대해 204(멱등) vs 409(충돌) 정책 확정 필요
   - **에러 코드(주요, API 명세서 기준):** `UNAUTHORIZED`(401), `GROUP_NOT_FOUND`(404), `ALREADY_EXISTS`(409), `INTERNAL_SERVER_ERROR`(500)
 
 ### **그룹 멤버 조회(운영 관리자)**
@@ -601,7 +625,7 @@ erDiagram
 - **권한:** 운영 관리자(`member.role=ADMIN`)
   - **구현 상세:**
   - **요청**
-    - **Query Params(선택):** `cursor?`, `size?`(기본 10, 최대 100)
+    - **Query Params:** `cursor?`, `size?`(기본 10, 최대 100)
   - **응답**
     - status: `200`
     - body 스키마(요약)
@@ -638,7 +662,7 @@ erDiagram
     4. `member` 조인으로 `nickname`, `profile_image_url` 조회
     5. `data + page(nextCursor/size/hasNext)` 반환(공통 컨벤션)
   - **트랜잭션 관리:** 없음(읽기)
-  - **동시성/멱등성(필요시):** 조회 API는 멱등, cursor 기반 pagination만 일관 적용
+  - **동시성/멱등성:** 조회 API는 멱등, cursor 기반 pagination만 일관 적용
   - **에러 코드(주요):** `UNAUTHORIZED`(401), `FORBIDDEN`(403), `GROUP_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
 - **비고(명세/구현 정리):**
   - 인덱스(권장): `group_member(group_id, created_at, id)` 또는 `group_member(group_id, id)`(+ 정렬 기준 확정)
@@ -653,10 +677,10 @@ erDiagram
 - **구현 상세:**
   - **요청**
     - **Path Params**
-      - `groupId`: number (필수)
-      - `userId`: number (필수)
-    - **Headers(선택):**
-      - `Authorization`: string (필수) - `Bearer {accessToken}`
+      - `groupId`: number
+      - `userId`: number
+    - **Headers:**
+      - `Authorization`: string - `Bearer {accessToken}`
   - **응답**
     - status: `200` *(API 명세서 기준)*
     - body: 없음
@@ -669,7 +693,7 @@ erDiagram
     6. (정책) 해당 그룹의 하위그룹 멤버십도 함께 탈퇴 처리
     7. 204 반환(정책)
   - **트랜잭션 관리:** 멤버십 update(들) 단일 트랜잭션(원자적 처리)
-  - **동시성/멱등성(필요시):** 이미 탈퇴 상태면 404 또는 204(멱등) 정책 확정 필요
+  - **동시성/멱등성:** 이미 탈퇴 상태면 404 또는 204(멱등) 정책 확정 필요
   - **에러 코드(주요, API 명세서 기준):** `UNAUTHORIZED`(401), `USER_NOT_FOUND`(404), `ALREADY_EXISTS`(409), `INTERNAL_SERVER_ERROR`(500)
 - **비고(명세 이슈):**
   - 삭제 성격이므로 Method는 `DELETE`가 자연스럽지만, 현재 `API 명세서(3-25)`는 `GET`으로 정의되어 있어(불일치) 우선 명세를 따른다.
@@ -682,7 +706,7 @@ erDiagram
 - **권한:** 로그인 사용자
   - **구현 상세:**
   - **요청**
-    - **Query Params(선택):** `cursor?`, `size?`(기본 10, 최대 100)
+    - **Query Params:** `cursor?`, `size?`(기본 10, 최대 100)
   - **응답**
     - status: `200`
     - body 스키마(요약)
@@ -726,7 +750,7 @@ erDiagram
     5. 썸네일 이미지(정책): `review_image.sort_order=0` 또는 첫 번째 이미지를 선택해 `image` 조인
     6. `data + page` 반환
   - **트랜잭션 관리:** 없음(읽기)
-  - **동시성/멱등성(필요시):** 조회 API는 멱등, cursor 기반 pagination만 일관 적용
+  - **동시성/멱등성:** 조회 API는 멱등, cursor 기반 pagination만 일관 적용
   - **에러 코드(주요):** `UNAUTHORIZED`(401), `GROUP_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
 - **비고(성능):**
   - 인덱스(권장): `review(group_id, created_at, id)`, `review_keyword(review_id)`, `review_image(review_id, sort_order)`
@@ -740,7 +764,7 @@ erDiagram
 - **권한:** 로그인 사용자
   - **구현 상세:**
   - **요청**
-    - **Query Params(선택):** `cursor?`, `size?`(기본 10, 최대 100)
+    - **Query Params:** `cursor?`, `size?`(기본 10, 최대 100)
   - **응답**
     - status: `200`
     - body 스키마(요약)
@@ -802,7 +826,7 @@ erDiagram
     3. (명세 준수) 응답에 `subgroups[]`를 포함해야 하면 `subgroup`과 `memberCount`를 배치로 조회해 조합한다.
     4. `data + page` 반환
   - **트랜잭션 관리:** 없음(읽기)
-  - **동시성/멱등성(필요시):** 조회 API는 멱등, cursor 기반 pagination만 일관 적용
+  - **동시성/멱등성:** 조회 API는 멱등, cursor 기반 pagination만 일관 적용
   - **에러 코드(주요):** `UNAUTHORIZED`(401), `INTERNAL_SERVER_ERROR`(500)
 - **비고(성능):** N+1 방지를 위해 group/subgroup/memberCount 배치 조회(집계 방식은 Open Questions에서 확정)
 
@@ -814,7 +838,7 @@ erDiagram
 - **권한:** 로그인 사용자
   - **구현 상세:**
   - **요청**
-    - **Query Params(선택):** `cursor?`, `size?`
+    - **Query Params:** `cursor?`, `size?`
   - **응답**
     - status: `200`
     - body 스키마(요약)
@@ -853,7 +877,7 @@ erDiagram
     3. `subgroup` 조인/필터로 `subgroup.group_id=groupId` 조건 적용
     4. `data + page` 반환
   - **트랜잭션 관리:** 없음(읽기)
-  - **동시성/멱등성(필요시):** 조회 API는 멱등, cursor 기반 pagination만 일관 적용
+  - **동시성/멱등성:** 조회 API는 멱등, cursor 기반 pagination만 일관 적용
   - **에러 코드(주요):** `UNAUTHORIZED`(401), `GROUP_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
 
 ### **하위그룹 목록 조회**
@@ -864,7 +888,7 @@ erDiagram
 - **권한:** 로그인 사용자
   - **구현 상세:**
   - **요청**
-    - **Query Params(선택):** `cursor?`, `size?`
+    - **Query Params:** `cursor?`, `size?`
   - **응답**
     - status: `200`
     - body 스키마(요약): `내 하위그룹 목록 조회`와 동일 구조(`data[] + page`)
@@ -891,7 +915,7 @@ erDiagram
     3. `memberCount` 집계(실시간 group by 또는 캐시/비동기 집계)
     4. `data + page` 반환
   - **트랜잭션 관리:** 없음(읽기)
-  - **동시성/멱등성(필요시):** 조회 API는 멱등, cursor 기반 pagination만 일관 적용
+  - **동시성/멱등성:** 조회 API는 멱등, cursor 기반 pagination만 일관 적용
   - **에러 코드(주요):** `UNAUTHORIZED`(401), `GROUP_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
 
 ### **하위그룹 상세 조회**
@@ -903,9 +927,9 @@ erDiagram
 - **구현 상세:**
   - **요청**
     - **Path Params**
-      - `subgroupId`: number (필수)
-    - **Headers(선택):**
-      - `Authorization`: string (선택) - `Bearer {accessToken}`
+      - `subgroupId`: number
+    - **Headers:**
+      - `Authorization`: string - `Bearer {accessToken}`
   - **응답**
     - status: `200`
     - body 스키마(요약)
@@ -936,7 +960,7 @@ erDiagram
     2. `memberCount` 조회(soft delete 제외)
     3. 응답 DTO 반환
   - **트랜잭션 관리:** 없음(읽기)
-  - **동시성/멱등성(필요시):** 조회 API는 멱등
+  - **동시성/멱등성:** 조회 API는 멱등
   - **에러 코드(주요):** `UNAUTHORIZED`(401), `SUBGROUP_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
 - **비고(권한):** 기본은 로그인 사용자 접근 허용(비공개 하위그룹 정책이 생기면 별도 확정)
 
@@ -966,7 +990,7 @@ erDiagram
     5. (정책) 생성자 자동 가입 여부 결정
     6. (권장) 201 반환(`data.id`)
   - **트랜잭션 관리:** subgroup insert(+ 정책에 따른 membership insert) 단일 트랜잭션
-  - **동시성/멱등성(필요시):** `(group_id, name)` 중복 허용 여부 확정 필요
+  - **동시성/멱등성:** `(group_id, name)` 중복 허용 여부 확정 필요
   - **에러 코드(주요):** `INVALID_REQUEST`(400), `UNAUTHORIZED`(401), `FORBIDDEN`(403), `GROUP_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
 
 ### **하위그룹 탈퇴(본인)**
@@ -978,9 +1002,9 @@ erDiagram
 - **구현 상세:**
   - **요청**
     - **Path Params**
-      - `subgroupId`: number (필수)
-    - **Headers(선택):**
-      - `Authorization`: string (필수) - `Bearer {accessToken}`
+      - `subgroupId`: number
+    - **Headers:**
+      - `Authorization`: string - `Bearer {accessToken}`
   - **응답**
     - status: `200` *(API 명세서 기준)*
     - body: 없음
@@ -989,7 +1013,7 @@ erDiagram
     2. `subgroup_member` 조회 후 `deleted_at=now()` 처리
     3. 204 반환
   - **트랜잭션 관리:** update 단일 트랜잭션
-  - **동시성/멱등성(필요시):** 중복 요청 정책 확정(멱등 204 vs 409)
+  - **동시성/멱등성:** 중복 요청 정책 확정(멱등 204 vs 409)
   - **에러 코드(주요, API 명세서 기준):** `UNAUTHORIZED`(401), `GROUP_NOT_FOUND`(404), `ALREADY_EXISTS`(409), `INTERNAL_SERVER_ERROR`(500)
 
 ### **하위그룹 리뷰 목록 조회**
@@ -1000,7 +1024,7 @@ erDiagram
 - **권한:** 로그인 사용자
   - **구현 상세:**
   - **요청**
-    - **Query Params(선택):** `cursor?`, `size?`
+    - **Query Params:** `cursor?`, `size?`
   - **응답**
     - status: `200`
     - body 스키마(요약): `그룹 리뷰 목록 조회`와 동일 구조(`data[] + page`)
@@ -1027,8 +1051,90 @@ erDiagram
     3. `member`, `review_keyword`/`keyword`, `review_image`/`image`를 배치 조회해 응답 DTO 조립
     4. `data + page` 반환
   - **트랜잭션 관리:** 없음(읽기)
-  - **동시성/멱등성(필요시):** 조회 API는 멱등, cursor 기반 pagination만 일관 적용
+  - **동시성/멱등성:** 조회 API는 멱등, cursor 기반 pagination만 일관 적용
   - **에러 코드(주요):** `UNAUTHORIZED`(401), `SUBGROUP_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
+
+### **하위그룹 찜 목록 조회**
+
+- **API 명세:**
+  - `GET /subgroups/{subgroupId}/favorites/restaurants`
+- **권한:** 로그인 사용자
+- **구현 상세:**
+  - **요청**
+    - **Path Params**
+      - `subgroupId`: number
+    - **Query Params:** `cursor?`, `size?`
+  - **응답**
+    - status: `200`
+    - body 스키마(요약)
+      - `data[]`: array
+        - `restaurantId`: number
+        - `name`: string
+        - `thumbnailUrl`: string | null
+        - `createdAt`: string (ISO-8601)
+      - `page.*`
+  - **처리 로직:**
+    1. 인증(access token) 검증
+    2. `subgroup` 존재 확인(`status=ACTIVE`)
+    3. `subgroup_member`에서 `member_id=me AND subgroup_id=:subgroupId` 존재 확인
+    4. `subgroup_favorite_restaurant`에서 `member_id=me AND subgroup_id=:subgroupId` 기준으로 조회(최신순)
+    5. `restaurant` 조인으로 `name` 구성, `restaurant_image`에서 대표 1장(`sort_order asc`)으로 `thumbnailUrl` 구성
+    6. 200 반환
+  - **트랜잭션 관리:** 없음(읽기)
+  - **동시성/멱등성:** 조회 API는 멱등, cursor 기반 pagination만 일관 적용
+  - **에러 코드(주요):** `UNAUTHORIZED`(401), `FORBIDDEN`(403), `SUBGROUP_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
+
+### **하위그룹 찜 등록**
+
+- **API 명세:**
+  - `POST /subgroups/{subgroupId}/favorites/restaurants`
+- **권한:** 로그인 사용자
+- **구현 상세:**
+  - **요청**
+    - **Path Params**
+      - `subgroupId`: number
+    - content-type: `application/json`
+    - body
+      - `restaurantId`: number
+  - **응답**
+    - status: `201`
+    - body 스키마(요약)
+      - `data.id`: number
+      - `data.restaurantId`: number
+      - `data.createdAt`: string (ISO-8601)
+  - **처리 로직:**
+    1. 인증(access token) 검증
+    2. `subgroup` 존재 확인(`status=ACTIVE`)
+    3. `subgroup_member`에서 `member_id=me AND subgroup_id=:subgroupId` 존재 확인
+    4. `restaurant` 존재 확인(`deleted_at is null`)
+    5. `subgroup_favorite_restaurant` insert
+       - `(subgroup_id, member_id, restaurant_id)` 중복 시 409(`FAVORITE_ALREADY_EXISTS`)
+    6. 201 반환
+  - **트랜잭션 관리:** insert 단일 트랜잭션
+  - **동시성/멱등성:** `UNIQUE(subgroup_id, member_id, restaurant_id)` 기반 중복 방지 권장
+  - **에러 코드(주요):** `UNAUTHORIZED`(401), `FORBIDDEN`(403), `SUBGROUP_NOT_FOUND`(404), `RESTAURANT_NOT_FOUND`(404), `FAVORITE_ALREADY_EXISTS`(409), `INTERNAL_SERVER_ERROR`(500)
+
+### **하위그룹 찜 삭제**
+
+- **API 명세:**
+  - `DELETE /subgroups/{subgroupId}/favorites/restaurants/{restaurantId}`
+- **권한:** 로그인 사용자
+- **구현 상세:**
+  - **요청**
+    - **Path Params**
+      - `subgroupId`: number
+      - `restaurantId`: number
+  - **응답**
+    - status: `200`
+  - **처리 로직:**
+    1. 인증(access token) 검증
+    2. `subgroup` 존재 확인(`status=ACTIVE`)
+    3. `subgroup_member`에서 `member_id=me AND subgroup_id=:subgroupId` 존재 확인
+    4. `subgroup_favorite_restaurant`에서 `member_id=me AND subgroup_id=:subgroupId AND restaurant_id=:restaurantId` 확인 후 삭제
+    5. 200 반환
+  - **트랜잭션 관리:** delete 단일 트랜잭션
+  - **동시성/멱등성:** 멱등 정책은 Open Questions
+  - **에러 코드(주요):** `UNAUTHORIZED`(401), `FORBIDDEN`(403), `SUBGROUP_NOT_FOUND`(404), `RESTAURANT_NOT_FOUND`(404), `FAVORITE_ALREADY_DELETE`(409), `INTERNAL_SERVER_ERROR`(500)
 
 ### **그룹 가입: 이메일 인증번호 발송**
 
@@ -1039,14 +1145,14 @@ erDiagram
 - **구현 상세:**
   - **요청**
     - **Path Params**
-      - `groupId`: number (필수)
-    - **Headers(선택):**
-      - `Authorization`: string (필수) - `Bearer {accessToken}`
-      - `Content-Type`: string (필수) - `application/json; charset=utf-8`
+      - `groupId`: number
+    - **Headers:**
+      - `Authorization`: string - `Bearer {accessToken}`
+      - `Content-Type`: string - `application/json; charset=utf-8`
     - **Request Body**
       - content-type: `application/json`
       - 스키마(필드 정의)
-        - `email`: string (필수, 형식: email) - 인증번호를 받을 이메일
+        - `email`: string (형식: email) - 인증번호를 받을 이메일
       - 예시(JSON)
         ```json
         { "email": "user@kakao.com" }
@@ -1077,7 +1183,7 @@ erDiagram
     5. 이메일 벤더로 발송
     6. 200 반환(`data.expiresAt`)
   - **트랜잭션 관리:** 없음(외부 연동 + Redis)
-  - **동시성/멱등성(필요시):** TTL 내 재발송 제한(409 `EMAIL_ALREADY_EXISTS`)
+  - **동시성/멱등성:** TTL 내 재발송 제한(409 `EMAIL_ALREADY_EXISTS`)
   - **외부 연동 정책(초안):** timeout 3s, retry 2회(지수 backoff), 최종 실패 시 500 + 알람
   - **에러 코드(주요):** `INVALID_REQUEST`(400), `UNAUTHORIZED`(401), `GROUP_NOT_FOUND`(404), `EMAIL_ALREADY_EXISTS`(409), `INTERNAL_SERVER_ERROR`(500)
 
@@ -1090,14 +1196,14 @@ erDiagram
 - **구현 상세:**
   - **요청**
     - **Path Params**
-      - `groupId`: number (필수)
-    - **Headers(선택):**
-      - `Authorization`: string (필수) - `Bearer {accessToken}`
-      - `Content-Type`: string (필수) - `application/json; charset=utf-8`
+      - `groupId`: number
+    - **Headers:**
+      - `Authorization`: string - `Bearer {accessToken}`
+      - `Content-Type`: string - `application/json; charset=utf-8`
     - **Request Body**
       - content-type: `application/json`
       - 스키마(필드 정의)
-        - `code`: string (필수) - 이메일로 받은 인증번호
+        - `code`: string - 이메일로 받은 인증번호
       - 예시(JSON)
         ```json
         { "code": "123456" }
@@ -1118,7 +1224,7 @@ erDiagram
     4. `group_member` 생성 또는 soft delete 복구
     5. 201 반환(`data.verified=true`, `joinedAt`)
   - **트랜잭션 관리:** 멤버십 upsert 단일 트랜잭션
-  - **동시성/멱등성(필요시):** `(group_id, member_id)` 유니크로 중복 가입 방지(충돌 시 멱등 처리 여부 확정)
+  - **동시성/멱등성:** `(group_id, member_id)` 유니크로 중복 가입 방지(충돌 시 멱등 처리 여부 확정)
   - **저장소 변경:** 검증 성공 시 Redis 코드 삭제(재사용 방지)
   - **에러 코드(주요):** `INVALID_REQUEST`(400), `UNAUTHORIZED`(401), `GROUP_NOT_FOUND`(404), `EMAIL_CODE_MISMATCH`(409), `INTERNAL_SERVER_ERROR`(500)
 
@@ -1131,14 +1237,14 @@ erDiagram
 - **구현 상세:**
   - **요청**
     - **Path Params**
-      - `groupId`: number (필수)
-    - **Headers(선택):**
-      - `Authorization`: string (필수) - `Bearer {accessToken}`
-      - `Content-Type`: string (필수) - `application/json; charset=utf-8`
+      - `groupId`: number
+    - **Headers:**
+      - `Authorization`: string - `Bearer {accessToken}`
+      - `Content-Type`: string - `application/json; charset=utf-8`
     - **Request Body**
       - content-type: `application/json`
       - 스키마(필드 정의)
-        - `code`: string (필수) - 비밀번호/초대코드(명세 필드명은 `code`)
+        - `code`: string - 비밀번호/초대코드(명세 필드명은 `code`)
       - 예시(JSON)
         ```json
         { "code": "123456" }
@@ -1158,7 +1264,7 @@ erDiagram
     3. 검증 성공 시 `group_member` 생성 또는 복구
     4. 201 반환
   - **트랜잭션 관리:** 멤버십 upsert 단일 트랜잭션
-  - **동시성/멱등성(필요시):** `(group_id, member_id)` 유니크로 중복 가입 방지
+  - **동시성/멱등성:** `(group_id, member_id)` 유니크로 중복 가입 방지
   - **에러 코드(주요):** `INVALID_REQUEST`(400), `UNAUTHORIZED`(401), `GROUP_NOT_FOUND`(404), `GROUP_PASSWORD_MISMATCH`(409), `INTERNAL_SERVER_ERROR`(500)
 
 ## **[3-5] 도메인 에러 코드(공통 정의)**
@@ -1176,14 +1282,17 @@ erDiagram
 | `INVALID_REQUEST` | 400 | validation 실패 | no | `errors[]` 포함 |
 | `UNAUTHORIZED` | 401 | 인증 실패 | no | 공통 |
 | `FORBIDDEN` | 403 | 권한 없음 | no | 공통 |
-| `RESOURCE_NOT_FOUND` | 404 | 일반 리소스 없음(포괄) | no | (선택) `*_NOT_FOUND`로 세분화 시 미사용 |
+| `RESOURCE_NOT_FOUND` | 404 | 일반 리소스 없음(포괄) | no | `*_NOT_FOUND`로 세분화 시 미사용 |
 | `GROUP_NOT_FOUND` | 404 | 그룹 없음/삭제됨 | no |  |
 | `SUBGROUP_NOT_FOUND` | 404 | 하위그룹 없음/삭제됨 | no | 명세/코드 확정 필요 |
 | `USER_NOT_FOUND` | 404 | 사용자 없음/삭제됨 | no |  |
+| `RESTAURANT_NOT_FOUND` | 404 | 음식점 없음/삭제됨 | no | 하위그룹 찜 대상 검증 |
 | `REQUEST_ALREADY_EXISTS` | 409 | 그룹 생성 신청 중복 | no |  |
 | `EMAIL_ALREADY_EXISTS` | 409 | TTL 내 재발송 제한 | yes | TTL 이후 재시도 |
 | `EMAIL_CODE_MISMATCH` | 409 | 코드 불일치/만료/시도 초과 | no | 재발송 유도 |
 | `GROUP_PASSWORD_MISMATCH` | 409 | 비밀번호 불일치 | no |  |
+| `FAVORITE_ALREADY_EXISTS` | 409 | 이미 찜한 상태 | no | 하위그룹 찜 |
+| `FAVORITE_ALREADY_DELETE` | 409 | 이미 삭제된 상태 | no | 하위그룹 찜 |
 | `INTERNAL_SERVER_ERROR` | 500 | 서버 오류 | yes | 관측/알람 |
 
 <br>
@@ -1212,10 +1321,12 @@ erDiagram
 - [ ] **성능**
     - `GET /members/me/groups`는 그룹 목록 + 하위그룹 중첩 응답으로 N+1 위험이 있어 “배치 조회 + in-memory join”을 기본으로 한다.
     - 목록 API는 cursor 기반 pagination을 적용한다(`size` 기본 10, 최대 100).
+    - 하위그룹 찜 목록은 `subgroup_favorite_restaurant(member_id, subgroup_id, created_at, id)` 인덱스를 전제로 조회한다.
 - [ ] **데이터 정합성**
     - 멤버십은 soft delete이므로 “재가입 시 insert vs 복구(update)” 정책을 고정한다.
     - 중복 요청(가입/탈퇴/삭제)에 대한 멱등성 정책(204 vs 409)을 통일한다.
     - 유니크 제약(권장): `group_member(group_id, member_id)`, `subgroup_member(subgroup_id, member_id)`
+    - 유니크 제약(권장): `subgroup_favorite_restaurant(subgroup_id, member_id, restaurant_id)`
 - [ ] **보안**
     - 운영 관리자 API는 Role 기반으로 강제한다(`member.role=ADMIN`).
     - 이메일 인증 코드는 TTL/시도 횟수 제한/재발송 제한을 둔다(브루트포스 방지).
@@ -1263,7 +1374,7 @@ erDiagram
     - 이메일 인증 코드 발송/검증의 TTL/재발송 제한/시도 제한 및 실패 케이스 재현
 
 - **테스트에 필요한 준비물(추가해야 하는 것)**
-    - 테스트 데이터(fixture/seed): `group`, `subgroup`, `group_member`, `subgroup_member`, `group_request`
+    - 테스트 데이터(fixture/seed): `group`, `subgroup`, `group_member`, `subgroup_member`, `group_request`, `subgroup_favorite_restaurant`
     - 테스트 더블(fake/mock/stub): 이메일 벤더 클라이언트, Redis 코드 저장소/Clock
     - 테스트 유틸/빌더: 인증 컨텍스트(로그인 사용자/운영 관리자), cursor pagination 요청 빌더
 
