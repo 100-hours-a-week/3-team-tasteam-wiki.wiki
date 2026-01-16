@@ -39,13 +39,6 @@
 
 검색 결과를 “검색 인덱스(키워드 → 그룹/음식점 매핑) + 방어 인프라(Cursor+rate limit+cache) + 검색 telemetry(쿼리/클릭) 수집”으로 나누어 정리하면 p95/에러/운영 알람뿐 아니라 향후 recommendation/analytics 고도화도 가능하다.
 
-<br>
-
-## **[1-4] 관련 자료**
-
-- [ERD/DDL](프로젝트 정의서/ERD/SQL.sql)
-- [API 명세(검색)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md#6)
-- [API 공통 컨벤션](프로젝트 정의서/API/API%20공통%20컨벤션%20문서.md)
 
 <br>
 
