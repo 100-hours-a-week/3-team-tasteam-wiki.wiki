@@ -1,52 +1,47 @@
-- [아키텍처 재구성](about:blank#%EC%95%84%ED%82%A4%ED%85%8D%EC%B2%98-%EC%9E%AC%EA%B5%AC%EC%84%B1)
-    - [0. 테이스팀 서비스 현황](about:blank#0-%ED%85%8C%EC%9D%B4%EC%8A%A4%ED%8C%80-%EC%84%9C%EB%B9%84%EC%8A%A4-%ED%98%84%ED%99%A9)
-        - [0.1 서비스 성장 단계 및 목표 사용자 규모](about:blank#01-%EC%84%9C%EB%B9%84%EC%8A%A4-%EC%84%B1%EC%9E%A5-%EB%8B%A8%EA%B3%84-%EB%B0%8F-%EB%AA%A9%ED%91%9C-%EC%82%AC%EC%9A%A9%EC%9E%90-%EA%B7%9C%EB%AA%A8)
-        - [0.2 핵심 타겟 시장: 판교 테크노밸리에서 전국구로](about:blank#02-%ED%95%B5%EC%8B%AC-%ED%83%80%EA%B2%9F-%EC%8B%9C%EC%9E%A5-%ED%8C%90%EA%B5%90-%ED%85%8C%ED%81%AC%EB%85%B8%EB%B0%B8%EB%A6%AC%EC%97%90%EC%84%9C-%EC%A0%84%EA%B5%AD%EA%B5%AC%EB%A1%9C)
-        - [0.3 기술적 도전 과제](about:blank#03-%EA%B8%B0%EC%88%A0%EC%A0%81-%EB%8F%84%EC%A0%84-%EA%B3%BC%EC%A0%9C)
-    - [1. 컨테이너화 결정](about:blank#1-%EC%BB%A8%ED%85%8C%EC%9D%B4%EB%84%88%ED%99%94-%EA%B2%B0%EC%A0%95)
-        - [1.1 Docker 컨테이너 도입 배경](about:blank#11-docker-%EC%BB%A8%ED%85%8C%EC%9D%B4%EB%84%88-%EB%8F%84%EC%9E%85-%EB%B0%B0%EA%B2%BD)
-        - [1.2 컨테이너화의 이점](about:blank#12-%EC%BB%A8%ED%85%8C%EC%9D%B4%EB%84%88%ED%99%94%EC%9D%98-%EC%9D%B4%EC%A0%90)
-        - [1.3 결론](about:blank#13-%EA%B2%B0%EB%A1%A0)
-    - [2. 멀티 인스턴스 아키텍처 설계](about:blank#2-%EB%A9%80%ED%8B%B0-%EC%9D%B8%EC%8A%A4%ED%84%B4%EC%8A%A4-%EC%95%84%ED%82%A4%ED%85%8D%EC%B2%98-%EC%84%A4%EA%B3%84)
-        - [2.1 인스턴스 분할 전략](about:blank#21-%EC%9D%B8%EC%8A%A4%ED%84%B4%EC%8A%A4-%EB%B6%84%ED%95%A0-%EC%A0%84%EB%9E%B5)
-        - [2.1.1 애플리케이션별 인스턴스 분리 방안](about:blank#211-%EC%95%A0%ED%94%8C%EB%A6%AC%EC%BC%80%EC%9D%B4%EC%85%98%EB%B3%84-%EC%9D%B8%EC%8A%A4%ED%84%B4%EC%8A%A4-%EB%B6%84%EB%A6%AC-%EB%B0%A9%EC%95%88)
-        - [2.1.2 분할 방식 비교 및 선택](about:blank#212-%EB%B6%84%ED%95%A0-%EB%B0%A9%EC%8B%9D-%EB%B9%84%EA%B5%90-%EB%B0%8F-%EC%84%A0%ED%83%9D)
-    - [3. 스케일 아웃 전략 및 로드 밸런싱](about:blank#3-%EC%8A%A4%EC%BC%80%EC%9D%BC-%EC%95%84%EC%9B%83-%EC%A0%84%EB%9E%B5-%EB%B0%8F-%EB%A1%9C%EB%93%9C-%EB%B0%B8%EB%9F%B0%EC%8B%B1)
-        - [3.1 ASG 도입 배경 및 기대효과](about:blank#31-asg-%EB%8F%84%EC%9E%85-%EB%B0%B0%EA%B2%BD-%EB%B0%8F-%EA%B8%B0%EB%8C%80%ED%9A%A8%EA%B3%BC)
-        - [3.2 기존 아키텍처의 한계](about:blank#32-%EA%B8%B0%EC%A1%B4-%EC%95%84%ED%82%A4%ED%85%8D%EC%B2%98%EC%9D%98-%ED%95%9C%EA%B3%84)
-        - [3.3 ALB 도입 결정](about:blank#33-alb-%EB%8F%84%EC%9E%85-%EA%B2%B0%EC%A0%95)
-        - [3.4 ALB 도입의 이점](about:blank#34-alb-%EB%8F%84%EC%9E%85%EC%9D%98-%EC%9D%B4%EC%A0%90)
-        - [3.5 비용 분석](about:blank#35-%EB%B9%84%EC%9A%A9-%EB%B6%84%EC%84%9D)
-        - [3.6 결론](about:blank#36-%EA%B2%B0%EB%A1%A0)
-    - [4. RDS 도입](about:blank#4-rds-%EB%8F%84%EC%9E%85)
-        - [4.1 배경: 서비스 고도화에 따른 데이터 가치 상승과 보안 강화 필요성](about:blank#41-%EB%B0%B0%EA%B2%BD-%EC%84%9C%EB%B9%84%EC%8A%A4-%EA%B3%A0%EB%8F%84%ED%99%94%EC%97%90-%EB%94%B0%EB%A5%B8-%EB%8D%B0%EC%9D%B4%ED%84%B0-%EA%B0%80%EC%B9%98-%EC%83%81%EC%8A%B9%EA%B3%BC-%EB%B3%B4%EC%95%88-%EA%B0%95%ED%99%94-%ED%95%84%EC%9A%94%EC%84%B1)
-        - [4.2 문제점: 자체 관리형(Self-Managed) DB의 보안 및 가용성 한계](about:blank#42-%EB%AC%B8%EC%A0%9C%EC%A0%90-%EC%9E%90%EC%B2%B4-%EA%B4%80%EB%A6%AC%ED%98%95self-managed-db%EC%9D%98-%EB%B3%B4%EC%95%88-%EB%B0%8F-%EA%B0%80%EC%9A%A9%EC%84%B1-%ED%95%9C%EA%B3%84)
-- [Docker 컨테이너화](about:blank#docker-%EC%BB%A8%ED%85%8C%EC%9D%B4%EB%84%88%ED%99%94)
-    - [1. 컨테이너 기반 배포 전환 배경](about:blank#1-%EC%BB%A8%ED%85%8C%EC%9D%B4%EB%84%88-%EA%B8%B0%EB%B0%98-%EB%B0%B0%ED%8F%AC-%EC%A0%84%ED%99%98-%EB%B0%B0%EA%B2%BD)
-        - [1.1 배경 및 문제 정의](about:blank#11-%EB%B0%B0%EA%B2%BD-%EB%B0%8F-%EB%AC%B8%EC%A0%9C-%EC%A0%95%EC%9D%98)
-        - [1.2 문제점 및 컨테이너 도입 이유](about:blank#12-%EB%AC%B8%EC%A0%9C%EC%A0%90-%EB%B0%8F-%EC%BB%A8%ED%85%8C%EC%9D%B4%EB%84%88-%EB%8F%84%EC%9E%85-%EC%9D%B4%EC%9C%A0)
-    - [2. 컨테이너 이미지 관리](about:blank#2-%EC%BB%A8%ED%85%8C%EC%9D%B4%EB%84%88-%EC%9D%B4%EB%AF%B8%EC%A7%80-%EA%B4%80%EB%A6%AC)
-        - [2.1 이미지 레지스트리 선택](about:blank#21-%EC%9D%B4%EB%AF%B8%EC%A7%80-%EB%A0%88%EC%A7%80%EC%8A%A4%ED%8A%B8%EB%A6%AC-%EC%84%A0%ED%83%9D)
-            - [2.1.1 ECR vs GHCR vs Docker Hub 비교](about:blank#211-ecr-vs-ghcr-vs-docker-hub-%EB%B9%84%EA%B5%90)
-            - [2.1.2 비용 구조 분석](about:blank#212-%EB%B9%84%EC%9A%A9-%EA%B5%AC%EC%A1%B0-%EB%B6%84%EC%84%9D)
-            - [2.1.3 성능 및 송수신 속도 비교](about:blank#213-%EC%84%B1%EB%8A%A5-%EB%B0%8F-%EC%86%A1%EC%88%98%EC%8B%A0-%EC%86%8D%EB%8F%84-%EB%B9%84%EA%B5%90)
-            - [2.1.4 레지스트리 선택 결정](about:blank#214-%EB%A0%88%EC%A7%80%EC%8A%A4%ED%8A%B8%EB%A6%AC-%EC%84%A0%ED%83%9D-%EA%B2%B0%EC%A0%95)
-        - [2.2 이미지 태깅 전략](about:blank#22-%EC%9D%B4%EB%AF%B8%EC%A7%80-%ED%83%9C%EA%B9%85-%EC%A0%84%EB%9E%B5)
-        - [2.3 이미지 레이어 최적화 전략](about:blank#23-%EC%9D%B4%EB%AF%B8%EC%A7%80-%EB%A0%88%EC%9D%B4%EC%96%B4-%EC%B5%9C%EC%A0%81%ED%99%94-%EC%A0%84%EB%9E%B5)
-            - [2.3.1 Docker 레이어 시스템 이해](about:blank#231-docker-%EB%A0%88%EC%9D%B4%EC%96%B4-%EC%8B%9C%EC%8A%A4%ED%85%9C-%EC%9D%B4%ED%95%B4)
-            - [2.3.2 멀티 스테이지 빌드](about:blank#232-%EB%A9%80%ED%8B%B0-%EC%8A%A4%ED%85%8C%EC%9D%B4%EC%A7%80-%EB%B9%8C%EB%93%9C)
-            - [2.3.3 레이어 캐싱 전략](about:blank#233-%EB%A0%88%EC%9D%B4%EC%96%B4-%EC%BA%90%EC%8B%B1-%EC%A0%84%EB%9E%B5)
-            - [2.3.4 베이스 이미지 최적화](about:blank#234-%EB%B2%A0%EC%9D%B4%EC%8A%A4-%EC%9D%B4%EB%AF%B8%EC%A7%80-%EC%B5%9C%EC%A0%81%ED%99%94)
-            - [2.3.5 의존성 레이어 분리](about:blank#235-%EC%9D%98%EC%A1%B4%EC%84%B1-%EB%A0%88%EC%9D%B4%EC%96%B4-%EB%B6%84%EB%A6%AC)
-            - [2.3.6 불필요한 파일 제거 (.dockerignore)](about:blank#236-%EB%B6%88%ED%95%84%EC%9A%94%ED%95%9C-%ED%8C%8C%EC%9D%BC-%EC%A0%9C%EA%B1%B0-dockerignore)
-            - [2.3.7 명령어 병합 vs 분리 전략](about:blank#237-%EB%AA%85%EB%A0%B9%EC%96%B4-%EB%B3%91%ED%95%A9-vs-%EB%B6%84%EB%A6%AC-%EC%A0%84%EB%9E%B5)
-            - [2.3.8 최적화 효과 비교](about:blank#238-%EC%B5%9C%EC%A0%81%ED%99%94-%ED%9A%A8%EA%B3%BC-%EB%B9%84%EA%B5%90)
-            - [2.3.9 적용 우선순위](about:blank#239-%EC%A0%81%EC%9A%A9-%EC%9A%B0%EC%84%A0%EC%88%9C%EC%9C%84)
-    - [3. 레포지토리별 Docker 설정](about:blank#3-%EB%A0%88%ED%8F%AC%EC%A7%80%ED%86%A0%EB%A6%AC%EB%B3%84-docker-%EC%84%A4%EC%A0%95)
-        - [3.1 Caddy 레포지토리](about:blank#31-caddy-%EB%A0%88%ED%8F%AC%EC%A7%80%ED%86%A0%EB%A6%AC)
-        - [3.2 Spring Boot 레포지토리](about:blank#32-spring-boot-%EB%A0%88%ED%8F%AC%EC%A7%80%ED%86%A0%EB%A6%AC)
-        - [3.3 FastAPI 레포지토리](about:blank#33-fastapi-%EB%A0%88%ED%8F%AC%EC%A7%80%ED%86%A0%EB%A6%AC)
-        - [3.4 통합 배포용 compose.yaml](about:blank#34-%ED%86%B5%ED%95%A9-%EB%B0%B0%ED%8F%AC%EC%9A%A9-composeyaml)
+- [아키텍처 재구성](#아키텍처-재구성)
+  - [0. 테이스팀 서비스 현황](#0-테이스팀-서비스-현황)
+    - [0.1 서비스 성장 단계 및 목표 사용자 규모](#01-서비스-성장-단계-및-목표-사용자-규모)
+    - [0.2 핵심 타겟 시장: 판교 테크노밸리에서 전국구로](#02-핵심-타겟-시장-판교-테크노밸리에서-전국구로)
+    - [0.3 기술적 도전 과제](#03-기술적-도전-과제)
+  - [1. 컨테이너화 결정](#1-컨테이너화-결정)
+    - [1.1 Docker 컨테이너 도입 배경](#11-docker-컨테이너-도입-배경)
+    - [1.3 결론](#13-결론)
+  - [2. 멀티 인스턴스 아키텍처 설계](#2-멀티-인스턴스-아키텍처-설계)
+    - [2.1 인스턴스 분할 전략](#21-인스턴스-분할-전략)
+    - [2.1.1 애플리케이션별 인스턴스 분리 방안](#211-애플리케이션별-인스턴스-분리-방안)
+    - [2.1.2 분할 방식 비교 및 선택](#212-분할-방식-비교-및-선택)
+  - [3. 스케일 아웃 전략 및 로드 밸런싱](#3-스케일-아웃-전략-및-로드-밸런싱)
+    - [3.1 ASG 도입 배경 및 기대효과](#31-asg-도입-배경-및-기대효과)
+    - [3.2 기존 아키텍처의 한계](#32-기존-아키텍처의-한계)
+    - [3.3 ALB 도입 결정](#33-alb-도입-결정)
+    - [3.4 ALB 도입의 이점](#34-alb-도입의-이점)
+    - [3.5 비용 분석](#35-비용-분석)
+    - [3.6 결론](#36-결론)
+  - [4. RDS 도입](#4-rds-도입)
+    - [4.1 배경: 서비스 고도화에 따른 데이터 가치 상승과 보안 강화 필요성](#41-배경-서비스-고도화에-따른-데이터-가치-상승과-보안-강화-필요성)
+    - [4.2 문제점: 자체 관리형(Self-Managed) DB의 보안 및 가용성 한계](#42-문제점-자체-관리형self-managed-db의-보안-및-가용성-한계)
+- [Docker 컨테이너화](#docker-컨테이너화)
+  - [1. 컨테이너 기반 배포 전환 배경](#1-컨테이너-기반-배포-전환-배경)
+    - [1.1 배경 및 문제 정의](#11-배경-및-문제-정의)
+    - [1.2 문제점 및 컨테이너 도입 이유](#12-문제점-및-컨테이너-도입-이유)
+  - [2. 컨테이너 이미지 관리](#2-컨테이너-이미지-관리)
+    - [2.1 이미지 레지스트리 선택](#21-이미지-레지스트리-선택)
+      - [2.1.1 ECR vs GHCR vs Docker Hub 비교](#211-ecr-vs-ghcr-vs-docker-hub-비교)
+      - [2.1.2 비용 구조 분석](#212-비용-구조-분석)
+      - [2.1.3 성능 및 송수신 속도 비교](#213-성능-및-송수신-속도-비교)
+      - [2.1.4 레지스트리 선택 결정](#214-레지스트리-선택-결정)
+    - [2.2 이미지 태깅 전략](#22-이미지-태깅-전략)
+    - [2.3 이미지 레이어 최적화 전략](#23-이미지-레이어-최적화-전략)
+      - [2.3.1 레이어 최적화의 필요성](#231-레이어-최적화의-필요성)
+      - [2.3.2 멀티 스테이지 빌드](#232-멀티-스테이지-빌드)
+      - [2.3.3 레이어 캐싱 및 분리 전략](#233-레이어-캐싱-및-분리-전략)
+      - [2.3.4 베이스 이미지 최적화](#234-베이스-이미지-최적화)
+      - [2.3.5 최적화 효과 및 적용 우선순위](#235-최적화-효과-및-적용-우선순위)
+  - [3. 레포지토리별 Docker 설정](#3-레포지토리별-docker-설정)
+    - [3.1 Caddy 레포지토리](#31-caddy-레포지토리)
+    - [3.2 Spring Boot 레포지토리](#32-spring-boot-레포지토리)
+    - [3.3 FastAPI 레포지토리](#33-fastapi-레포지토리)
+    - [3.4 통합 배포용 compose.yaml](#34-통합-배포용-composeyaml)
 
 # 아키텍처 재구성
 
@@ -109,9 +104,9 @@
 
 | 동시 접속자 수 | p95 응답 시간 | 서비스 상태 |
 | --- | --- | --- |
-| ~200명 | < 3초 | 안정 |
-| ~300명 | ~5초 | 한계 지점 |
-| 300명+ | 7초 이상 | 서비스 품질 저하 |
+| ~200명 | < 3초 |  안정 |
+| ~300명 | ~5초 |  한계 지점 |
+| 300명+ | 7초 이상 |  서비스 품질 저하 |
 
 **한계 분석**
 
@@ -126,89 +121,6 @@
 **1.1.2 멀티 인스턴스 전환 결정**
 
 단일 인스턴스 구조의 인프라 측면에서는 스케일 업 외에는 늘어난 트래픽에 대응할 방법이 없습니다. 따라서 스케일 아웃(수평 확장)이 가능한 **멀티 인스턴스 아키텍처로의 전환을 결정**했습니다.
-
-**1.1.3 컨테이너화 도입 시점 및 이유**
-
-멀티 인스턴스 아키텍처 전환을 결정한 후, 이를 실현하기 위한 기술적 기반으로 **Docker 컨테이너화**를 선택했습니다.
-
-여러 인스턴스에 애플리케이션을 배포하고 운영하려면 각 인스턴스에서 동일한 환경을 보장해야 하는데, Docker 컨테이너는 이를 가능하게 하는 핵심 기술입니다.
-
-**컨테이너화를 아키텍처 설계 단계에서 도입한 이유:**
-
-| 시점 | 전환 비용 | 리스크 | 비고 |
-| --- | --- | --- | --- |
-| **설계 단계 도입 (현재)** | 낮음 | 낮음 | 초기부터 컨테이너 기반 설계 |
-| 운영 중 전환 | 높음 | 높음 | 배포 프로세스 재설계, 환경 설정 재구성, 다운타임 발생 |
-
-나중에 마이그레이션하는 것보다 초기부터 컨테이너 기반으로 설계하는 것이 전환 비용과 리스크를 최소화할 수 있습니다.
-
-만약 애플리케이션을 직접 인스턴스에 배포하는 방식으로 시작했다가 나중에 컨테이너로 전환하게 되면:
-
-- 배포 프로세스 전면 재설계
-- 환경 설정 및 의존성 관리 방식 변경
-- 운영 중인 서비스 마이그레이션으로 인한 다운타임 발생
-- 팀 학습 곡선 및 운영 리스크 증가
-
-### 1.2 컨테이너화의 이점
-
-멀티 인스턴스 아키텍처 구현 관점에서 Docker 컨테이너화는 다음과 같은 이점을 제공합니다.
-
-**1.2.1 환경 일관성 보장**
-
-Docker 이미지는 애플리케이션과 그 실행에 필요한 모든 의존성을 포함합니다.
-
-| 환경 | 컨테이너 미사용 | 컨테이너 사용 |
-| --- | --- | --- |
-| 개발 환경 | macOS, Node 18.x | Docker 이미지 (고정) |
-| 테스트 환경 | Ubuntu 20.04, Node 18.2 | 동일한 Docker 이미지 |
-| 프로덕션 환경 | Amazon Linux 2, Node 18.5 | 동일한 Docker 이미지 |
-| 환경 차이로 인한 오류 | 발생 가능 | 제거 |
-
-**1.2.2 빠른 배포 및 확장**
-
-컨테이너 이미지를 기반으로 새로운 인스턴스 배포 과정이 단순화됩니다.
-
-| 항목 | 기존 배포 방식 | 컨테이너 배포 |
-| --- | --- | --- |
-| 새 인스턴스 설정 | 런타임 설치, 의존성 설치, 환경 변수 설정 (30분~1시간) | 이미지 Pull & Run (2~5분) |
-| 확장 방식 | 수동 설정 반복 | 동일한 이미지로 즉시 확장 |
-| 일관성 | 수작업으로 인한 차이 발생 가능 | 완전히 동일한 환경 |
-
-트래픽 증가 시 새로운 인스턴스를 추가하고 동일한 컨테이너 이미지를 실행하면 되므로 스케일 아웃이 용이합니다.
-
-**1.2.3 인프라 독립성**
-
-컨테이너는 호스트 인스턴스의 운영체제나 환경에 의존하지 않습니다.
-
-| 인프라 환경 | 컨테이너 지원 | 전환 비용 |
-| --- | --- | --- |
-| AWS EC2 |  | 낮음 (동일 이미지 사용) |
-| AWS ECS |  | 낮음 (동일 이미지 사용) |
-| AWS EKS |  | 낮음 (동일 이미지 사용) |
-| GCP GKE |  | 낮음 (동일 이미지 사용) |
-| 온프레미스 |  | 낮음 (동일 이미지 사용) |
-
-**1.2.4 의존성 격리**
-
-각기 다른 기술 스택을 사용하는 애플리케이션을 각각의 컨테이너로 격리하여 실행할 수 있습니다.
-
-| 애플리케이션 | 기술 스택 | 컨테이너 격리 효과 |
-| --- | --- | --- |
-| Caddy | Go 런타임 | Go 버전 충돌 방지 |
-| Spring Boot | JDK 17, Gradle | Java 라이브러리 충돌 방지 |
-| FastAPI | Python 3.11, pip 패키지 | Python 패키지 버전 충돌 방지 |
-
-라이브러리 버전 충돌, 런타임 환경 차이 등의 문제를 원천적으로 방지합니다.
-
-**1.2.5 버전 관리 및 롤백**
-
-| 항목 | 기존 방식 | 컨테이너 방식 |
-| --- | --- | --- |
-| 버전 관리 | Git 태그 + 수동 배포 | 이미지 태그 (v1.0.0, v1.0.1 등) |
-| 롤백 방식 | Git 체크아웃 + 재빌드 + 재배포 (10~20분) | 이전 이미지로 즉시 전환 (2~3분) |
-| 롤백 신뢰성 | 재빌드 과정에서 오류 가능 | 검증된 이미지 재사용 |
-
-컨테이너 이미지 태깅을 통해 애플리케이션 버전을 명확하게 관리할 수 있으며, 배포 후 문제 발생 시 이전 버전의 이미지로 빠르게 롤백할 수 있습니다.
 
 ### 1.3 결론
 
@@ -310,7 +222,7 @@ Docker 이미지는 애플리케이션과 그 실행에 필요한 모든 의존�
 | --- | --- | --- | --- |
 | 인스턴스 수 | 3개 | 2개 | 2개 |
 | 월 예상 비용 | ~$30 | ~$20 | ~$20 |
-| 스케일링 유연성 |  |  |  |
+| 스케일링 유연성 | 높음 | 중간 | 중간 |
 | 관리 복잡도 | 높음 | 중간 | 중간 |
 | 서비스 간 통신 지연 | 높음 (네트워크) | 낮음 (로컬) | 중간 |
 | SPOF 리스크 | 낮음 | 낮음 | 높음 (Caddy) |
@@ -377,12 +289,12 @@ FastAPI와 Spring Boot를 동일 인스턴스에 배치할 때 우려되는 점�
 
 시나리오 2는 다음과 같은 이유로 최적의 선택입니다:
 
-- Caddy를 독립 인스턴스로 분리하여 명확한 관심사 분리
-- Spring Boot + FastAPI 동일 배치로 로컬 통신 지연 최소화
-- 내부 로드밸런서/서비스 디스커버리 불필요
-- 비용 효율성 확보 (월 $10 절감)
-- 현재 서비스 규모에 적합한 복잡도 유지
-- 향후 트래픽 증가 시 백엔드 인스턴스 스케일 아웃 가능
+-  Caddy를 독립 인스턴스로 분리하여 명확한 관심사 분리
+-  Spring Boot + FastAPI 동일 배치로 로컬 통신 지연 최소화
+-  내부 로드밸런서/서비스 디스커버리 불필요
+-  비용 효율성 확보 (월 $10 절감)
+-  현재 서비스 규모에 적합한 복잡도 유지
+-  향후 트래픽 증가 시 백엔드 인스턴스 스케일 아웃 가능
 
 ---
 
@@ -533,8 +445,8 @@ ASG가 트래픽 증가를 감지하고 새 인스턴스를 생성하더라도, 
 | 이전 (Caddy만 사용) | 이후 (ALB 사용) |
 | --- | --- |
 | ASG가 인스턴스 생성 | ASG가 인스턴스 생성 |
-| Caddyfile 수동 수정 필요 | ALB가 자동으로 타겟 그룹에 등록 |
-| Caddy 재기동 필요 | 즉시 트래픽 분산 시작 |
+| Caddyfile 수동 수정 필요 |  ALB가 자동으로 타겟 그룹에 등록 |
+| Caddy 재기동 필요 |  즉시 트래픽 분산 시작 |
 
 **2. 헬스 체크 기반 자동 복구**
 
@@ -548,8 +460,8 @@ ASG가 트래픽 증가를 감지하고 새 인스턴스를 생성하더라도, 
 
 | 시나리오 | ALB 없이 | ALB 사용 시 |
 | --- | --- | --- |
-| 인스턴스 1대 장애 | 서비스 중단 | 나머지 인스턴스로 트래픽 분산 |
-| 가용 영역(AZ) 장애 | 복구 불가 | 다른 AZ의 인스턴스로 장애 조치 |
+| 인스턴스 1대 장애 |  서비스 중단 |  나머지 인스턴스로 트래픽 분산 |
+| 가용 영역(AZ) 장애 |  복구 불가 |  다른 AZ의 인스턴스로 장애 조치 |
 
 **4. 관리 포인트 단순화**
 
@@ -579,10 +491,10 @@ Caddy는 더 이상 백엔드 인스턴스 개수나 IP 주소를 신경 쓸 필
 
 ALB 추가로 월 $25의 비용이 발생하지만, 다음과 같은 이점을 얻습니다:
 
-- 완전 자동화된 스케일 아웃 (수동 개입 불필요)
-- 고가용성 보장 (다중 AZ 장애 조치)
-- 헬스 체크 기반 자동 복구
-- 운영 복잡도 감소
+-  완전 자동화된 스케일 아웃 (수동 개입 불필요)
+-  고가용성 보장 (다중 AZ 장애 조치)
+-  헬스 체크 기반 자동 복구
+-  운영 복잡도 감소
 
 트래픽 증가 시 수동으로 Caddy 설정을 변경하는 작업의 리스크와 인건비를 고려하면, ALB 비용은 충분히 정당화됩니다.
 
@@ -669,7 +581,7 @@ ASG(Auto Scaling Group)는 트래픽에 따라 서버를 자동으로 늘려주�
 
 컨테이너 이미지를 저장하고 배포하기 위한 레지스트리는 인프라의 핵심 구성 요소입니다. 이미지 Pull 속도, 비용, 관리 편의성 등을 종합적으로 고려하여 최적의 레지스트리를 선택해야 합니다.
 
-### 2.1.1 ECR vs GHCR vs Docker Hub 비교
+#### 2.1.1 ECR vs GHCR vs Docker Hub 비교
 
 **기본 특징 비교**
 
@@ -679,9 +591,9 @@ ASG(Auto Scaling Group)는 트래픽에 따라 서버를 자동으로 늘려주�
 | **통합성** | AWS 서비스와 완전 통합 | GitHub Actions 통합 | Docker Desktop 통합 |
 | **인증 방식** | IAM 기반 | GitHub PAT | Docker ID |
 | **프라이빗 저장소** | 무제한 | 무제한 | Free 플랜: 1개만 |
-| **이미지 스캔** | 내장 (ECR Image Scanning) | 별도 도구 필요 | 유료 플랜에서 제공 |
-| **지리적 복제** | 리전별 자동 복제 | 단일 위치 | CDN 기반 |
-| **AWS 내부 네트워크** | VPC 엔드포인트 지원 | 인터넷 경유 필수 | 인터넷 경유 필수 |
+| **이미지 스캔** |  내장 (ECR Image Scanning) |  별도 도구 필요 |  유료 플랜에서 제공 |
+| **지리적 복제** |  리전별 자동 복제 |  단일 위치 |  CDN 기반 |
+| **AWS 내부 네트워크** |  VPC 엔드포인트 지원 |  인터넷 경유 필수 |  인터넷 경유 필수 |
 
 **주요 특징 상세 비교**
 
@@ -689,11 +601,11 @@ ASG(Auto Scaling Group)는 트래픽에 따라 서버를 자동으로 늘려주�
 | --- | --- | --- | --- |
 | **AWS EC2와의 통합** | 완벽 (IAM 역할 기반 인증) | 보통 (토큰 필요) | 보통 (토큰 필요) |
 | **CI/CD 통합** | AWS CodePipeline, CodeBuild | GitHub Actions (최적화) | 다양한 CI/CD 도구 |
-| **이미지 암호화** | KMS 통합 |  |  |
-| **수명 주기 정책** | 자동 이미지 정리 | 수동 관리 | 자동 정리 (유료) |
-| **빌드 캐시** | 캐시 레이어 지원 |  |  |
+| **이미지 암호화** |  KMS 통합 | - | - |
+| **수명 주기 정책** |  자동 이미지 정리 |  수동 관리 |  자동 정리 (유료) |
+| **빌드 캐시** |  캐시 레이어 지원 | - | - |
 
-### 2.1.2 비용 구조 분석
+#### 2.1.2 비용 구조 분석
 
 **ECR 비용 구조 (서울 리전 기준)**
 
@@ -741,7 +653,7 @@ ASG(Auto Scaling Group)는 트래픽에 따라 서버를 자동으로 늘려주�
 > 참고: Docker Hub Free 플랜의 Pull 제한(200회/6시간)은 우리 서비스 규모에서는 문제없지만, 프라이빗 저장소가 1개만 제공되므로 3개 이미지를 별도로 관리하기 어렵습니다.
 > 
 
-### 2.1.3 성능 및 송수신 속도 비교
+#### 2.1.3 성능 및 송수신 속도 비교
 
 **AWS EC2 ↔︎ 레지스트리 간 전송 속도 테스트**
 
@@ -792,7 +704,7 @@ ECR을 AWS VPC 엔드포인트와 함께 사용하면 추가 이점을 얻을 �
 
 급격한 트래픽 증가로 긴급 스케일 아웃이 필요한 경우, ECR은 **2-4배 빠른 배포**를 제공합니다.
 
-### 2.1.4 레지스트리 선택 결정
+#### 2.1.4 레지스트리 선택 결정
 
 **선택: ECR (Elastic Container Registry)**
 
@@ -854,92 +766,45 @@ springboot:latest
 
 ### 2.3 이미지 레이어 최적화 전략
 
-**목차**
-- Docker 레이어 시스템 이해
-- 멀티 스테이지 빌드
-- 레이어 캐싱 전략
-- 베이스 이미지 최적화
-- 의존성 레이어 분리
-- 불필요한 파일 제거 (.dockerignore)
-- 명령어 병합 vs 분리 전략
+테이스팀은 ASG를 활용한 스케일 아웃 환경을 구축하면서, 빠른 배포와 효율적인 이미지 관리가 핵심 요구사항으로 부상했습니다. Docker 이미지 최적화는 단순히 용량을 줄이는 것이 아니라, 배포 속도와 인프라 비용에 직접적인 영향을 미치는 중요한 과제입니다.
 
 ---
 
-### 2.3.1 Docker 레이어 시스템 이해
+#### 2.3.1 레이어 최적화의 필요성
 
-**레이어 구조**
+**ASG 환경에서 빠른 배포가 중요한 이유**
 
-Docker 이미지는 여러 읽기 전용 레이어가 쌓여 구성됨. 각 Dockerfile 명령어는 새로운 레이어를 생성
+테이스팀의 트래픽 패턴은 점심(11:30~13:00)과 저녁(17:30~19:00) 시간대에 집중됩니다. 이러한 피크 타임에 신속하게 대응하기 위해서는:
 
-```
-┌─────────────────────────┐
-│ EXPOSE 8080             │ ← 레이어 5 (메타데이터만, 크기 없음)
-├─────────────────────────┤
-│ COPY app.jar            │ ← 레이어 4 (300MB)
-├─────────────────────────┤
-│ RUN apt-get install...  │ ← 레이어 3 (150MB)
-├─────────────────────────┤
-│ WORKDIR /app            │ ← 레이어 2 (거의 0MB)
-├─────────────────────────┤
-│ FROM ubuntu:20.04       │ ← 레이어 1 (72MB)
-└─────────────────────────┘
-총 이미지 크기: ~522MB
-```
-
-**레이어 캐싱 메커니즘**
-
-| 조건 | 캐시 사용 여부 | 결과 |
+| 요구사항 | 기존 AMI 방식 | Docker 컨테이너 방식 |
 | --- | --- | --- |
-| 명령어와 파일 내용이 동일 | 캐시 사용 | 빌드 시간 단축 (초 단위) |
-| 명령어 변경 | 재빌드 | 해당 레이어부터 모두 재빌드 |
-| 파일 내용 변경 (COPY, ADD) | 재빌드 | 해당 레이어부터 모두 재빌드 |
-| 상위 레이어 변경 | 하위 레이어도 재빌드 | 캐시 무효화 전파 |
+| 이미지 생성 시간 | 5-10분 | 1분 내외 |
+| 배포 속도 | 느림 | 빠름 |
+| 환경 일관성 | 수동 설정 필요 | Dockerfile로 보장 |
 
-**캐시 무효화 전파 예시**
+**Docker 레이어 시스템 핵심 개념**
 
-```docker
-FROM ubuntu:20.04              # 캐시 HIT
-RUN apt-get update             # 캐시 HIT
-COPY package.json .            # 파일 변경 → 캐시 MISS
-RUN npm install                # 상위 캐시 MISS로 인해 캐시 MISS
-COPY . .                       # 캐시 MISS
-RUN npm build                  # 캐시 MISS
-```
+Docker 이미지는 여러 읽기 전용 레이어가 쌓여 구성됩니다. 각 Dockerfile 명령어는 새로운 레이어를 생성하며, 이전 레이어가 변경되지 않았다면 캐시를 재사용하여 빌드 시간을 크게 단축할 수 있습니다.
 
-package.json 하나만 변경해도 그 아래 모든 레이어가 재빌드됨
+| 조건 | 캐시 사용 | 결과 |
+| --- | --- | --- |
+| 명령어와 파일 내용이 동일 |  | 빌드 시간 단축 (초 단위) |
+| 파일 내용 변경 (COPY, ADD) |  | 해당 레이어부터 모두 재빌드 |
+| 상위 레이어 변경 |  | 하위 레이어도 재빌드 (캐시 무효화 전파) |
+
+**최적화 목표**
+- **이미지 크기 감소**: 배포 시간 단축 및 스토리지 비용 절감
+- **빌드 시간 단축**: 개발 생산성 향상 및 CI/CD 파이프라인 효율화
 
 ---
 
-### 2.3.2 멀티 스테이지 빌드
+#### 2.3.2 멀티 스테이지 빌드
 
-**개념**
+**도입 배경**
 
-여러 FROM 문을 사용해 빌드 환경과 실행 환경을 분리. 빌드에 필요한 도구는 최종 이미지에 포함되지 않음
+Spring Boot 애플리케이션은 빌드 시 Gradle과 JDK가 필요하지만, 실행 시에는 JRE와 JAR 파일만 있으면 됩니다. 빌드 도구까지 최종 이미지에 포함하면 불필요하게 이미지 크기가 증가합니다.
 
-**Before: 단일 스테이지 (Spring Boot)**
-
-```docker
-FROM gradle:8.5-jdk17
-
-WORKDIR /app
-COPY . .
-RUN gradle build --no-daemon
-
-EXPOSE 8080
-CMD ["java", "-jar", "build/libs/app.jar"]
-```
-
-| 구성 요소 | 크기 |
-| --- | --- |
-| JDK 17 (빌드용) | ~450MB |
-| Gradle | ~150MB |
-| 소스 코드 | ~50MB |
-| 빌드된 JAR | ~300MB |
-| **총 이미지 크기** | **~950MB** |
-
-문제: Gradle과 JDK가 최종 이미지에 불필요하게 포함됨
-
-**After: 멀티 스테이지**
+**Spring Boot 적용 사례**
 
 ```docker
 # 스테이지 1: 빌드 환경
@@ -959,401 +824,128 @@ EXPOSE 8080
 CMD ["java", "-jar", "app.jar"]
 ```
 
-| 구성 요소 | 크기 |
+**효과**
+
+| 구성 | 이미지 크기 |
 | --- | --- |
-| JRE 17 (Alpine 기반) | ~170MB |
-| 빌드된 JAR | ~300MB |
-| **총 이미지 크기** | **~470MB** |
-
-**효과**: 950MB → 470MB (50% 감소)
-
-**멀티 스테이지 빌드 적용 가이드**
-
-| 프로젝트 유형 | 빌드 스테이지 도구 | 실행 스테이지 베이스 | 예상 감소율 |
-| --- | --- | --- | --- |
-| Spring Boot | Gradle/Maven + JDK | JRE Alpine | 50-60% |
-| Node.js | node:18 (npm 포함) | node:18-alpine | 30-40% |
-| Python | python:3.11 (gcc 포함) | python:3.11-slim | 40-50% |
-| Go | golang:1.21 | scratch / alpine | 95% |
+| 단일 스테이지 (Gradle + JDK 포함) | ~950MB |
+| 멀티 스테이지 (JRE만 포함) | ~470MB |
+| **감소율** | **50%** |
 
 ---
 
-### 2.3.3 레이어 캐싱 전략
+#### 2.3.3 레이어 캐싱 및 분리 전략
 
-**원칙: 변경 빈도가 낮은 것을 먼저 배치**
+**의존성 레이어 분리 원칙**
 
-변경이 적은 레이어를 상위에 배치하면 캐시 재사용률이 높아짐
+변경 빈도가 낮은 파일(의존성 설정)을 먼저 복사하고, 자주 변경되는 파일(소스 코드)은 나중에 복사하면 의존성 설치 레이어를 캐시로 재사용할 수 있습니다.
 
-**Bad Practice: 모든 코드를 먼저 복사**
-
-```docker
-FROM python:3.11-slim
-WORKDIR /app
-
-# 소스 코드 전체 복사 (자주 변경됨)
-COPY . .
-
-# 의존성 설치 (거의 변경 안 됨)
-RUN pip install -r requirements.txt
-
-CMD ["python", "main.py"]
-```
-
-| 시나리오 | main.py 변경 | requirements.txt 변경 안 됨 | 결과 |
-| --- | --- | --- | --- |
-| 빌드 1회차 |  |  | 전체 빌드 (2분) |
-| 빌드 2회차 |  |  | **COPY . . 캐시 MISS** → pip install 재실행 (2분) |
-
-**Good Practice: 의존성 파일을 먼저 복사**
+**Spring Boot 적용 사례**
 
 ```docker
-FROM python:3.11-slim
-WORKDIR /app
-
 # 의존성 파일만 먼저 복사
-COPY requirements.txt .
-
-# 의존성 설치 (캐시 재사용 가능)
-RUN pip install --no-cache-dir -r requirements.txt
-
-# 소스 코드는 나중에 복사
-COPY . .
-
-CMD ["python", "main.py"]
-```
-
-| 시나리오 | main.py 변경 | requirements.txt 변경 안 됨 | 결과 |
-| --- | --- | --- | --- |
-| 빌드 1회차 |  |  | 전체 빌드 (2분) |
-| 빌드 2회차 |  |  | **pip install 캐시 HIT** → 소스만 복사 (5초) |
-
-**효과**: 빌드 시간 2분 → 5초 (96% 단축)
-
-**레이어 배치 순서 가이드**
-
-```docker
-FROM base-image
-
-# 1. 시스템 패키지 (거의 변경 안 됨)
-RUN apt-get update && apt-get install -y package1 package2
-
-# 2. 의존성 파일 복사 (가끔 변경됨)
-COPY package.json package-lock.json ./
-
-# 3. 의존성 설치 (가끔 변경됨)
-RUN npm ci
-
-# 4. 소스 코드 복사 (자주 변경됨)
-COPY . .
-
-# 5. 빌드 (소스 변경 시마다 실행)
-RUN npm build
-```
-
----
-
-### 2.3.4 베이스 이미지 최적화
-
-**베이스 이미지 크기 비교**
-
-| 베이스 이미지 | 크기 | 포함 내용 | 적합한 경우 |
-| --- | --- | --- | --- |
-| **ubuntu:20.04** | ~72MB | 전체 OS, bash, apt | 복잡한 의존성, 디버깅 필요 |
-| **debian:11-slim** | ~80MB | 최소 Debian, apt | 범용 애플리케이션 |
-| **alpine:3.18** | ~7MB | BusyBox, apk | 경량화 최우선, Go/Node.js |
-| **scratch** | ~0MB | 아무것도 없음 | Go 정적 빌드 전용 |
-| **distroless** | ~20MB | 런타임만 (셸 없음) | 보안 중시, 프로덕션 |
-
-**Python 베이스 이미지 예시**
-
-| 이미지 | 크기 | 용도 |
-| --- | --- | --- |
-| python:3.11 | ~1GB | 개발 환경 (빌드 도구 포함) |
-| python:3.11-slim | ~130MB | 프로덕션 (최소 의존성) |
-| python:3.11-alpine | ~50MB | 초경량 프로덕션 |
-
-**Alpine 사용 시 주의사항**
-
-| 특징 | 설명 | 해결 방법 |
-| --- | --- | --- |
-| **musl libc 사용** | glibc 기반 바이너리 호환 안 됨 | apk add libc6-compat |
-| **빌드 도구 부족** | gcc, make 등 별도 설치 필요 | apk add build-base |
-| **일부 Python 패키지 문제** | numpy, pandas 등 C 확장 컴파일 필요 | slim 이미지 사용 권장 |
-
-**선택 가이드**
-
-```
-크기가 최우선인가?
- └─ Yes → Alpine 사용
-     └─ C 확장 패키지 있는가?
-         └─ Yes → Slim 사용 (Alpine은 빌드 복잡)
-         └─ No → Alpine 사용
- └─ No → Slim 사용 (안정성 우선)
-```
-
----
-
-### 2.3.5 의존성 레이어 분리
-
-**목적**: 코드 변경 시 의존성은 재설치하지 않도록 레이어 분리
-
-**Node.js 예시**
-
-```docker
-# Bad: 의존성과 코드가 함께
-FROM node:18-alpine
-WORKDIR /app
-COPY . .                    # package.json + 소스 코드 모두
-RUN npm install             # 소스 변경 시마다 재실행됨!
-CMD ["node", "index.js"]
-```
-
-```docker
-# Good: 의존성 파일만 먼저 복사
-FROM node:18-alpine
-WORKDIR /app
-
-# 의존성 파일만
-COPY package.json package-lock.json ./
-RUN npm ci --only=production
-
-# 소스는 나중에
-COPY . .
-CMD ["node", "index.js"]
-```
-
-**Spring Boot 예시**
-
-```docker
-# 의존성 정보만 먼저
 COPY build.gradle settings.gradle ./
 COPY gradle ./gradle
+RUN gradle dependencies --no-daemon  # 캐시 가능
 
-# 의존성 다운로드 (캐시 가능)
-RUN gradle dependencies --no-daemon
-
-# 소스 코드 복사 (자주 변경)
+# 소스 코드는 나중에
 COPY src ./src
-
-# 빌드
 RUN gradle build --no-daemon -x test
 ```
 
-**효과 비교**
+**FastAPI 적용 사례**
+
+```docker
+# 의존성 파일만 먼저 복사
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt  # 캐시 가능
+
+# 소스 코드는 나중에
+COPY . .
+```
+
+**빌드 시간 비교**
 
 | 시나리오 | 레이어 분리 전 | 레이어 분리 후 |
 | --- | --- | --- |
 | 첫 빌드 | 5분 | 5분 |
-| 소스만 변경 후 재빌드 | 5분 (의존성 재설치) | 30초 (의존성 캐시 재사용) |
-| 의존성 변경 후 재빌드 | 5분 | 5분 |
+| 소스만 변경 후 재빌드 | 5분 | **30초** (의존성 캐시 재사용) |
 
----
+**.dockerignore 활용**
 
-### 2.3.6 불필요한 파일 제거 (.dockerignore)
+빌드 컨텍스트에서 불필요한 파일을 제외하면 전송 시간과 이미지 크기를 줄일 수 있습니다.
 
-**개념**
-
-.dockerignore 파일로 빌드 컨텍스트에서 제외할 파일 지정. Git의 .gitignore와 유사
-
-**Before: .dockerignore 없이**
-
+**Spring Boot .dockerignore**
 ```
-docker build 시 전송되는 컨텍스트:
-- node_modules/ (500MB)
-- .git/ (200MB)
-- test/ (50MB)
-- docs/ (30MB)
-- README.md (1MB)
-총 전송 크기: 781MB → 빌드 시작 전 30초 소요
-```
-
-**After: .dockerignore 작성**
-
-```
-# 의존성 (빌드 중에 다시 설치)
-node_modules/
-vendor/
-__pycache__/
-
-# Git 관련
-.git/
-.gitignore
-.github/
-
-# 문서 및 테스트
-README.md
-docs/
-test/
-*.test.js
-
-# IDE 설정
-.vscode/
+.gradle/
+build/
+!build/libs/*.jar
 .idea/
-
-# 로그 및 임시 파일
-*.log
-tmp/
-.DS_Store
+*.iml
+.git/
 ```
 
-**효과**
+**FastAPI .dockerignore**
+```
+__pycache__/
+*.pyc
+.venv/
+venv/
+.git/
+tests/
+```
 
-| 항목 | Before | After |
+---
+
+#### 2.3.4 베이스 이미지 최적화
+
+**베이스 이미지 선택 기준**
+
+| 이미지 | 크기 | 적합한 경우 |
 | --- | --- | --- |
-| 빌드 컨텍스트 크기 | 781MB | 50MB |
-| 컨텍스트 전송 시간 | 30초 | 2초 |
-| 최종 이미지 크기 | 850MB | 320MB |
+| **ubuntu:20.04** | ~72MB | 복잡한 의존성, 디버깅 필요 |
+| **alpine** | ~7MB | 경량화 최우선 |
+| **slim** | ~130MB | 안정성과 경량화 균형 |
 
-**레포지토리별 .dockerignore 예시**
+**테이스팀 프로젝트 선택**
 
-- Spring Boot
-    
-    ```
-    .gradle/
-    build/
-    !build/libs/*.jar
-    .idea/
-    *.iml
-    .git/
-    README.md
-    docs/
-    ```
-    
-- FastAPI
-    
-    ```
-    __pycache__/
-    *.pyc
-    .pytest_cache/
-    .venv/
-    venv/
-    .git/
-    .vscode/
-    tests/
-    ```
-    
-- Node.js
-    
-    ```
-    node_modules/
-    npm-debug.log
-    .git/
-    .env
-    .env.local
-    test/
-    coverage/
-    ```
-    
-
----
-
-### 2.3.7 명령어 병합 vs 분리 전략
-
-**RUN 명령어 병합의 영향**
-
-각 RUN 명령은 별도 레이어를 생성하므로, 불필요한 파일 삭제는 같은 레이어에서 해야 함
-
-**Bad: 명령어 분리 (레이어마다 누적)**
-
-```docker
-RUN apt-get update                # 레이어 1: +100MB
-RUN apt-get install -y gcc        # 레이어 2: +150MB
-RUN apt-get clean                 # 레이어 3: 0MB (이미 레이어 2에 저장됨!)
-```
-
-최종 이미지 크기: 250MB (clean 효과 없음)
-
-**Good: 명령어 병합 (한 레이어에서 정리)**
-
-```docker
-RUN apt-get update && \
-    apt-get install -y gcc && \
-    apt-get clean && \
-    rm -rf /var/lib/apt/lists/*
-```
-
-최종 이미지 크기: 150MB (불필요한 캐시 제거됨)
-
-**병합 가이드**
-
-| 명령어 유형 | 병합 권장 | 이유 |
+| 레포지토리 | 선택한 베이스 이미지 | 선택 이유 |
 | --- | --- | --- |
-| **패키지 설치 + 정리** | 병합 | 임시 파일이 레이어에 남지 않도록 |
-| **빌드 도구 설치 + 제거** | 병합 | 빌드 도구를 최종 이미지에서 제외 |
-| **의존성 설치** | 분리 | 캐시 재사용을 위해 |
-| **소스 코드 복사** | 분리 | 변경 빈도가 다르므로 |
-
-**예시: Python 이미지 최적화**
-
-```docker
-# 시스템 의존성 설치 및 정리 (병합)
-RUN apt-get update && \
-    apt-get install -y --no-install-recommends gcc && \
-    rm -rf /var/lib/apt/lists/*
-
-# Python 의존성 (분리 - 캐시 재사용)
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
-
-# 소스 코드 (분리 - 자주 변경)
-COPY . .
-```
+| **Spring Boot** | eclipse-temurin:17-jre-alpine | JRE만 필요, 경량화 우선 |
+| **FastAPI** | python:3.11-slim | C 확장 패키지(numpy 등) 호환성 |
+| **Caddy** | caddy:2.7-alpine | 공식 경량 이미지 |
 
 ---
 
-### 2.3.8 최적화 효과 비교
+#### 2.3.5 최적화 효과 및 적용 우선순위
 
-**Spring Boot 이미지 최적화 전후**
+**Spring Boot 최적화 결과**
 
-| 최적화 단계 | 이미지 크기 | 빌드 시간 (첫 빌드) | 재빌드 시간 |
+| 최적화 단계 | 이미지 크기 | 재빌드 시간 |
+| --- | --- | --- |
+| 원본 | 950MB | 5분 |
+| + 멀티 스테이지 | 470MB | 5분 |
+| + 레이어 캐싱 | 470MB | **30초** |
+| + Alpine 베이스 | 350MB | 30초 |
+
+**적용 우선순위**
+
+| 우선순위 | 최적화 기법 | 효과 | 적용 시점 |
 | --- | --- | --- | --- |
-| **원본 (단일 스테이지)** | 950MB | 5분 | 5분 |
-| + 멀티 스테이지 빌드 | 470MB | 5분 | 5분 |
-| + 레이어 캐싱 전략 | 470MB | 5분 | **30초** |
-| + Alpine 베이스 | 350MB | 5분 | 30초 |
-| + .dockerignore | 350MB | **4분** | 30초 |
+| **1순위** | 레이어 캐싱 전략 | 빌드 시간 90% 단축 | 프로젝트 초기부터 |
+| **2순위** | .dockerignore | 빌드 컨텍스트 80% 감소 | 프로젝트 초기부터 |
+| **3순위** | 멀티 스테이지 빌드 | 이미지 크기 50% 감소 | 이미지 크기 500MB 초과 시 |
+| **4순위** | 베이스 이미지 최적화 | 이미지 크기 30-40% 감소 | 배포 속도 개선 필요 시 |
 
-**최종 효과**
-- 이미지 크기: 63% 감소 (950MB → 350MB)
-- 재빌드 시간: 90% 단축 (5분 → 30초)
-- 배포 속도: 3배 향상 (Pull 시간 기준)
-
-**FastAPI 이미지 최적화 전후**
-
-| 최적화 단계 | 이미지 크기 | 빌드 시간 | 재빌드 시간 |
-| --- | --- | --- | --- |
-| **원본** | 1.2GB | 4분 | 4분 |
-| + 멀티 스테이지 | 600MB | 4분 | 4분 |
-| + Slim 베이스 | 450MB | 4분 | 4분 |
-| + 레이어 분리 | 450MB | 4분 | **20초** |
-
-**최종 효과**
-- 이미지 크기: 62% 감소 (1.2GB → 450MB)
-- 재빌드 시간: 92% 단축 (4분 → 20초)
-
----
-
-### 2.3.9 적용 우선순위
-
-프로젝트 상황에 따라 적용할 최적화 기법의 우선순위
-
-| 우선순위 | 최적화 기법 | 적용 시점 | 효과 |
-| --- | --- | --- | --- |
-| **1순위** | 레이어 캐싱 전략 | 프로젝트 초기부터 | 빌드 시간 90% 단축 |
-| **2순위** | .dockerignore | 프로젝트 초기부터 | 빌드 컨텍스트 80% 감소 |
-| **3순위** | 멀티 스테이지 빌드 | 이미지 크기 500MB 초과 시 | 이미지 크기 50% 감소 |
-| **4순위** | 베이스 이미지 최적화 | 배포 속도 개선 필요 시 | 이미지 크기 30-40% 감소 |
-| **5순위** | 명령어 병합 | 이미지 크기 세밀 조정 시 | 이미지 크기 10-20% 감소 |
-
-**우리 프로젝트 적용 계획**
+**테이스팀 적용 계획**
 
 | 레포지토리 | 현재 상태 | 적용 예정 |
 | --- | --- | --- |
 | **Caddy** | Alpine 베이스 (최적화됨) | .dockerignore만 추가 |
 | **Spring Boot** | 기본 Dockerfile | 멀티 스테이지 + 레이어 캐싱 적용 예정 |
-| **FastAPI** | 기본 Dockerfile | 멀티 스테이지 + Slim 베이스 적용 예정 |
+| **FastAPI** | 기본 Dockerfile | Slim 베이스 + 레이어 캐싱 적용 예정 |
 
-> 현재 상태: 기본 Dockerfile 사용 중이며, 빌드 시간 또는 이미지 크기 이슈 발생 시 위 우선순위에 따라 단계적으로 적용 예정
+> 빌드 시간 또는 이미지 크기 이슈 발생 시 위 우선순위에 따라 단계적으로 적용 예정
 > 
 
 ---
@@ -1366,16 +958,16 @@ COPY . .
     
     ```docker
     FROM caddy:2.7-alpine
-    
+
     # Caddyfile 복사
     COPY Caddyfile /etc/caddy/Caddyfile
-    
+
     # 정적 파일 디렉토리 생성
     RUN mkdir -p /srv
-    
+
     # 포트 노출
     EXPOSE 80 443
-    
+
     # Health check
     HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
       CMD wget --no-verbose --tries=1 --spider http://localhost:80/health || exit 1
@@ -1384,42 +976,42 @@ COPY . .
 - **compose.yaml**
     
     ```yaml
-    version:'3.8'
-    
+    version: '3.8'
+
     services:
-    caddy:
-    image: caddy:latest
-    container_name: caddy
-    restart: unless-stopped
-    ports:
-    -"80:80"
-    -"443:443"
+      caddy:
+        image: caddy:latest
+        container_name: caddy
+        restart: unless-stopped
+        ports:
+          - "80:80"
+          - "443:443"
+        volumes:
+          - ./Caddyfile:/etc/caddy/Caddyfile
+          - ./static:/srv
+          - caddy_data:/data
+          - caddy_config:/config
+        networks:
+          - web
+        environment:
+          - BACKEND_URL=http://backend:8080
+          - AI_API_URL=http://backend:8000
+        healthcheck:
+          test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:80/health"]
+          interval: 30s
+          timeout: 3s
+          retries: 3
+          start_period: 5s
+
     volumes:
-    - ./Caddyfile:/etc/caddy/Caddyfile
-    - ./static:/srv
-    - caddy_data:/data
-    - caddy_config:/config
+      caddy_data:
+        driver: local
+      caddy_config:
+        driver: local
+
     networks:
-    - web
-    environment:
-    - BACKEND_URL=http://backend:8080
-    - AI_API_URL=http://backend:8000
-    healthcheck:
-    test:["CMD","wget","--no-verbose","--tries=1","--spider","http://localhost:80/health"]
-    interval: 30s
-    timeout: 3s
-    retries:3
-    start_period: 5s
-    
-    volumes:
-    caddy_data:
-    driver: local
-    caddy_config:
-    driver: local
-    
-    networks:
-    web:
-    driver: bridge
+      web:
+        driver: bridge
     ```
     
 
@@ -1430,42 +1022,42 @@ COPY . .
     ```docker
     # 멀티 스테이지 빌드
     FROM gradle:8.5-jdk17 AS builder
-    
+
     WORKDIR /app
-    
+
     # 의존성 다운로드를 위한 Gradle 파일 먼저 복사
     COPY build.gradle settings.gradle ./
     COPY gradle ./gradle
-    
+
     # 의존성 캐싱
     RUN gradle dependencies --no-daemon
-    
+
     # 소스 코드 복사 및 빌드
     COPY src ./src
     RUN gradle build --no-daemon -x test
-    
+
     # 실행 이미지
     FROM eclipse-temurin:17-jre-alpine
-    
+
     WORKDIR /app
-    
+
     # 빌드된 JAR 파일 복사
     COPY --from=builder /app/build/libs/*.jar app.jar
-    
+
     # 비 root 사용자 생성 및 전환
     RUN addgroup -S spring && adduser -S spring -G spring
     USER spring:spring
-    
+
     # 포트 노출
     EXPOSE 8080
-    
+
     # Health check
     HEALTHCHECK --interval=30s --timeout=3s --start-period=40s --retries=3 \
       CMD wget --no-verbose --tries=1 --spider http://localhost:8080/actuator/health || exit 1
-    
+
     # JVM 옵션 설정
     ENV JAVA_OPTS="-Xmx512m -Xms256m"
-    
+
     # 실행
     ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -jar app.jar"]
     ```
@@ -1473,65 +1065,65 @@ COPY . .
 - **compose.yaml**
     
     ```yaml
-    version:'3.8'
-    
+    version: '3.8'
+
     services:
-    springboot:
-    build:
-    context: .
-    dockerfile: Dockerfile
-    container_name: springboot
-    restart: unless-stopped
-    ports:
-    -"8080:8080"
-    environment:
-    - SPRING_PROFILES_ACTIVE=prod
-    - DB_HOST=mysql
-    - DB_PORT=3306
-    - DB_NAME=myapp
-    - DB_USERNAME=${DB_USERNAME}
-    - DB_PASSWORD=${DB_PASSWORD}
-    - FASTAPI_URL=http://fastapi:8000
-    - JAVA_OPTS=-Xmx512m -Xms256m
-    depends_on:
-    mysql:
-    condition: service_healthy
-    networks:
-    - backend
-    healthcheck:
-    test:["CMD","wget","--no-verbose","--tries=1","--spider","http://localhost:8080/actuator/health"]
-    interval: 30s
-    timeout: 3s
-    retries:3
-    start_period: 40s
-    
-    mysql:
-    image: mysql:8.0
-    container_name: mysql
-    restart: unless-stopped
-    environment:
-    - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
-    - MYSQL_DATABASE=myapp
-    - MYSQL_USER=${DB_USERNAME}
-    - MYSQL_PASSWORD=${DB_PASSWORD}
+      springboot:
+        build:
+          context: .
+          dockerfile: Dockerfile
+        container_name: springboot
+        restart: unless-stopped
+        ports:
+          - "8080:8080"
+        environment:
+          - SPRING_PROFILES_ACTIVE=prod
+          - DB_HOST=mysql
+          - DB_PORT=3306
+          - DB_NAME=myapp
+          - DB_USERNAME=${DB_USERNAME}
+          - DB_PASSWORD=${DB_PASSWORD}
+          - FASTAPI_URL=http://fastapi:8000
+          - JAVA_OPTS=-Xmx512m -Xms256m
+        depends_on:
+          mysql:
+            condition: service_healthy
+        networks:
+          - backend
+        healthcheck:
+          test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/actuator/health"]
+          interval: 30s
+          timeout: 3s
+          retries: 3
+          start_period: 40s
+
+      mysql:
+        image: mysql:8.0
+        container_name: mysql
+        restart: unless-stopped
+        environment:
+          - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
+          - MYSQL_DATABASE=myapp
+          - MYSQL_USER=${DB_USERNAME}
+          - MYSQL_PASSWORD=${DB_PASSWORD}
+        volumes:
+          - mysql_data:/var/lib/mysql
+        networks:
+          - backend
+        healthcheck:
+          test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+          interval: 10s
+          timeout: 5s
+          retries: 5
+          start_period: 30s
+
     volumes:
-    - mysql_data:/var/lib/mysql
+      mysql_data:
+        driver: local
+
     networks:
-    - backend
-    healthcheck:
-    test:["CMD","mysqladmin","ping","-h","localhost"]
-    interval: 10s
-    timeout: 5s
-    retries:5
-    start_period: 30s
-    
-    volumes:
-    mysql_data:
-    driver: local
-    
-    networks:
-    backend:
-    driver: bridge
+      backend:
+        driver: bridge
     ```
     
 
@@ -1542,43 +1134,43 @@ COPY . .
     ```docker
     # 멀티 스테이지 빌드
     FROM python:3.11-slim AS builder
-    
+
     WORKDIR /app
-    
+
     # 시스템 의존성 설치
     RUN apt-get update && apt-get install -y \
         gcc \
         && rm -rf /var/lib/apt/lists/*
-    
+
     # Python 의존성 설치
     COPY requirements.txt .
     RUN pip install --no-cache-dir --user -r requirements.txt
-    
+
     # 실행 이미지
     FROM python:3.11-slim
-    
+
     WORKDIR /app
-    
+
     # 빌더에서 설치한 패키지 복사
     COPY --from=builder /root/.local /root/.local
-    
+
     # 소스 코드 복사
     COPY . .
-    
+
     # PATH에 로컬 bin 추가
     ENV PATH=/root/.local/bin:$PATH
-    
+
     # 비 root 사용자 생성 및 전환
     RUN useradd -m -u 1000 fastapi && chown -R fastapi:fastapi /app
     USER fastapi
-    
+
     # 포트 노출
     EXPOSE 8000
-    
+
     # Health check
     HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
       CMD python -c "import requests; requests.get('http://localhost:8000/health')" || exit 1
-    
+
     # 실행
     CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]
     ```
@@ -1586,44 +1178,44 @@ COPY . .
 - **compose.yaml**
     
     ```yaml
-    version:'3.8'
-    
+    version: '3.8'
+
     services:
-    fastapi:
-    build:
-    context: .
-    dockerfile: Dockerfile
-    container_name: fastapi
-    restart: unless-stopped
-    ports:
-    -"8000:8000"
-    environment:
-    - ENVIRONMENT=production
-    - LOG_LEVEL=info
-    - MODEL_PATH=/app/models
-    - MAX_WORKERS=2
-    volumes:
-    - ./models:/app/models:ro
+      fastapi:
+        build:
+          context: .
+          dockerfile: Dockerfile
+        container_name: fastapi
+        restart: unless-stopped
+        ports:
+          - "8000:8000"
+        environment:
+          - ENVIRONMENT=production
+          - LOG_LEVEL=info
+          - MODEL_PATH=/app/models
+          - MAX_WORKERS=2
+        volumes:
+          - ./models:/app/models:ro
+        networks:
+          - backend
+        healthcheck:
+          test: ["CMD-SHELL", "python -c \"import requests; requests.get('http://localhost:8000/health')\""]
+          interval: 30s
+          timeout: 3s
+          retries: 3
+          start_period: 10s
+        deploy:
+          resources:
+            limits:
+              cpus: '1.0'
+              memory: 1G
+            reservations:
+              cpus: '0.5'
+              memory: 512M
+
     networks:
-    - backend
-    healthcheck:
-    test:["CMD-SHELL","python -c\"import requests; requests.get('http://localhost:8000/health')\""]
-    interval: 30s
-    timeout: 3s
-    retries:3
-    start_period: 10s
-    deploy:
-    resources:
-    limits:
-    cpus:'1.0'
-    memory: 1G
-    reservations:
-    cpus:'0.5'
-    memory: 512M
-    
-    networks:
-    backend:
-    driver: bridge
+      backend:
+        driver: bridge
     ```
     
 
@@ -1634,73 +1226,73 @@ COPY . .
 - **compose.yaml 보기**
     
     ```yaml
-    version:'3.8'
-    
+    version: '3.8'
+
     services:
-    springboot:
-    image: ${ECR_REGISTRY}/springboot:${IMAGE_TAG:-latest}
-    container_name: springboot
-    restart: unless-stopped
-    ports:
-    -"8080:8080"
-    environment:
-    - SPRING_PROFILES_ACTIVE=prod
-    - DB_HOST=${DB_HOST}
-    - DB_PORT=3306
-    - DB_NAME=${DB_NAME}
-    - DB_USERNAME=${DB_USERNAME}
-    - DB_PASSWORD=${DB_PASSWORD}
-    - FASTAPI_URL=http://fastapi:8000
-    - JAVA_OPTS=-Xmx512m -Xms256m
+      springboot:
+        image: ${ECR_REGISTRY}/springboot:${IMAGE_TAG:-latest}
+        container_name: springboot
+        restart: unless-stopped
+        ports:
+          - "8080:8080"
+        environment:
+          - SPRING_PROFILES_ACTIVE=prod
+          - DB_HOST=${DB_HOST}
+          - DB_PORT=3306
+          - DB_NAME=${DB_NAME}
+          - DB_USERNAME=${DB_USERNAME}
+          - DB_PASSWORD=${DB_PASSWORD}
+          - FASTAPI_URL=http://fastapi:8000
+          - JAVA_OPTS=-Xmx512m -Xms256m
+        networks:
+          - app_network
+        healthcheck:
+          test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/actuator/health"]
+          interval: 30s
+          timeout: 3s
+          retries: 3
+          start_period: 40s
+        logging:
+          driver: "json-file"
+          options:
+            max-size: "10m"
+            max-file: "3"
+
+      fastapi:
+        image: ${ECR_REGISTRY}/fastapi:${IMAGE_TAG:-latest}
+        container_name: fastapi
+        restart: unless-stopped
+        ports:
+          - "8000:8000"
+        environment:
+          - ENVIRONMENT=production
+          - LOG_LEVEL=info
+          - MAX_WORKERS=2
+        networks:
+          - app_network
+        healthcheck:
+          test: ["CMD-SHELL", "python -c \"import requests; requests.get('http://localhost:8000/health')\""]
+          interval: 30s
+          timeout: 3s
+          retries: 3
+          start_period: 10s
+        deploy:
+          resources:
+            limits:
+              cpus: '1.0'
+              memory: 1G
+            reservations:
+              cpus: '0.5'
+              memory: 512M
+        logging:
+          driver: "json-file"
+          options:
+            max-size: "10m"
+            max-file: "3"
+
     networks:
-    - app_network
-    healthcheck:
-    test:["CMD","wget","--no-verbose","--tries=1","--spider","http://localhost:8080/actuator/health"]
-    interval: 30s
-    timeout: 3s
-    retries:3
-    start_period: 40s
-    logging:
-    driver:"json-file"
-    options:
-    max-size:"10m"
-    max-file:"3"
-    
-    fastapi:
-    image: ${ECR_REGISTRY}/fastapi:${IMAGE_TAG:-latest}
-    container_name: fastapi
-    restart: unless-stopped
-    ports:
-    -"8000:8000"
-    environment:
-    - ENVIRONMENT=production
-    - LOG_LEVEL=info
-    - MAX_WORKERS=2
-    networks:
-    - app_network
-    healthcheck:
-    test:["CMD-SHELL","python -c\"import requests; requests.get('http://localhost:8000/health')\""]
-    interval: 30s
-    timeout: 3s
-    retries:3
-    start_period: 10s
-    deploy:
-    resources:
-    limits:
-    cpus:'1.0'
-    memory: 1G
-    reservations:
-    cpus:'0.5'
-    memory: 512M
-    logging:
-    driver:"json-file"
-    options:
-    max-size:"10m"
-    max-file:"3"
-    
-    networks:
-    app_network:
-    driver: bridge
+      app_network:
+        driver: bridge
     ```
     
 - **사용 방법**
@@ -1723,8 +1315,6 @@ COPY . .
     # 중지
     docker-compose down
     ```
-
     
 
 ---
-<img width="911" height="871" alt="Untitled Diagram drawio" src="https://github.com/user-attachments/assets/66bd49b4-2aa9-4d38-99b5-835c26d22ac9" />
