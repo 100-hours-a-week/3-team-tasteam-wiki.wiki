@@ -72,79 +72,80 @@
   - 내 그룹 요청: `group_request`
   - 내 리뷰: `review`
 
-## **[3-1] 데이터베이스 스키마 (ERD)**
+## **[3-1] 의존성 관계 (Dependency Graph)**
 
-- ERD/DDL 소스: `프로젝트 정의서/ERD/SQL.sql`
+- 모듈/책임 요약: `Member`(프로필/상태/탈퇴), `Favorite`(내 찜 등록/삭제/조회)
+- 주요 의존성: PostgreSQL, Auth Domain(인증/토큰), Group Domain(내 그룹), Review Domain(내 리뷰), Restaurant Domain(찜 대상), Image Domain(프로필/썸네일), Redis(프리뷰 캐시)
+- 핵심 흐름(요약): 마이페이지 집계, 찜 등록/삭제
 
-**주요 테이블 요약**
-
-| 테이블 | 설명 | 비고 |
-|---|---|---|
-| `member` | 회원 프로필/상태/권한 | enum `status=ACTIVE|BLOCKED|WITHDRAWN`, `role=USER|ADMIN`, soft delete(`deleted_at`) |
-| `member_favorite_restaurant` | 개인 찜(내 찜) | FK `member_id -> member.id`, `restaurant_id -> restaurant.id` |
-| `group_member` | 그룹 멤버십 | `deleted_at`로 탈퇴 처리 |
-| `group_request` | 그룹 생성 신청 | enum `status=PENDING|APPROVED|REJECTED` |
-| `review` | 리뷰 | FK `member_id -> member.id`, `restaurant_id -> restaurant.id`, soft delete(`deleted_at`) |
-| `restaurant` | 음식점 | `address`는 파생속성, `deleted_at` soft delete |
-
-**관계 요약**
-
-| From 테이블 | From 컬럼 | 관계 | To 테이블 | To 컬럼 | 삭제 정책 | 비고 |
-|---|---|---|---|---|---|---|
-| `member_favorite_restaurant` | `member_id` | `N:1` | `member` | `id` | `RESTRICT(기본)` | DDL에 `ON DELETE` 미기재 |
-| `member_favorite_restaurant` | `restaurant_id` | `N:1` | `restaurant` | `id` | `RESTRICT(기본)` | DDL에 `ON DELETE` 미기재 |
-| `group_member` | `member_id` | `N:1` | `member` | `id` | `RESTRICT(기본)` | DDL에 `ON DELETE` 미기재 |
-| `group_member` | `group_id` | `N:1` | `group` | `id` | `RESTRICT(기본)` | DDL에 `ON DELETE` 미기재 |
-| `group_request` | `member_id` | `N:1` | `member` | `id` | `RESTRICT(기본)` | DDL에 `ON DELETE` 미기재 |
-| `review` | `member_id` | `N:1` | `member` | `id` | `RESTRICT(기본)` | DDL에 `ON DELETE` 미기재 |
-| `review` | `restaurant_id` | `N:1` | `restaurant` | `id` | `RESTRICT(기본)` | DDL에 `ON DELETE` 미기재 |
-
-**테이블 정의서(Owner)**
-
-#### `member`
-
-| 컬럼 | 타입 | Nullable | 키 | 기본값 | 인덱스/제약 | 설명 |
-|---|---|---|---|---|---|---|
-| `id` | `BIGINT` | N | PK | `SEQUENCE` | `PK_MEMBER` | 식별자 |
-| `nickname` | `VARCHAR(50)` | N | - | - | - | 닉네임 |
-| `email` | `VARCHAR(255)` | N | - | - | - | 이메일 |
-| `status` | `VARCHAR(20)` | N | - | - | enum `ACTIVE|BLOCKED|WITHDRAWN` | 회원 상태 |
-| `role` | `VARCHAR(20)` | N | - | - | enum `USER|ADMIN` | 권한 |
-| `profile_image_url` | `VARCHAR(500)` | Y | - | - | - | 프로필 이미지 URL |
-| `last_login_at` | `TIMESTAMP` | Y | - | - | - | 마지막 로그인 |
-| `agreed_terms_at` | `TIMESTAMP` | Y | - | - | - | 약관 동의 시각 |
-| `agreed_privacy_at` | `TIMESTAMP` | Y | - | - | - | 개인정보 동의 시각 |
-| `created_at` | `TIMESTAMP` | N | - | - | - | 생성 시각 |
-| `updated_at` | `TIMESTAMP` | N | - | - | - | 수정 시각 |
-| `deleted_at` | `TIMESTAMP` | Y | - | - | - | soft delete 시각 |
-
-#### `member_favorite_restaurant`
-
-| 컬럼 | 타입 | Nullable | 키 | 기본값 | 인덱스/제약 | 설명 |
-|---|---|---|---|---|---|---|
-| `id` | `BIGINT` | N | PK | `SEQUENCE` | `PK_MEMBER_FAVORITE_RESTAURANT` | 식별자 |
-| `member_id` | `BIGINT` | N | FK | - | `FK_member_TO_member_favorite_restaurant_1 -> member.id` | 회원 |
-| `restaurant_id` | `BIGINT` | N | FK | - | `FK_restaurant_TO_member_favorite_restaurant_1 -> restaurant.id` | 음식점 |
-| `created_at` | `TIMESTAMP` | N | - | - | - | 찜 생성 시각 |
-
-**인덱스/제약(권장, DDL 미기재)**
-
-> `SQL.sql`에는 유니크/인덱스가 거의 정의되어 있지 않으므로, 구현/성능/정합성을 위해 아래를 “권장 마이그레이션”으로 명시한다.
-
-- 회원
-  - `UNIQUE(member.email)` (정책 확정 필요: OAuth/다중 provider 시 중복 허용 여부)
-  - `member(status, id)` (활성 사용자 필터가 빈번한 경우)
-- 개인 찜
-  - `UNIQUE(member_favorite_restaurant.member_id, member_favorite_restaurant.restaurant_id)` (중복 찜 방지, 409 근거)
-  - `member_favorite_restaurant(member_id, created_at, id)` (목록/커서 조회)
-- 마이페이지 조합 조회
-  - `group_request(member_id, created_at, id)`
-  - `review(member_id, created_at, id)` + `review(deleted_at)`
-  - `group_member(member_id, group_id, deleted_at)`
+```mermaid
+flowchart LR
+  CLIENT["Client"] --> MEMBER_API["Member API"]
+  MEMBER_API --> DB["PostgreSQL"]
+  MEMBER_API --> AUTH["Auth Domain"]
+  MEMBER_API --> GROUP["Group Domain"]
+  MEMBER_API --> REVIEW["Review Domain"]
+  MEMBER_API --> REST["Restaurant Domain"]
+  MEMBER_API --> IMG["Image Domain"]
+  MEMBER_API --> CACHE["Redis"]
+```
 
 <br>
 
-## **[3-2] API 명세 (API Specifications)**
+## **[3-2] 데이터베이스 스키마 (ERD)**
+
+- ERD: [ERD Cloud](https://www.erdcloud.com/d/TXZ3CApePpKwEyacT)
+- DDL: [ERD 테이블 정의서](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BERD%5D-%ED%85%8C%EC%9D%B4%EB%B8%94-%EC%A0%95%EC%9D%98%EC%84%9C)
+
+**주요 테이블 요약**
+
+- `member`: 회원 프로필/상태/권한
+- `member_favorite_restaurant`: 개인 찜(내 찜)
+
+**관계 요약**
+
+- `member_favorite_restaurant.member_id -> member.id` (N:1, 삭제정책 `RESTRICT(기본)`, 비고: 내 찜)
+- `member_favorite_restaurant.restaurant_id -> restaurant.id` (N:1, 삭제정책 `RESTRICT(기본)`, 비고: 음식점 참조)
+
+**ERD(Mermaid)**
+
+```mermaid
+erDiagram
+  member ||--o{ member_favorite_restaurant : "favorites"
+  restaurant ||--o{ member_favorite_restaurant : "target"
+```
+
+**테이블 정의서**
+
+#### `member`
+
+| 컬럼 | 타입 | Nullable | 기본값 | 설명 | 제약/고려사항 |
+|---|---|---|---|---|---|
+| `id` | `BIGINT` | N | `SEQUENCE` | 회원 식별자 | `PK_MEMBER` |
+| `nickname` | `VARCHAR(50)` | N | - | 닉네임 | - |
+| `email` | `VARCHAR(255)` | N | - | 이메일 | - |
+| `status` | `VARCHAR(20)` | N | - | 회원 상태 | enum `ACTIVE|BLOCKED|WITHDRAWN` |
+| `role` | `VARCHAR(20)` | N | - | 권한 | enum `USER|ADMIN` |
+| `profile_image_url` | `VARCHAR(500)` | Y | - | 프로필 이미지 URL | - |
+| `last_login_at` | `TIMESTAMP` | Y | - | 마지막 로그인 | - |
+| `agreed_terms_at` | `TIMESTAMP` | Y | - | 약관 동의 시각 | - |
+| `agreed_privacy_at` | `TIMESTAMP` | Y | - | 개인정보 동의 시각 | - |
+| `created_at` | `TIMESTAMP` | N | - | 생성 시각 | - |
+| `updated_at` | `TIMESTAMP` | N | - | 수정 시각 | - |
+| `deleted_at` | `TIMESTAMP` | Y | - | soft delete 시각 | - |
+
+#### `member_favorite_restaurant`
+
+| 컬럼 | 타입 | Nullable | 기본값 | 설명 | 제약/고려사항 |
+|---|---|---|---|---|---|
+| `id` | `BIGINT` | N | `SEQUENCE` | 식별자 | `PK_MEMBER_FAVORITE_RESTAURANT` |
+| `member_id` | `BIGINT` | N | - | 회원 ID | FK(`member.id`) |
+| `restaurant_id` | `BIGINT` | N | - | 음식점 ID | FK(`restaurant.id`) |
+| `created_at` | `TIMESTAMP` | N | - | 찜 생성 시각 | - |
+
+<br>
+
+## **[3-3] API 명세 (API Specifications)**
 
 - **목차:**
   - [마이페이지 회원 정보 조회 (GET /api/v1/members/me)](#마이페이지-회원-정보-조회)
@@ -251,8 +252,8 @@
   - **요청**
     - content-type: `application/json`
     - 스키마(요약)
-      - `profileImageUrl`: string (선택)
-      - `email`: string (선택)
+      - `profileImageUrl`: string | null
+      - `email`: string | null
   - **응답**
     - status: `204`
   - **처리 로직:**
@@ -431,7 +432,7 @@
   - **요청**
     - content-type: `application/json`
     - body
-      - `restaurantId`: number (필수)
+      - `restaurantId`: number
   - **응답**
     - status: `201`
     - body 스키마(요약)
@@ -460,7 +461,7 @@
 - **구현 상세:**
   - **요청**
     - Path Params
-      - `restaurantId`: number (필수)
+      - `restaurantId`: number
   - **응답**
     - status: `200`
   - **처리 로직:**
@@ -476,7 +477,7 @@
 
 <br>
 
-## **[3-3] 도메인 에러 코드(공통 정의)**
+## **[3-4] 도메인 에러 코드(공통 정의)**
 
 | code | status | 의미(요약) | retryable | 비고 |
 |---|---:|---|---|---|
@@ -493,14 +494,14 @@
 
 <br>
 
-## **[3-4] 기술 스택 (Technology Stack)**
+## **[3-5] 기술 스택 (Technology Stack)**
 
 - **Backend:** Spring Boot 3, JPA
 - **Database:** PostgreSQL
-- **Cache:** Redis(선택: 마이페이지 프리뷰 캐시)
+- **Cache:** Redis(마이페이지 프리뷰 캐시)
 - **Async/Queue:** Redis Streams(탈퇴 후속 처리/정리 작업이 필요한 경우)
 - **Infrastructure:** AWS(S3, CloudFront)
-- **외부 연동:** (선택) Upload Domain(프로필 이미지), Auth Domain(토큰 무효화)
+- **외부 연동:** Image Domain(프로필 이미지), Auth Domain(토큰 무효화)
 
 <br>
 
