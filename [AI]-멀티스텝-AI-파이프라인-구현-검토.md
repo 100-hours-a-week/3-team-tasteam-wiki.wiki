@@ -116,80 +116,40 @@
 │                    리뷰 요약 파이프라인                      │
 └─────────────────────────────────────────────────────────────┘
 
-입력: restaurant_id, positive_query, negative_query
+입력: restaurant_id, limit (positive_query, negative_query는 deprecated)
   │
   ▼
-┌─────────────────┐
-│ 1. 벡터 검색     │
-│    (Retrieval)  │
-│ - 긍정 리뷰      │
-│   검색          │
-│ - 부정 리뷰      │
-│   검색          │
-└────────┬────────┘
+┌─────────────────────────────────────────┐
+│ 1. 대표 벡터 기반 TOP-K 리뷰 선택       │
+│    (Retrieval)                           │
+│ - 레스토랑 대표 벡터 계산                │
+│ - 대표 벡터 주위 TOP-K 리뷰 검색        │
+│   (query_by_restaurant_vector)          │
+│ - 기본값: limit * 2 (긍정/부정 포함)    │
+│ - 대표 벡터 기반이므로 대부분 긍정적    │
+└────────┬────────────────────────────────┘
          │
          ▼
-┌─────────────────┐
-│ 2. 검색 결과     │
-│    필터링        │
-│ - restaurant_id │
-│   필터          │
-│ - 유사도 점수    │
-│   필터          │
-└────────┬────────┘
-         │
-         ▼
-┌─────────────────┐
-│ 3. 동적 배치     │
-│    크기 계산     │
-│ - 긍정/부정      │
-│   리뷰 길이      │
-│   기반          │
-└────────┬────────┘
-         │
-         ▼
-┌─────────────────┐
-│ 4. 배치 분할     │
-│ - 여러 배치로    │
-│   나누기         │
-└────────┬────────┘
-         │
-         ▼
-┌─────────────────┐
-│ 5. 비동기 큐     │
-│    처리          │
-│ - 세마포어 제한  │
-│ - vLLM          │
-│   Continuous    │
-│   Batching      │
-└────────┬────────┘
-         │
-         ▼
-┌─────────────────┐
-│ 6. LLM 추론     │
-│    (Generation) │
-│ - 프롬프트 생성  │
-│ - 전체 요약 생성 │
-│   (LLM 출력:    │
-│   overall_      │
-│   summary만)   │
-└────────┬────────┘
-         │
-         ▼
-┌─────────────────┐
-│ 7. 결과 집계     │
-│ - 배치별 요약    │
-│   합치기         │
-└────────┬────────┘
+┌─────────────────────────────────────────┐
+│ 2. Aspect 기반 요약 (LLM 추론)          │
+│    (Generation)                           │
+│ - LLM이 TOP-K 리뷰에서 aspect 추출      │
+│   - positive_aspects: 긍정 aspect       │
+│   - negative_aspects: 부정 aspect       │
+│ - 각 aspect: aspect, claim, evidence    │
+│ - overall_summary: aspect 기반 전체 요약│
+└────────┬────────────────────────────────┘
          │
          ▼
 출력: {
   restaurant_id,
-  overall_summary,   // LLM 반환 (전체 요약만)
-  positive_reviews,
-  negative_reviews,
-  positive_count,
-  negative_count
+  overall_summary,      // LLM 반환 (aspect 기반)
+  positive_aspects,     // LLM 반환 (구조화된 aspect)
+  negative_aspects,     // LLM 반환 (구조화된 aspect)
+  positive_reviews,     // 메타데이터
+  negative_reviews,     // 메타데이터
+  positive_count,       // 코드 계산
+  negative_count        // 코드 계산
 }
 ```
 ```
