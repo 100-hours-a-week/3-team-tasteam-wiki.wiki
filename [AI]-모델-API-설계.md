@@ -201,11 +201,23 @@
   - `reviews` (required, List[Dict]): 리뷰 리스트
 - `max_tokens_per_batch` (optional, int, default: 4000, range: 1000-8000): 배치당 최대 토큰 수
 
-**프로세스:**
+**프로세스 (대표 벡터 TOP-K 방식):**
 
-1. 각 레스토랑의 리뷰에서 `content` 필드 추출
-2. 배치 처리 및 병렬 처리
-3. 레스토랑별로 결과 집계 및 비율 계산
+1. **대표 벡터 기반 TOP-K 리뷰 선택**
+   - 레스토랑의 대표 벡터를 계산 (모든 리뷰의 가중 평균)
+   - 대표 벡터 주위에서 TOP-K 리뷰 검색 (`query_by_restaurant_vector`)
+   - 기본값: `top_k=20` (가장 대표적인 리뷰만 선택)
+   - `reviews` 필드가 제공되면 사용, 없으면 자동으로 대표 벡터 기반 검색
+
+2. **LLM 추론**
+   - 선택된 TOP-K 리뷰의 `content` 필드 추출
+   - vLLM 모드: 배치 처리 및 병렬 처리 (동적 배치 크기 + 비동기 큐)
+   - 기존 모드: 단일 LLM 호출
+
+3. **결과 집계 및 비율 계산**
+   - 레스토랑별로 결과 집계
+   - `positive_ratio = positive_count / total_count`
+   - `negative_ratio = negative_count / total_count`
 
 #### 응답: `SentimentAnalysisBatchResponse`
 
@@ -254,16 +266,30 @@
 
 **필드 설명:**
 - `restaurant_id` (required, int): 레스토랑 ID
-- `positive_query` (optional, str, default: "맛있다 좋다 만족"): 긍정 리뷰 검색 쿼리
-- `negative_query` (optional, str, default: "맛없다 별로 불만"): 부정 리뷰 검색 쿼리
-- `limit` (optional, int, default: 10, range: 1-100): 각 카테고리당 검색할 최대 리뷰 수
-- `min_score` (optional, float, default: 0.0, range: 0.0-1.0): 최소 유사도 점수
+- `positive_query` (optional, str, deprecated): 이전 버전 호환을 위해 유지되나 사용되지 않음
+- `negative_query` (optional, str, deprecated): 이전 버전 호환을 위해 유지되나 사용되지 않음
+- `limit` (optional, int, default: 10, range: 1-100): 대표 벡터 기반으로 검색할 최대 리뷰 수
+- `min_score` (optional, float, deprecated): 이전 버전 호환을 위해 유지되나 사용되지 않음
 
-**프로세스:**
+**프로세스 (대표 벡터 TOP-K + aspect 기반 요약):**
 
-1. 벡터 검색으로 긍정/부정 리뷰 자동 검색
-2. LLM을 통해 전체 요약 생성 (LLM 출력: `overall_summary`만)
-3. 요약 결과 및 메타데이터 반환
+1. **대표 벡터 기반 TOP-K 리뷰 선택**
+   - 레스토랑의 대표 벡터를 계산 (모든 리뷰의 가중 평균)
+   - 대표 벡터 주위에서 TOP-K 리뷰 검색 (`query_by_restaurant_vector`)
+   - 기본값: `limit * 2` (긍정/부정 모두 포함할 수 있도록)
+   - 대표 벡터 기반이므로 대부분 긍정적일 가능성 높음
+
+2. **Aspect 기반 요약 (LLM 추론)**
+   - LLM이 선택된 TOP-K 리뷰에서 aspect 단위 장점/단점 추출
+   - `positive_aspects`: 긍정 aspect 리스트 (aspect, claim, evidence_quotes, evidence_review_ids)
+   - `negative_aspects`: 부정 aspect 리스트 (동일 구조)
+   - `overall_summary`: positive_aspects + negative_aspects 기반으로 전체 요약 생성
+
+3. **결과 반환**
+   - `overall_summary`: LLM이 생성한 전체 요약
+   - `positive_aspects`: 구조화된 긍정 aspect 리스트
+   - `negative_aspects`: 구조화된 부정 aspect 리스트
+   - 메타데이터 및 카운트 포함
 
 #### 응답: `SummarizeResponse`
 
