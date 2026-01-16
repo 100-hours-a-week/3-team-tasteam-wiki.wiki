@@ -491,8 +491,8 @@ ALB 추가로 월 $25의 비용이 발생하지만, 다음과 같은 이점을 �
 ASG를 통한 스케일 아웃 전략은 Caddy만으로는 구현이 불가능하며, ALB를 추가함으로써 다음을 달성했습니다:
 
 - 백엔드 인스턴스의 동적 확장 및 축소 자동화
-- Caddy는 정적 파일 서빙과 HTTPS 종료에 집중
-- ALB는 로드 밸런싱과 헬스 체크를 담당
+- Caddy는 정적 파일 서빙에 집중
+- ALB는 HTTPS 종료, 로드 밸런싱, 헬스 체크를 담당
 - 관심사의 명확한 분리로 유지보수성 향상
 
 ---
@@ -985,9 +985,6 @@ services:
       - caddy_config:/config
     networks:
       - web
-    environment:
-      - BACKEND_URL=http://backend:8080
-      - AI_API_URL=http://backend:8000
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:80/health"]
       interval: 30s
