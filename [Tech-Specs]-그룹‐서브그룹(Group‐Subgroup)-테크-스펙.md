@@ -272,7 +272,6 @@ erDiagram
     Group ||--o{ GroupAuthCode : issues
 
     Subgroup ||--o{ SubgroupMember : has
-    Subgroup ||--o{ SubgroupRestaurant : bookmarks
 ```
 ---
 
