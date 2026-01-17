@@ -261,7 +261,13 @@ flowchart LR
 
 ### [3-6] 데이터베이스 스키마 (ERD)
 
-<img width="711" height="358" alt="스크린샷 2026-01-16 오후 9 44 56" src="https://github.com/user-attachments/assets/1e4fbd03-4eba-48af-a005-4322f4344fb2" />
+```mermaid
+erDiagram
+    Restaurant ||--|| RestaurantAddress : has
+    Restaurant ||--o{ RestaurantImage : has
+    Restaurant ||--o{ RestaurantFoodCategory : "mapped by"
+    RestaurantFoodCategory }o--|| FoodCategory : "refers to"
+```
 
 ---
 
