@@ -198,8 +198,9 @@
 ---
 
 ### [3-6] 데이터베이스 스키마 (ERD)
+<img width="711" height="358" alt="스크린샷 2026-01-16 오후 9 44 56" src="https://github.com/user-attachments/assets/1e4fbd03-4eba-48af-a005-4322f4344fb2" />
 
-![스크린샷 2026-01-16 오후 9.44.56.png](attachment:8438a1a9-2fd1-46e5-9cd2-972907e8fe3e:스크린샷_2026-01-16_오후_9.44.56.png)
+
 
 ---
 
