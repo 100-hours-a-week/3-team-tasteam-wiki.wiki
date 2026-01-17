@@ -18,47 +18,42 @@
 ### 기능적 목표 (Functional Objectives)
 
 - **사용자 위치 기준 반경 내 음식점 탐색 제공**
-    - 사용자의 현재 위치를 기준으로 지정된 반경 내 음식점을 조회한다.
-    - 조회 결과는 **거리 오름차순 정렬**을 기본으로 하며, 
-    필요 시 음식 카테고리 필터링을 함께 적용할 수 있어야 한다.
+    - 사용자의 현재 위치(latitude, longitude)를 기준으로 지정된 반경 내 음식점을 조회한다.
+    - 반경 검색은 **거리 오름차순 정렬**을 기본으로 하며, 필요 시 음식 카테고리 필터를 함께 적용할 수 있어야 한다.
+    - 위치 기반 조회 결과는 좌표가 정상적으로 확보된 음식점만을 대상으로 한다.
 - **음식점 상세 화면을 위한 통합 조회 흐름 제공**
-    - 음식점 상세 화면에서는 기본 정보, 이미지, 카테고리, 리뷰 요약, AI 분석 결과를
-        
-        **단일 조회 흐름**으로 제공한다.
-        
-    - 각 데이터는 조회 시점 기준의 스냅샷으로 결합된다.
+    - 음식점 상세 화면에서는 다음 정보를 **단일 조회 흐름**으로 제공한다.
+        - 음식점 기본 정보
+        - 대표 이미지 및 카테고리
+        - 리뷰 요약 정보
+        - AI 분석 결과
+    - 각 데이터는 조회 시점 기준의 **스냅샷 데이터**로 결합되며, 개별 도메인의 상태 변경이 상세 조회 트랜잭션에 영향을 주지 않도록 한다.
 - **운영자 입력을 전제로 한 음식점 데이터 관리**
-    - 음식점 데이터는 일반 사용자 생성이 아닌, 운영자(내부 사용자)에 의해 관리된다.
-    - 단건 등록뿐만 아니라 **엑셀 파일 기반의 대량 등록**을 통해 음식점 정보를 일괄적으로 수집할 수 있어야 한다.
-- **주소 기반 음식점 데이터의 좌표 자동 보정**
-    - 음식점 데이터 입력 시 좌표(latitude/longitude)는 필수 입력값이 아니다.
-    - 주소 정보를 기반으로 외부 지도 API를 활용하여 **좌표를 비동기적으로 조회·보정**한다.
-    - 좌표가 정상적으로 확보된 음식점만 위치 기반 조회 대상에 포함된다.
+    - 음식점 데이터는 일반 사용자가 아닌 **운영자(내부 사용자)** 입력을 전제로 관리한다.
+    - 단건 등록뿐 아니라 **엑셀 파일 기반의 대량 등록**을 통해 음식점 데이터를 일괄 수집할 수 있어야 한다.
+    - 대량 등록 과정에서 좌표, AI 분석과 같은 부가 정보는 동기 입력 대상이 아니다.
+- **주소 기반 음식점 데이터의 좌표 자동 조회**
+    - 음식점 데이터 입력 시 **위도/경도 좌표는 입력받지 않는다.**
+    - 주소 정보를 기반으로 외부 Geocoding API를 통해 **좌표를 조회**한다.
+    - 좌표 조회가 불가능한 음식점은 등록할 수 없다.
 - **음식점 생성 이후 AI 분석 및 추천 파이프라인 연계**
-    - 음식점 생성 이후, AI 서버를 통해 음식점 강점 분석을 수행하고 결과를 저장한다.
-    - 주기적인 배치 작업을 통해 AI 추천 음식점 데이터를 생성하여
-        
-        실시간 조회 요청의 계산 부담을 최소화한다.
-        
-
----
+    - 음식점 생성 이후, 음식점 강점 분석을 위한 AI 분석 요청을 수행한다.
+    - AI 분석은 **비동기 이벤트 기반**으로 처리되며, 실패 또는 지연이 음식점 생성·조회 API에 영향을 주지 않도록 한다.
+    - 주기적인 배치 작업을 통해 AI 추천 음식점 데이터를 생성하여 조회 시 계산 부담을 최소화한다.
 
 ### 비기능적 목표 (Non-Functional Objectives)
 
 - **KR-1 (성능)**
-    - 위치 기반 음식점 목록 조회 API `GET /api/v1/restaurants`의 p95 응답 시간은
-        
-        운영 환경 기준 TBD ms 이하를 유지한다.
-        
+    - 위치 기반 음식점 목록 조회 API `GET /api/v1/restaurants`의 p95 응답 시간은 운영 환경 기준 TBD ms 이하를 유지한다.
 - **KR-2 (안정성)**
     - 음식점 목록 및 상세 조회 API의 5xx 에러 비율을 TBD% 이하로 유지한다.
     - 외부 지도 API, AI 서버 장애가 **핵심 조회 경로에 전파되지 않도록 격리**한다.
 - **KR-3 (운영 가시성)**
     - 음식점 조회 API의 4xx 에러 분포(400/403/404)를 지속적으로 관측한다.
-    - 좌표 보정 실패, AI 분석 실패 건수는 별도 지표로 수집하여 운영자가 인지 가능하도록 한다.
+    - 좌표 보정 실패, AI 분석 실패 건수는 **별도 메트릭**으로 수집하여 운영자가 즉시 인지 가능하도록 한다.
+    - 비동기 실패 건에 대해서는 도메인 식별자 기반 로그를 남겨 원인 분석 및 재처리가 가능하도록 한다.
 - **KR-4 (확장성)**
-    - 음식점 데이터가 대량으로 증가하더라도 위치 기반 반경 검색은 
-    **PostGIS 공간 인덱스를 전제로 선형 확장 가능**하도록 설계한다.
+    - 음식점 데이터가 대량으로 증가하더라도 위치 기반 반경 검색은 **PostGIS 공간 인덱스를 전제로 선형 확장 가능**하도록 설계한다.
     - 엑셀 기반 대량 입력, 좌표 보정, AI 분석, 추천 배치는 **조회 API와 독립적으로 확장 가능**해야 한다.
 
 > ※ 성능 및 안정성 임계값(TBD)은 운영 환경과 부하 테스트 결과를 기준으로 확정한다.
@@ -69,17 +64,17 @@
 ### [1-2] 문제 정의 (Problem)
 
 - **위치 기반 조회 정책의 불명확성**
-    - 기준 좌표, 거리 단위, 반경 포함 규칙, 정렬 기준이 명시되지 않으면 
+    - 기준 좌표, 거리 단위, 반경 포함 규칙, 정렬 기준이 명시되지 않으면
     동일한 요청이라도 구현자·쿼리별로 서로 다른 결과가 반환될 수 있다.
 - **운영자 입력 환경에서의 데이터 수집 한계**
     - 음식점 데이터는 초기 단계에서 **수십~수백 건 단위로 일괄 입력**되는 경우가 많다.
-    - 단건 API 호출 중심의 입력 방식은 운영 효율이 낮고 오류 가능성이 높다.
+    단건 API 호출 중심의 입력 방식은 운영 효율이 낮고 오류 가능성이 높다.
 - **주소 기반 데이터의 좌표 품질 문제**
-    - 운영자가 입력하는 음식점 데이터는 주소 문자열 중심이며, 
+    - 운영자가 입력하는 음식점 데이터는 주소 문자열 중심이며,
     좌표를 수동으로 입력하거나 보정하는 것은 현실적으로 어렵다.
     - 좌표 품질이 보장되지 않으면 반경 검색 결과의 정확성과 일관성이 크게 저하된다.
 - **도메인 간 책임 혼재 위험**
-    - 좌표 조회, 위치 계산, AI 분석, 추천 로직이 음식점 도메인 내부에 무분별하게 섞일 경우 
+    - 좌표 조회, 위치 계산, AI 분석, 추천 로직이 음식점 도메인 내부에 무분별하게 섞일 경우
     도메인 책임이 흐려지고 변경 비용이 급격히 증가한다.
 
 ---
@@ -87,8 +82,8 @@
 ### [1-3] 가설 (Hypothesis)
 
 - 음식점 데이터를 운영자 입력(단건·대량)을 전제로 수집하고,
-주소 기반 데이터에 대해 **좌표 보정을 비동기 파이프라인으로 분리**하면
-초기 데이터 적재 과정에서의 운영 부담과 좌표 품질 문제를 동시에 해결할 수 있다.
+주소 기반 데이터에 대해 **좌표 보정을 외부 Geocoding API를 호출하는 비동기 파이프라인으로 분리**하면
+운영 효율성과 좌표 품질을 동시에 확보할 수 있다.
 - 위치 기반 조회에 필요한 기준 좌표, 거리 단위, 반경 포함 규칙, 정렬 기준을
 **음식점 도메인 차원의 조회 규약으로 명시**하면,
 구현자·쿼리·도메인별 해석 차이로 인한 결과 불일치를 방지할 수 있다.
@@ -127,7 +122,68 @@
 조회 특성
 
 - 음식점 도메인은 홈 화면, 검색 결과, 상세 페이지 진입 시 반복 호출되는 **Read-heavy 도메인**이다.
-- 조회 API는 쓰기 트랜잭션보다 빈도가 높으며, 조회 성능과 결과 일관성이 핵심 품질 속성이다.
+- 조회 성능과 결과 일관성이 핵심 품질 속성이다.
+
+---
+
+### [3-2] 도메인 및 외부 모듈 간 의존성
+
+**도메인 간 의존성**
+
+- Review 도메인은 Restaurant, Group, SubGroup, Member를 읽기 전용으로 참조한다.
+- Review 도메인은 다른 도메인의 상태를 변경하지 않는다.
+- Review는 반드시 Restaurant에 종속된다.
+- Group/SubGroup 도메인은 리뷰의 맥락 제공자이며, 리뷰 데이터의 소유자는 아니다.
+- 리뷰는 특정 Group 맥락에서 작성되며, Group은 항상 필수이다.
+- 리뷰는 선택적으로 SubGroup 맥락을 가질 수 있다.
+
+```mermaid
+flowchart LR
+    Member -->|writes| Review
+    Review -->|belongs to| Restaurant
+    Review -->|context| Group
+    Review -->|optional context| SubGroup
+
+    SubGroup -->|belongs to| Group
+
+```
+
+**외부 모듈 간 의존성**
+
+- 음식점 도메인은 외부 시스템과의 결합을 최소화하기 위해 이벤트 기반 비동기 연계를 기본 원칙으로 한다.
+
+```mermaid
+flowchart LR
+    subgraph Domains["Core Domains"]
+        Restaurant[Restaurant Domain]
+    end
+
+    subgraph Async["Async Infrastructure"]
+        MQ[Message Queue]
+        Batch[Batch / Scheduler]
+    end
+
+    subgraph External["External Systems"]
+        Geo[Geo Coding API]
+        AI[AI Analysis Server]
+    end
+
+    %% Event publishing
+    Restaurant -->|RestaurantCreatedEvent| MQ
+
+    %% Async consumption
+    MQ --> Geo
+    MQ --> AI
+
+    %% Result updates
+    Geo -->|위치 정보 업데이트| Restaurant
+    AI -->|음식점 강점 분석 업데이트| Restaurant
+    AI -->|음식점 추천 생성| Restaurant
+
+    %% Batch jobs
+    Batch --> AI
+
+```
 
 ---
 
@@ -138,36 +194,40 @@
 - 거리 단위: meter
 - 반경 검색 정의
 - 거리 계산 책임: DB(PostGIS)
+    - 위치 정보 기반 인덱스로 반경 조회 성능을 최적화한다.
+    - 위치 정보가 NULL인 음식점은 PostGIS 공간 쿼리 특성에 따라 반경 조회 대상에서 자동 제외된다.
 
 ---
 
 ### [3-3] 위치 기반 조회 정책
 
-- 최대 반경 제한
-    - 최대 반경은 3,000m로 제한한다.
-- 음식 카테고리 필터 적용 방식
-    - 카테고리 종류: 한식, 중식, 일식, 양식, 아시안(태국, 베트남, 인도), 분식, 패스트푸드, 카페, 디저트, 주점, 고깃집
-    - 음식 카테고리 필터는 OR 조건으로 적용한다.
-    - 예: ["KOREAN", "JAPANESE"] → 두 카테고리 중 하나라도 포함된 음식점 반환
-    - 단일 카테고리 요청 시에도 동일한 로직을 따른다.
-    - 존재하지 않는 카테고리 ID 요청 시 INVALID_REQUEST (400) 반환
-- 정렬 우선순위
-    - 결과는 거리 오름차순으로 정렬하며, 거리가 동일한 경우 음식점 이름 오름차순으로 정렬한다.
-- 페이징 기준
-    - 페이징은 반경 검색, 필터링, 정렬 결과에 대하여 생성일 기준 cursor 방식으로 수행한다.
-- 잘못된 좌표 처리
-    - 위도/경도 범위를 벗어나거나 위도/경도 중 하나라도 누락된 요청은 
-    INVALID_LOCATION, HTTP 상태 코드 **400 (Bad Request)**로 처리한다.
-    - latitude (위도)
-        - 범위: **90.0 ≤ latitude ≤ 90.0**
-    - longitude (경도)
-        - 범위: **180.0 ≤ longitude ≤ 180.0**
+- **반경 제한**
+    - 최대 반경: 3,000m
+- **음식 카테고리 필터**
+    - 카테고리 목록:
+        
+        한식, 중식, 일식, 양식, 아시안, 분식, 패스트푸드, 카페, 디저트, 주점, 고깃집
+        
+    - OR 조건 적용
+    - 존재하지 않는 카테고리 요청 시 `INVALID_REQUEST (400)`
+- **정렬 기준**
+    - 1순위: 거리 오름차순
+    - 2순위: 음식점 이름 오름차순
+- **페이징**
+    - 반경 검색·필터링·정렬 결과에 대해
+        
+        생성일 기준 cursor 방식 적용
+        
+- **좌표 요청 검증**
+    - latitude: -90.0 ≤ latitude ≤ 90.0
+    - longitude: -180.0 ≤ longitude ≤ 180.0
+    - 범위 초과 또는 누락 시 `INVALID_LOCATION (400)`
 
 ---
 
 ### [3-3] AI 연계 설계
 
-음식점 강점 AI 분석 
+음식점 강점 AI 분석
 
 - 트리거 시점
     - **음식점 생성 트랜잭션 커밋 이후**
@@ -176,8 +236,9 @@
 - 트리거 이벤트
     - `RestaurantCreatedEvent(restaurantId)`
 - AI 서버 호출 실패 시
-    - 음식점 생성의 성공 여부에 영향을 주지 않음
-    - AI 분석은 메세지 큐를 통해 **최대 1회 재시도**
+    - AI 분석 실패는 음식점 생성 성공 여부에 영향을 주지 않는다
+    - 성공/실패 건수와 지연시간 메트릭을 남긴다
+    - 실패 대상 ID와 작업명, 실패 이유를 로그로 남긴다
 
 ---
 
@@ -194,118 +255,257 @@
     - 리뷰 요약 정보
 - 배치 실패 시
     - 이전 성공 결과를 유지
-- 배치 결과는 create **방식**으로 갱신
+- 배치 결과는 create 방식으로 갱신
 
 ---
 
 ### [3-6] 데이터베이스 스키마 (ERD)
+
 <img width="711" height="358" alt="스크린샷 2026-01-16 오후 9 44 56" src="https://github.com/user-attachments/assets/1e4fbd03-4eba-48af-a005-4322f4344fb2" />
-
-
 
 ---
 
 ### [3-7] 테이블 정의서
 
-**restaurant**
+### [3-7-1] **restaurant**
 
-| **컬럼명** | **데이터 타입** | **NULL 허용** | **Key (PK/FK/-)** | **UNIQUE** | **기본값 / IDENTITY** | **ENUM / 제약 / 비고** |
-| --- | --- | --- | --- | --- | --- | --- |
-| id | BIGINT | N | PK | Y | IDENTITY |  |
-| name | VARCHAR(100) | N | - | N |  | 빈 문자열 불가 |
-| full_address | VARCHAR(255) | N | - | N |  |  |
-| location | geometry(Point,4326) | N | - | N |  | WGS84 |
-| created_at | TIMESTAMP | N | - | N |  |  |
-| updated_at | TIMESTAMP | N | - | N |  |  |
-| deleted_at | TIMESTAMP | Y | - | N |  | 소프트 삭제 |
+테이블 정의
 
-**restaurant_image**
+- [https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/[ERD]-테이블-정의서#restaurant](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BERD%5D-%ED%85%8C%EC%9D%B4%EB%B8%94-%EC%A0%95%EC%9D%98%EC%84%9C#restaurant)
 
-| **컬럼명** | **데이터 타입** | **NULL 허용** | **Key (PK/FK/-)** | **UNIQUE** | **기본값 / IDENTITY** | **ENUM / 제약 / 비고** |
-| --- | --- | --- | --- | --- | --- | --- |
-| id | BIGINT | N | PK | Y | IDENTITY |  |
-| restaurant_id | BIGINT | N | FK | N |  | [restaurant.id](http://restaurant.id/) |
-| image_url | VARCHAR(500) | N | - | N |  | 빈 문자열 불가 |
-| sort_order | INT | N | - | N |  | 양의 정수 |
-| created_at | TIMESTAMP | N | - | N |  |  |
-| deleted_at | TIMESTAMP | Y | - | N |  |  |
+역할
 
-**restaurant_food_category**
+- 음식점 도메인의 **마스터 테이블**
+- 모든 음식점 조회·위치 기반 탐색의 **기준 엔티티**
 
-| **컬럼명** | **데이터 타입** | **NULL 허용** | **Key (PK/FK/-)** | **UNIQUE** | **기본값 / IDENTITY** | **ENUM / 제약 / 비고** |
-| --- | --- | --- | --- | --- | --- | --- |
-| id | BIGINT | N | PK | Y | IDENTITY |  |
-| restaurant_id | BIGINT | N | FK | N |  | [restaurant.id](http://restaurant.id/) |
-| food_category_id | BIGINT | N | FK | N |  | food_category.id |
+핵심 구현 전제
 
-**food_category**
+- 모든 사용자 대상 조회는 `restaurant` 테이블을 기준으로 한다.
+- Review 등 다른 도메인은 Restaurant를 **읽기 전용으로만 참조**한다.
+- 사용자 조회 쿼리에는 `deleted_at IS NULL` 조건이 **필수**다.
 
-| **컬럼명** | **데이터 타입** | **NULL 허용** | **Key (PK/FK/-)** | **UNIQUE** | **기본값 / IDENTITY** | **ENUM / 제약 / 비고** |
-| --- | --- | --- | --- | --- | --- | --- |
-| id | BIGINT | N | PK | Y | IDENTITY | SEQUENCE |
-| name | VARCHAR(20) | N | - | N |  | 빈 문자열 불가 |
+삭제 정책
 
-**restaurant_address**
+- `deleted_at` 기반 **Soft Delete**
+- 삭제된 음식점은 사용자에게 노출되지 않는다.
+- 내부 분석용 조회는 별도 경로로 분리한다.
 
-| **컬럼명** | **데이터 타입** | **NULL 허용** | **Key (PK/FK/-)** | **UNIQUE** | **기본값 / IDENTITY** | **ENUM / 제약 / 비고** |
-| --- | --- | --- | --- | --- | --- | --- |
-| id | BIGINT | N | PK | Y | IDENTITY |  |
-| restaurant_id | BIGINT | N | FK | N |  | restaurant.id |
-| sido | VARCHAR(20) | Y | - | N |  | 시/도 |
-| sigungu | VARCHAR(30) | Y | - | N |  | 시/군/구 |
-| eupmyeondong | VARCHAR(30) | Y | - | N |  | 읍/면/동 |
-| postal_code | VARCHAR(16) | Y | - | N |  | 우편번호 |
-| created_at | TIMESTAMP | N | - | N |  |  |
-| updated_at | TIMESTAMP | N | - | N |  |  |
+위치 기반 조회 규칙
+
+- 거리 계산 및 반경 필터링은 **DB(PostGIS)** 에서 수행한다.
+- 위치 기반 조회는 다음 **2단계 패턴**을 표준으로 따른다.
+    
+    ```sql
+    SELECT
+      r.*,
+      ST_Distance(r.location, :user_point) AS distance
+    FROM restaurant r
+    WHERE r.deleted_at IS NULL
+      AND ST_DWithin(r.location, :user_point, :radius)
+    ORDER BY r.location <-> :user_point
+    LIMIT :size;
+    ```
+    
+    1. **반경 필터링 (Index-based filtering)**
+        - `ST_DWithin`을 사용하여 사용자 위치 기준 반경 내 후보를 제한한다.
+        - 이 단계는 PostGIS **GIST Partial Index**를 활용하여 수행된다.
+    2. **정렬 및 거리 계산 분리**
+        - 정렬은 `location <-> user_point` **KNN 연산자**를 사용하여 수행한다.
+        - 실제 거리 값(`ST_Distance`)은 **화면 표시 목적**으로만 사용한다.
+        - 거리 계산은 `LIMIT` 적용 이후의 결과 집합에 대해서만 수행한다.
+
+인덱스 사용 규칙
+
+- 조회 성능을 위해 PostGIS **Partial GIST Index 사용 필수**이다.
+    
+    ```sql
+    CREATE INDEX idx_restaurant_location_active
+    ON restaurant
+    USING GIST (location)
+    WHERE deleted_at IS NULL;
+    ```
+    
+
+설계 근거
+
+- PostGIS Point(4326) + Partial GIST Index로 데이터 증가 시에도 조회 성능 저하 최소화
+- 주소 정보는 별도 테이블로 분리하여 확장성 확보
+
+---
+
+### [3-7-2] **restaurant_image**
+
+테이블 정의
+
+- [https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/[ERD]-테이블-정의서#restaurant_image](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BERD%5D-%ED%85%8C%EC%9D%B4%EB%B8%94-%EC%A0%95%EC%9D%98%EC%84%9C#restaurant_image)
+
+역할
+
+- 음식점의 **대표 이미지 및 보조 이미지 정보 관리 테이블**
+- 음식점 상세 화면 및 목록 화면에서 사용되는 이미지 정렬 기준 제공
+
+핵심 구현 전제
+
+- 모든 이미지는 반드시 하나의 `restaurant`에 종속된다.
+- 사용자 대상 조회 시 `deleted_at IS NULL` 조건은 **항상 포함**되어야 한다.
+- 이미지 정렬 순서는 `sort_order ASC` 기준을 따른다.
+- 이미지 데이터는 **조회 전용 리소스**로 취급하며, 직접 수정은 허용하지 않는다.
+
+삭제 정책
+
+- `deleted_at` 기반 **Soft Delete**
+- 음식점 삭제 시 연관 이미지도 함께 Soft Delete 된다.
+- 삭제된 이미지는 사용자에게 노출되지 않는다.
+
+조회 규칙
+
+- 음식점 상세 조회 시:
+    - `restaurant_id` 기준으로 조회
+    - `sort_order ASC` 정렬
+- 목록/상세 화면 모두 동일한 정렬 규칙을 사용한다.
+
+인덱스 사용 규칙
+
+- 다음 Partial Index 사용을 전제로 조회 쿼리를 작성한다.
+    - `(restaurant_id, sort_order ASC) WHERE deleted_at IS NULL`
+- 이미지 정렬은 DB 정렬 결과를 그대로 사용하며,
+    
+    애플리케이션 레벨에서 재정렬하지 않는다.
+    
+
+설계 근거
+
+- 대표 이미지 개수 확장 및 순서 변경 요구에 대비해 별도 테이블로 분리
+- `sort_order` 기반 정렬로 UI 요구사항 변경에 유연하게 대응 가능
+
+---
+
+### [3-7-3] **restaurant_food_category**
+
+테이블 정의
+
+- [https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/[ERD]-테이블-정의서#restaurant_food_category](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BERD%5D-%ED%85%8C%EC%9D%B4%EB%B8%94-%EC%A0%95%EC%9D%98%EC%84%9C#restaurant_food_category)
+
+역할
+
+- 음식점과 음식 카테고리 간 **다대다(M:N) 관계를 표현하는 매핑 테이블**
+- 음식점의 분류 기준을 명시적으로 관리
+
+핵심 구현 전제
+
+- 음식점은 하나 이상의 음식 카테고리를 가질 수 있다.
+- 카테고리는 음식점의 **조회 필터링 기준**으로 사용된다.
+- 이 테이블은 **순수 매핑 테이블**이며 도메인 로직을 포함하지 않는다.
+
+삭제 정책
+
+- `restaurant` 또는 `food_category` 물리 삭제 시 **연쇄 물리 삭제**
+- 별도의 Soft Delete 정책은 적용하지 않는다.
+
+조회 규칙
+
+- 음식점 상세 조회 시:
+    - `restaurant_id` 기준으로 카테고리 목록 조회
+- 음식점 목록 조회 시:
+    - `food_category_id` 기준으로 음식점 필터링
+
+인덱스 사용 규칙
+
+- 다음 인덱스를 전제로 조회 성능을 보장한다.
+    - `INDEX (restaurant_id)`
+    - `INDEX (food_category_id)`
+
+설계 근거
+
+- 음식점–카테고리 관계를 명확히 분리하여 확장성 확보
+- 카테고리 기준 검색, 통계, 추천 로직 확장에 유리한 구조
+
+---
+
+### [3-7-4] **food_category**
+
+테이블 정의
+
+- [https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/[ERD]-테이블-정의서#food_category](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BERD%5D-%ED%85%8C%EC%9D%B4%EB%B8%94-%EC%A0%95%EC%9D%98%EC%84%9C#food_category)
+
+역할
+
+- 음식점 분류에 사용되는 **정적 기준 데이터(Master Data)** 관리
+- 사용자 및 운영자에게 노출되는 음식 카테고리 정의
+
+핵심 구현 전제
+
+- 카테고리 데이터는 **운영자가 관리하는 기준 데이터**다.
+- 사용자 생성/수정은 허용하지 않는다.
+- 카테고리 이름은 시스템 전반에서 **불변 값에 가깝게 취급**한다.
+
+삭제 정책
+
+- 물리 삭제 가능
+- 단, 운영 환경에서는 삭제보다는 **사용 중지 정책**을 우선 고려한다.
+
+조회 규칙
+
+- 전체 음식 카테고리 목록 조회
+- 음식점 생성/수정 시 선택지로 제공
+
+설계 근거
+
+- 음식 분류 기준을 독립 테이블로 관리하여 정책 변경에 유연
+- 향후 카테고리 그룹화, 노출 순서, 다국어 확장 가능
+
+---
+
+### [3-7-5] **restaurant_address**
+
+테이블 정의
+
+- [https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/[ERD]-테이블-정의서#restaurant_address](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BERD%5D-%ED%85%8C%EC%9D%B4%EB%B8%94-%EC%A0%95%EC%9D%98%EC%84%9C#restaurant_address)
+
+역할
+
+- 음식점의 **행정구역 기반 주소 정보 관리**
+- 지역 기반 검색, 집계, 통계 기능의 기준 데이터 제공
+
+핵심 구현 전제
+
+- 음식점당 주소는 **1개를 기본 전제**로 한다.
+- 주소 정보는 위치 좌표(`restaurant.location`)와 **역할을 분리**한다.
+- 사용자 조회에서는 주소 문자열을 그대로 노출한다.
+
+삭제 정책
+
+- 음식점 물리 삭제 시 **연쇄 물리 삭제**
+- 음식점 Soft Delete 상태에서는 주소 데이터는 유지된다.
+
+조회 규칙
+
+- 음식점 상세 조회 시:
+    - `restaurant_id` 기준 단건 조회
+- 지역 기반 검색/집계 시:
+    - `sido`, `sigungu` 컬럼 기준 필터링
+
+인덱스 사용 규칙
+
+- `INDEX (restaurant_id)` 사용
+- 지역 기반 검색이 빈번해질 경우 추가 인덱스 확장 가능
+
+설계 근거
+
+- 주소 체계 변경(도로명/지번/상세 주소)에 대비해 분리 설계
+- 행정구역 컬럼 분리로 지역 통계·필터링 성능 확보
+- 향후 주소 이력 관리 테이블로 확장 가능
 
 ---
 
 ### [3-8] API 명세 (API Specifications)
 
-[3-8-1] 음식점 목록 조회 (GET /restaurants)
+### [3-8-1] 음식점 단건 조회 (GET /restaurants/{restaurantId})
 
 - **권한**
     - PUBLIC
-- **요청/응답**
-    - 요청
-        - Query Parameters
-            - latitude (number, 필수): 사용자 기준 위도(WGS84)
-            - longitude (number, 필수): 사용자 기준 경도(WGS84)
-            - cursor (string, 선택): cursor 기반 페이징 토큰
-            - size (number, 선택, 기본값 10, 최대 100)
-            - category (string, 선택): 음식 카테고리 필터
-    - 응답
-        - 200 OK
-        - 음식점 요약 목록과 page 정보 반환
-        - 결과가 없는 경우 빈 배열 반환
-- **처리 로직**
-    - latitude/longitude 좌표 형식 및 범위를 검증한다.
-    - 위치 기반 조회 정책([3-4])에 따라 반경 조건을 적용한다.
-    - 거리 → 이름 순으로 정렬한다.
-    - cursor 기반 페이징 조건을 적용하여 결과를 조회한다.
-    - 조회 결과를 요약 DTO로 변환하여 반환한다.
-- **트랜잭션 범위**
-    - 없음 (Read-only)
-- **동시성/멱등성**
-    - Read API로서 멱등
-    - 동일 조건 요청은 동일 의미의 결과를 반환한다.
-- **에러 코드**
-    - INVALID_LOCATION (400)
-    - INTERNAL_SERVER_ERROR (500)
-
----
-
-[3-8-2] 음식점 상세 조회 (GET /restaurants/{restaurantId})
-
-- **권한**
-    - USER
-- **요청/응답**
-    - 요청
-        - Path Parameters
-            - restaurantId (number, 필수)
-    - 응답
-        - 200 OK
-        - 음식점 기본 정보 + 이미지 + 카테고리 + 리뷰/AI 조회 결과 포함
+- **요청/응답 및 에러 코드**
+    - [8. 음식점 단건 조회 (GET /api/v1/restaurants/{restaurantId})](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#api-8)
 - **처리 로직**
     - restaurantId 유효성을 검증한다.
     - 음식점 기본 정보를 조회한다.
@@ -318,27 +518,35 @@
 - **동시성/멱등성**
     - Read API로서 멱등
     - 외부 도메인 데이터는 조회 시점 기준 스냅샷이다.
-- **에러 코드**
-    - UNAUTHORIZED (401)
-    - RESTAURANT_NOT_FOUND (404)
-    - INTERNAL_SERVER_ERROR (500)
 
 ---
 
-[3-8-3] 음식점 리뷰 목록 조회 (GET /restaurants/{restaurantId}/reviews)
+### [3-8-2] 음식점 목록 조회 (GET /restaurants)
 
 - **권한**
     - PUBLIC
-- **요청/응답**
-    - 요청
-        - Path Parameters
-            - restaurantId (number, 필수)
-        - Query Parameters
-            - cursor (string, 선택)
-            - size (number, 선택, 기본값 10, 최대 100)
-    - 응답
-        - 200 OK
-        - 리뷰 요약 목록과 page 정보 반환
+- **요청/응답 및 에러 코드**
+    - [9. 음식점 목록 조회 (GET /api/v1/restaurants)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#api-9)
+- **처리 로직**
+    - latitude/longitude 좌표 형식 및 범위를 검증한다.
+    - 위치 기반 조회 정책([3-4])에 따라 반경 조건을 적용한다.
+    - 거리 → 이름 순으로 정렬한다.
+    - cursor 기반 페이징 조건을 적용하여 결과를 조회한다.
+    - 조회 결과를 요약 DTO로 변환하여 반환한다.
+- **트랜잭션 범위**
+    - 없음 (Read-only)
+- **동시성/멱등성**
+    - Read API로서 멱등
+    - 동일 조건 요청은 동일 의미의 결과를 반환한다.
+
+---
+
+### [3-8-3] 음식점 리뷰 목록 조회 (GET /restaurants/{restaurantId}/reviews)
+
+- **권한**
+    - PUBLIC
+- **요청/응답 및 에러 코드**
+    - [10. 음식점 리뷰 목록 조회 (GET /api/v1/restaurants/{restaurantId}/reviews)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#api-10)
 - **처리 로직**
     - restaurantId 유효성을 검증한다.
     - 음식점 존재 여부를 확인한다.
@@ -348,25 +556,15 @@
 - **동시성/멱등성**
     - Read API로서 멱등
     - 리뷰 생성/삭제와 동시 발생 시 조회 시점 기준 결과를 반환한다.
-- **에러 코드**
-    - RESTAURANT_NOT_FOUND (404)
-    - INTERNAL_SERVER_ERROR (500)
 
 ---
 
-[3-8-4] 음식점 생성(내부) (POST /restaurants)
+### [3-8-4] 음식점 생성(내부) (POST /restaurants)
 
 - **권한**
-    - USER (내부 운영 사용자)
-- **요청/응답**
-    - 요청
-        - 음식점 주소를 포함한 기본 정보
-        - 음식 카테고리 ID 목록
-        - 이미지 ID 목록
-        - 영업 시간 정보
-    - 응답
-        - 200 OK
-        - 생성된 음식점 ID 반환
+    - ADMIN
+- **요청/응답 및 에러 코드**
+    - [11. 음식점 작성 (내부) (POST /api/v1/restaurants)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#api-11)
 - **처리 로직**
     - 요청 Body 필수 필드를 검증한다.
     - 위치 좌표 유효성을 검증한다.
@@ -378,27 +576,15 @@
 - **동시성/멱등성**
     - 멱등하지 않음
     - 동일 요청 반복 시 중복 음식점이 생성될 수 있다.
-- **에러 코드**
-    - INVALID_REQUEST (400)
-    - INVALID_LOCATION (400)
-    - UNAUTHORIZED (401)
-    - FORBIDDEN (403)
-    - INTERNAL_SERVER_ERROR (500)
 
 ---
 
-[3-8-5] 음식점 수정(내부) (PATCH /restaurants/{restaurantId})
+### [3-8-5] 음식점 수정(내부) (PATCH /restaurants/{restaurantId})
 
 - **권한**
-    - USER (내부 운영 사용자)
-- **요청/응답**
-    - 요청
-        - Path Parameters
-            - restaurantId (number, 필수)
-        - 수정할 음식점 정보(부분 수정 허용)
-    - 응답
-        - 200 OK
-        - 음식점 ID 및 수정 시각 반환
+    - ADMIN
+- **요청/응답 및 에러 코드**
+    - [12. 음식점 수정 (내부) (PATCH /api/v1/restaurants/{restaurantId})](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#api-12)
 - **처리 로직**
     - restaurantId 유효성을 검증한다.
     - 음식점 존재 여부를 확인한다.
@@ -408,26 +594,15 @@
 - **동시성/멱등성**
     - 멱등하지 않음
     - 동일 요청이라도 수정 시각은 갱신된다.
-- **에러 코드**
-    - INVALID_REQUEST (400)
-    - INVALID_LOCATION (400)
-    - UNAUTHORIZED (401)
-    - FORBIDDEN (403)
-    - RESTAURANT_NOT_FOUND (404)
-    - INTERNAL_SERVER_ERROR (500)
 
 ---
 
-[3-8-6] 음식점 삭제(내부) (DELETE /restaurants/{restaurantId})
+### [3-8-6] 음식점 삭제(내부) (DELETE /restaurants/{restaurantId})
 
 - **권한**
-    - USER (내부 운영 사용자)
-- **요청/응답**
-    - 요청
-        - Path Parameters
-            - restaurantId (number, 필수)
-    - 응답
-        - 204 No Content
+    - ADMIN
+- **요청/응답 및 에러 코드**
+    - [13. 음식점 작성 (내부) (DELETE /api/v1/restaurants/{restaurantId})](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#api-13)
 - **처리 로직**
     - restaurantId 유효성을 검증한다.
     - 음식점 존재 여부를 확인한다.
@@ -437,25 +612,10 @@
 - **동시성/멱등성**
     - 멱등
     - 이미 삭제된 음식점에 대한 재요청도 동일하게 처리된다.
-- **에러 코드**
-    - UNAUTHORIZED (401)
-    - FORBIDDEN (403)
-    - RESTAURANT_NOT_FOUND (404)
-    - INTERNAL_SERVER_ERROR (500)
 
 ---
 
-### [3-9] 도메인 에러 코드
-
-| **code** | **status** | **의미(요약)** | **retryable** | **비고** |
-| --- | --- | --- | --- | --- |
-| `INVALID_LOCATION` | 400 | 유효하지 않은 위경도 좌표 | no | `INVALID_RANGE`, `INVALID_VALUE` 로 대체 가능한지 논의 필요 |
-| `FORBIDDEN` | 403 | 권한 없음(예: ADMIN 전용) | no | 공통 |
-| `RESTAURANT_NOT_FOUND` | 404 | 존재하지 않는 음식점 | no |  |
-
----
-
-### [3-10] 기술 스택 (Technology Stack)
+### [3-9] 기술 스택 (Technology Stack)
 
 - Backend: Spring Boot 3, JPA, QueryDSL
 - Database: PostgreSQL + PostGIS
@@ -468,9 +628,11 @@
 
 ### [4-1] 고려사항 체크리스트
 
-- N+1 방지
-- Soft delete 데이터 증가 영향
-- 음식점 데이터 증가 영향
+- 외부 API 기반 좌표 보정 실패 가능성
+- 중복 음식점 데이터 발생 가능성
+- 운영 시간/휴무일 등 빈번한 변경 데이터 관리
+- 폐점/휴업 상태 반영 지연 가능성
+- “현재 영업 중” 음식점 판단 기준
 
 ---
 
@@ -478,8 +640,11 @@
 
 | 리스크 | 대응 |
 | --- | --- |
-| AI 서버 지연/장애 | 비동기 처리 및 실패 격리 |
-| 위치 쿼리 성능 저하 | PostGIS 인덱스 및 반경 제한 |
+| 외부 Geocoding API 주소 해석 실패 | 좌표 미확보 상태 불허 |
+| 주소 형식 편차로 인한 좌표 정확도 저하 | 주소 정규화 로직 고려 |
+| 운영 시간 정보 변경 누락 | 운영 시간 정보를 별도 테이블로 분리하거나 외부 동기화 고려 |
+| 중복 음식점 등록 | 이름이나 전체 주소만으로 불가, 주소 정규화 정보 기반 중복 탐지 로직 |
+| Soft Delete 데이터 누적 | 주기적 아카이빙 또는 내부 조회 전용 테이블 분리 검토 |
 
 ---
 
@@ -488,12 +653,17 @@
 - 반경 경계값 테스트
 - 좌표 null/이상값
 - 페이징 일관성
+- Geocoding 실패 케이스 테스트
 
 ---
 
 ## [6] 함께 논의하고 싶은 내용 (Open Questions)
 
-- 캐시 적용 가능 지점
+- 외부 Geocoding API 실패 시 재시도 정책을 어디까지 가져갈 것인가?
+- 좌표 미확보 음식점도 데이터 확보를 위해 수용할지, 제외할지?
+- 초기 음식점 데이터는 어떤 방식으로 수집할 것인가?
+- 운영 시간 및 휴업/폐점 정보는 어떻게 확보하고 갱신할 것인지?
+- Soft Delete 데이터는 어느 시점에 아카이빙 또는 분리할 것인가?
 
 ---
 
@@ -508,4 +678,4 @@
 | 버전 | 일자 | 작성자 | 변경 내역 | 비고 |
 | --- | --- | --- | --- | --- |
 | v1.0 | 2026.01.16 | Backend Team | 최초 작성 |  |
-| **v1.1** | 2026.01.17 | Backend Team | 카테고리 정책, AI 연계, 배치 정책 추가 |  |
+| v1.1 | 2026.01.17 | Backend Team | 카테고리 정책, AI 연계, 배치 정책 추가 |  |
