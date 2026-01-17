@@ -279,7 +279,7 @@ erDiagram
 
 [테이블 정의서](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BERD%5D-%ED%85%8C%EC%9D%B4%EB%B8%94-%EC%A0%95%EC%9D%98%EC%84%9C)
 
-### [3-9-1] **group**
+### [3-8-1] **group**
 
 **역할**
 
@@ -314,7 +314,7 @@ erDiagram
     - 모든 사용자 대상 조회는 `status = 'ACTIVE'` 조건을 포함한다.
     - 위치 기반 조회는 활성 그룹만 대상으로 한다.
 
-### [3-7-2] **group_member**
+### [3-8-2] **group_member**
 
 **역할**
 
@@ -345,7 +345,7 @@ erDiagram
 - 전제
     - 멤버 목록 조회 및 소속 그룹 조회 모두 소프트 삭제 제외 조건을 기본으로 한다.
 
-### [3-7-3] **group_auth_code**
+### [3-8-3] **group_auth_code**
 
 **역할**
 
@@ -374,7 +374,7 @@ erDiagram
 - 전제
     - 최신 코드 조회 및 만료 코드 정리가 주요 조회 패턴이다.
 
-### [3-7-4] **subgroup**
+### [3-8-4] **subgroup**
 
 **역할**
 
@@ -403,7 +403,7 @@ erDiagram
 - **전제**
     - 사용자 노출 대상은 항상 활성 하위그룹만 포함한다.
 
-### [3-7-5] **subgroup_member**
+### [3-8-5] **subgroup_member**
 
 **역할**
 
