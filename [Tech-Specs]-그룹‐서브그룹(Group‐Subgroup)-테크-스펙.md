@@ -264,33 +264,20 @@ Group -->|context-based read| REVIEW
 
 ## [3-7] 데이터베이스 스키마 (ERD)
 
-https://www.erdcloud.com/d/TXZ3CApePpKwEyacT
+[ERD 링크](https://www.erdcloud.com/d/TXZ3CApePpKwEyacT)
 
 erDiagram
-Group ||--o{ GroupMember : has
-Group ||--o{ Subgroup : has
+    Group ||--o{ GroupMember : has
+    Group ||--o{ Subgroup : has
+    Group ||--o{ GroupAuthCode : issues
 
-```
-Subgroup ||--o{ SubgroupMember : has
-Subgroup ||--o{ SubgroupRestaurant : bookmarks
-
-Group ||--o{ GroupAuthCode : issues
-
-```
-
-```markdown
-Subgroup ||--o{ SubgroupMember : has
-Subgroup ||--o{ SubgroupRestaurant : bookmarks
-
-Group ||--o{ GroupAuthCode : issues
-
-```
-
+    Subgroup ||--o{ SubgroupMember : has
+    Subgroup ||--o{ SubgroupRestaurant : bookmarks
 ---
 
 ## [3-8] 테이블 정의
 
-https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BERD%5D-%ED%85%8C%EC%9D%B4%EB%B8%94-%EC%A0%95%EC%9D%98%EC%84%9C
+[테이블 정의서](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BERD%5D-%ED%85%8C%EC%9D%B4%EB%B8%94-%EC%A0%95%EC%9D%98%EC%84%9C)
 
 ### [3-9-1] **group**
 
