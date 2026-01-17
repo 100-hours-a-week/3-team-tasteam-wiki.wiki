@@ -147,36 +147,32 @@
 </li>
 </ul>
 <p><strong>외부 의존</strong></p>
-<p>flowchart LR
-subgraph Domains[&quot;Core Domains&quot;]
-Group[Group Domain]
-Subgroup[Subgroup Domain]
+<p>
 ```mermaid
 flowchart LR
+
 subgraph Domains["Core Domains"]
-Group[Group Domain]
-Subgroup[Subgroup Domain]
-Membership[Membership]
+  Group[Group Domain]
+  Subgroup[Subgroup Domain]
+  Membership[Membership]
 end
+
 subgraph Auth["Auth Domain"]
-    AUTH[Auth / Security]
+  AUTH[Auth / Security]
 end
 
 subgraph Restaurant["Restaurant Context"]
-    REST[Restaurant Domain]
-    REVIEW[Review Domain]
+  REST[Restaurant Domain]
+  REVIEW[Review Domain]
 end
 
-%% Auth dependency
 AUTH -->|memberId, role| Group
 AUTH -->|memberId| Membership
 
-%% Group relations
 Group --> Subgroup
 Group --> Membership
 Subgroup --> Membership
 
-%% Read-only dependencies
 Group -->|context-based read| REST
 Group -->|context-based read| REVIEW
 ```
