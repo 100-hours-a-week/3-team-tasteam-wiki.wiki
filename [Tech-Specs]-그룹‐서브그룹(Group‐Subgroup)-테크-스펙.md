@@ -265,7 +265,7 @@ Group -->|context-based read| REVIEW
 ## [3-7] 데이터베이스 스키마 (ERD)
 
 [ERD 링크](https://www.erdcloud.com/d/TXZ3CApePpKwEyacT)
-
+```mermaid
 erDiagram
     Group ||--o{ GroupMember : has
     Group ||--o{ Subgroup : has
@@ -273,6 +273,7 @@ erDiagram
 
     Subgroup ||--o{ SubgroupMember : has
     Subgroup ||--o{ SubgroupRestaurant : bookmarks
+```
 ---
 
 ## [3-8] 테이블 정의
