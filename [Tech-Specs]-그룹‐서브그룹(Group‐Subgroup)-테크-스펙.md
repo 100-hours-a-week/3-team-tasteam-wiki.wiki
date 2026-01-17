@@ -151,6 +151,7 @@
 subgraph Domains[&quot;Core Domains&quot;]
 Group[Group Domain]
 Subgroup[Subgroup Domain]
+```mermaid
 flowchart LR
 subgraph Domains["Core Domains"]
 Group[Group Domain]
@@ -178,6 +179,7 @@ Subgroup --> Membership
 %% Read-only dependencies
 Group -->|context-based read| REST
 Group -->|context-based read| REVIEW
+```
 <hr>
 <h2>[3-4] 정책(Policy)</h2>
 <ul>
@@ -398,6 +400,7 @@ Group -->|context-based read| REVIEW
 <hr>
 <h2>[3-7] 데이터베이스 스키마 (ERD)</h2>
 <p><a href="https://www.erdcloud.com/d/TXZ3CApePpKwEyacT">https://www.erdcloud.com/d/TXZ3CApePpKwEyacT</a></p>
+```mermaid
 erDiagram
 Group ||--o{ GroupMember : has
 Group ||--o{ Subgroup : has
@@ -405,6 +408,7 @@ Subgroup ||--o{ SubgroupMember : has
 Subgroup ||--o{ SubgroupRestaurant : bookmarks
 
 Group ||--o{ GroupAuthCode : issues
+```
 <hr>
 <h2>[3-8] 테이블 정의</h2>
 <p><a href="https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BERD%5D-%ED%85%8C%EC%9D%B4%EB%B8%94-%EC%A0%95%EC%9D%98%EC%84%9C">https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/[ERD]-테이블-정의서</a></p>
