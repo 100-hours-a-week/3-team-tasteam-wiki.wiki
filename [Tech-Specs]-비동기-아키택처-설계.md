@@ -8,7 +8,7 @@
 
 2. 리뷰 생성/수정/삭제 후속 처리
    - 이벤트: `ReviewCreated`, `ReviewUpdated`, `ReviewDeleted`
-   - 이유: 검색 인덱스 갱신, 키워드/AI 분석, 알림 발송 등 다중 후속 작업
+   - 이유: 검색 인덱스 갱신, 키워드/AI 분석
 
 3. 회원 탈퇴 후속 처리
    - 이벤트: `MemberWithdrawn`
