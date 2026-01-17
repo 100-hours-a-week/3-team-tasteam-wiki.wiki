@@ -1,4 +1,6 @@
-# 비동기 아키텍처 초안
+# 비동기 아키텍처 초안 (1) 비동기 작업 후보
+
+소/중규모 운영 기준으로, 사용자 응답 경로에서 분리할 필요가 큰 작업만 추린다.
 
 ## Main
 
@@ -31,6 +33,32 @@
 3. 하위그룹 찜 집계
    - 이벤트: `SubgroupFavoriteAdded`, `SubgroupFavoriteRemoved`
    - 이유: 간단 통계/추천 피처 업데이트용
+
+4. 그룹 생성 신청 후속 처리
+   - 이벤트: `GroupRequestSubmitted`, `GroupRequestReviewed`
+   - 이유: 운영자 알림/신청 결과 통지 분리
+
+---
+
+# 이벤트 성격 정리
+
+| 이벤트 | 보상 트랜잭션 | 중복 처리(멱등) | 순서 필요 | 비고 |
+|---|---|---|---|---|
+| `NotificationRequested` | 불필요 | 필요 | 불필요 | messageId 기반 중복 방지 |
+| `ReviewCreated` | 불필요 | 필요 | 필요(리뷰 단위) | 같은 리뷰 ID 기준 정렬 |
+| `ReviewUpdated` | 불필요 | 필요 | 필요(리뷰 단위) | 최신 상태만 반영 |
+| `ReviewDeleted` | 불필요 | 필요 | 필요(리뷰 단위) | 삭제 이벤트가 최신이어야 함 |
+| `MemberWithdrawn` | 불필요 | 필요 | 필요(회원 단위) | 탈퇴 이후 후속 처리만 허용 |
+| `GroupJoined` | 불필요 | 필요 | 필요(회원/그룹 단위) | 가입/탈퇴 순서 보장 필요 |
+| `GroupLeft` | 불필요 | 필요 | 필요(회원/그룹 단위) | 중복 탈퇴는 무시 |
+| `SubgroupJoined` | 불필요 | 필요 | 필요(회원/하위그룹 단위) | 가입/탈퇴 순서 보장 필요 |
+| `SubgroupLeft` | 불필요 | 필요 | 필요(회원/하위그룹 단위) | 중복 탈퇴는 무시 |
+| `ImageUploaded` | 불필요 | 필요 | 불필요 | 썸네일 생성은 재시도 가능 |
+| `ChatMessageCreated` | 불필요 | 필요 | 필요(채팅방 단위) | 메시지 순서 보장 필요 |
+| `SubgroupFavoriteAdded` | 불필요 | 필요 | 필요(회원/하위그룹 단위) | 추가/삭제 순서 보장 필요 |
+| `SubgroupFavoriteRemoved` | 불필요 | 필요 | 필요(회원/하위그룹 단위) | 중복 삭제는 무시 |
+| `GroupRequestSubmitted` | 불필요 | 필요 | 필요(신청 단위) | 승인/반려 전에 제출 발생 |
+| `GroupRequestReviewed` | 불필요 | 필요 | 필요(신청 단위) | 중복 처리 방지 필요 |
 
 ---
 
