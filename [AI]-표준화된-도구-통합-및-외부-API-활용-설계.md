@@ -31,12 +31,12 @@
 #### 1.1. RunPod (GPU 인프라 및 vLLM 서빙)
 
 **역할:**
-- GPU 인프라 제공 (RunPod Pod)
+- GPU 인프라 제공 (GPU 서버)
 - vLLM 서빙 환경 제공
 
 **통합 방식:**
-- **RunPod Pod + 로컬 vLLM** (현재 사용 중, 권장)
-  - Pod 환경에서 vLLM을 직접 실행
+- **GPU 서버 + 로컬 vLLM** (현재 사용 중, 권장)
+  - GPU 서버 환경에서 vLLM을 직접 실행
   - 네트워크 오버헤드 없음
   - Continuous Batching 자동 활용
   - 높은 처리량 (5-10배 향상)
@@ -130,7 +130,7 @@
           │                   │                    │
           ▼                   ▼                    ▼
 ┌─────────────────┐  ┌─────────────────┐  ┌─────────────────┐
-│ RunPod Pod      │  │ Qdrant         │  │ Sentence        │
+│ GPU 서버        │  │ Qdrant         │  │ Sentence        │
 │ + 로컬 vLLM     │  │ (on-disk)      │  │ Transformer     │
 │                 │  │                 │  │ (로컬)         │
 │ - Qwen2.5-7B-   │  │ - 벡터 인덱싱   │  │ - 임베딩 생성   │
@@ -149,7 +149,7 @@
 
 **통합 방식:**
 ```python
-# RunPod Pod + 로컬 vLLM (현재 사용)
+# GPU 서버 + 로컬 vLLM (현재 사용)
 if self.use_pod_vllm:
     from vllm import LLM, SamplingParams
     self.llm = LLM(
@@ -307,25 +307,25 @@ if Config.USE_GPU and torch.cuda.is_available():
 
 ### 1. 현재 사용 중인 서비스 분석
 
-#### 1.1. LLM 서빙: RunPod Pod + 로컬 vLLM vs RunPod Serverless Endpoint
+#### 1.1. LLM 서빙: GPU 서버 + 로컬 vLLM vs RunPod Serverless Endpoint
 
-**RunPod Pod + 로컬 vLLM (현재 사용, 권장)**
+**GPU 서버 + 로컬 vLLM (현재 사용, 권장)**
 
 **장점:**
-- **비용 효율성**: Pod 사용 시간만 과금 (Watchdog로 idle 시간 최소화)
+- **비용 효율성**: GPU 서버 사용 시간만 과금 (Go Watchdog로 idle 시간 최소화)
 - **성능**: 네트워크 오버헤드 없음, Continuous Batching 자동 활용
 - **처리량**: 5-10배 향상 (2 req/s → 10 req/s)
 - **지연 시간**: 낮음 (로컬 실행)
 - **데이터 보안**: 데이터가 외부로 전송되지 않음
 
 **단점:**
-- **초기 설정**: Pod 환경 구성 필요
+- **초기 설정**: GPU 서버 환경 구성 필요
 - **GPU 메모리**: 모델 로딩에 약 14GB 필요
-- **Cold Start**: Pod 시작 시 모델 로딩 시간 (약 1-2분)
+- **Cold Start**: GPU 서버 시작 시 모델 로딩 시간 (약 1-2분)
 
 **비용 분석:**
-- Pod 시간당 비용: 약 $0.5-1.0 (GPU 사양에 따라)
-- Watchdog으로 idle 시간 최소화: 50-70% 비용 절감
+- GPU 서버 시간당 비용: 약 $0.5-1.0 (GPU 사양에 따라)
+- Go Watchdog으로 idle 시간 최소화: 50-70% 비용 절감
 - 예상 월 비용: 트래픽에 따라 $100-500
 
 **RunPod Serverless Endpoint (이전 사용, 현재 미사용)**
@@ -345,10 +345,10 @@ if Config.USE_GPU and torch.cuda.is_available():
 - 요청당 비용: 약 $0.001-0.01 (모델 및 토큰 수에 따라)
 - 높은 트래픽 시 월 비용: $500-2000+
 
-**결정: RunPod Pod + 로컬 vLLM 선택**
+**결정: GPU 서버 + 로컬 vLLM 선택**
 
 **이유:**
-- 비용 효율성 (Watchdog으로 idle 시간 최소화)
+- 비용 효율성 (Go Watchdog으로 idle 시간 최소화)
 - 성능 우수 (5-10배 향상)
 - 데이터 보안 (로컬 실행)
 
@@ -461,7 +461,7 @@ if Config.USE_GPU and torch.cuda.is_available():
 
 #### 2.3. 영상 분석 API
 
-**시나리오:** 리뷰 영상 자동 분석 (현재 미구현)
+**시나리오:** 리뷰 영상 자동 분석 (향후 확장 계획)
 
 **후보 API:**
 - **Google Cloud Video Intelligence**: $0.10-0.50/분
@@ -584,7 +584,7 @@ class LLMUtils:
 - 재시도 로직 (`max_retries`)
 - 에러 로깅 및 메트릭 수집 (MetricsCollector 통합)
 
-**현재 구현된 최적화:**
+**설계된 최적화:**
 - **대표 벡터 TOP-K 방식**: 감성 분석, 요약, 강점 추출에서 컨텍스트 크기 최적화
 - **우선순위 큐 (Prefill 비용 기반)**: 작은 요청 우선 처리로 SLA 보호
 - **동적 배치 크기**: 리뷰 길이에 따른 최적 배치
@@ -659,7 +659,7 @@ class BaseExternalAPI:
 
 ### 3. 의존성 주입 구조
 
-**현재 구현:**
+**설계:**
 ```python
 # src/api/dependencies.py
 @lru_cache()
@@ -782,14 +782,11 @@ class ExternalAPIRegistry:
 - 응답 시간, 비용 추적
 - 에러 로깅 및 알림
 
-**현재 구현된 모니터링 도구:**
+**설계된 모니터링 도구:**
 - **MetricsCollector** (`src/metrics_collector.py`):
   - SQLite + 로그 파일에 메트릭 저장
   - `analysis_metrics` 테이블: 기본 분석 메트릭 (restaurant_id, analysis_type, processing_time_ms, tokens_used 등)
   - `vllm_metrics` 테이블: vLLM 상세 메트릭 (prefill_time_ms, decode_time_ms, ttft_ms, tps, tpot_ms 등)
-- **GPUMonitor** (`scripts/gpu_monitor.py`):
-  - pynvml 기반 GPU 메트릭 수집
-  - `gpu_utilization_percent`, `gpu_memory_used_bytes`, `gpu_temperature_celsius` 등
 - **GoodputTracker** (`src/goodput_tracker.py`):
   - SLA 기반 처리량 추적 (TTFT < 2초)
   - `throughput_tps`, `goodput_tps`, `sla_compliance_rate` 계산
@@ -824,16 +821,16 @@ class BaseExternalAPI:
 
 ### 1. 현재 아키텍처 비용
 
-#### 1.1. RunPod Pod + 로컬 vLLM
+#### 1.1. GPU 서버 + 로컬 vLLM
 
 **월 비용 추정:**
-- Pod 시간당: $0.5-1.0
-- Watchdog으로 idle 시간 50-70% 절감
+- GPU 서버 시간당: $0.5-1.0
+- Go Watchdog으로 idle 시간 50-70% 절감
 - 예상 월 사용 시간: 200-500시간
 - **월 비용: $100-500**
 
 **비용 최적화:**
-- Watchdog으로 idle Pod 자동 종료 (GPU 사용률 < 5% 시 자동 종료)
+- Go Watchdog으로 idle GPU 서버 자동 종료 (GPU 사용률 < 5% 시 자동 종료)
 - **우선순위 큐 (Prefill 비용 기반)**로 처리량 최대화 (20% 향상)
 - **대표 벡터 TOP-K 방식**으로 토큰 사용량 60-80% 감소
 - 동적 배치 크기로 GPU 활용률 향상 (20-30% → 70-90%)
@@ -862,8 +859,8 @@ class BaseExternalAPI:
 - GPT-4: $0.03-0.06/1K 토큰 (입력), $0.06-0.12/1K 토큰 (출력)
 - 월 1M 토큰 사용 시: $30-120
 
-**vs RunPod Pod:**
-- RunPod Pod가 더 비용 효율적 (월 $100-500로 무제한 사용)
+**vs GPU 서버:**
+- GPU 서버가 더 비용 효율적 (월 $100-500로 무제한 사용)
 
 #### 2.2. 임베딩 API (예: OpenAI Embeddings)
 
@@ -930,7 +927,7 @@ if cached_result:
 - **REST API 기반 통합**: 명확하고 유지보수 용이
 
 **효과:**
-- **비용 효율성**: 월 $100-500 (RunPod Pod만)
+- **비용 효율성**: 월 $100-500 (GPU 서버만)
 - **성능**: 네트워크 오버헤드 최소화, 높은 처리량
 - **데이터 보안**: 로컬 실행으로 데이터 외부 전송 없음
 - **유지보수성**: 명확한 모듈 구조, 쉬운 확장
@@ -962,19 +959,8 @@ if cached_result:
 
 **비용 효율성:**
 - ✅ 로컬 실행 중심으로 비용 최소화
-- ✅ Watchdog으로 idle 시간 절감
+- ✅ Go Watchdog으로 idle 시간 절감
 - ✅ 캐싱 및 Fallback 전략으로 API 비용 제어
 
 **결론:**
 현재 아키텍처는 프로젝트의 요구사항에 적합하며, 향후 확장에도 대비되어 있습니다. MCP 도입은 현재 필요하지 않으나, 복잡한 도구 체인이 필요해지면 재검토할 수 있습니다.
-
----
-
-## 관련 문서
-
-- [FINAL_ARCHITECTURE.md](FINAL_ARCHITECTURE.md): 통합 아키텍처 개요
-- [ARCHITECTURE.md](ARCHITECTURE.md): 모듈화 아키텍처 상세
-- [LLM_SERVICE_DESIGN.md](LLM_SERVICE_DESIGN.md): LLM 서비스 설계 상세
-- [RAG_ARCHITECTURE.md](RAG_ARCHITECTURE.md): RAG 아키텍처 상세
-- [API_SPECIFICATION.md](API_SPECIFICATION.md): API 인터페이스 명세
-- [PRODUCTION_INFRASTRUCTURE.md](PRODUCTION_INFRASTRUCTURE.md): 인프라 및 배포 계획
