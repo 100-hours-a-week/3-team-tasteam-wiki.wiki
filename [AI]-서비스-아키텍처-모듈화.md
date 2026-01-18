@@ -52,7 +52,7 @@
                              │
                              ▼
 ┌─────────────────────────────────────────────────────────────────────────┐
-│  RunPod Pod (상시 GPU 서버)                                            │
+│  GPU 서버 (상시 실행)                                                 │
 │  ┌──────────────────────────────────────────────────────────────────┐  │
 │  │  Presentation Layer                                              │  │
 │  │  ┌──────────────────────────────────────────────────────────┐ │  │
@@ -102,7 +102,7 @@
         ▼                    ▼                    ▼
 ┌──────────────┐    ┌──────────────┐    ┌──────────────┐
 │  Sentence     │    │   Qdrant     │    │  외부 Watchdog│
-│  Transformer  │    │  (Vector DB) │    │  스크립트     │
+│  Transformer  │    │  (Vector DB) │    │  (Go 바이너리) │
 │  (Embedding)  │    │  on-disk     │    │  - GPU 모니터링│
 │               │    │  (MMAP 기반) │    │  - 자동 종료   │
 │  jhgan/ko-    │    │              │    │  - RunPod API │
@@ -224,13 +224,17 @@
   - content 필드 추출하여 content_list 생성
   - LLM 입력: restaurant_id, content_list = [content1, content2, ...]
   - Qwen2.5-7B-Instruct의 긴 컨텍스트 길이(131,072 tokens) 활용
-  - RunPod Pod + 로컬 vLLM의 Continuous Batching 자동 활용
+  - GPU 서버 + 로컬 vLLM의 Continuous Batching 자동 활용
   - LLM 출력: positive_count, negative_count (개수만 반환)
-  - 비율 계산: 코드에서 positive_ratio = positive_count / total_count * 100 계산
+  - 비율 계산: 
+    - LLM이 판단한 개수: `total_judged = positive_count + negative_count`
+    - 스케일링 (total_judged > 0인 경우): `scale = len(review_list) / total_judged`
+    - 조정된 개수: `positive_count = round(positive_count * scale)`, `negative_count = round(negative_count * scale)`
+    - 최종 비율: `positive_ratio = (positive_count / total_count) * 100`, `negative_ratio = (negative_count / total_count) * 100`
   - 배치 처리 지원 (동적 배치 크기 + 비동기 큐 방식, OOM 방지)
 
 **의존성:**
-- `LLMUtils`: RunPod Pod + 로컬 vLLM을 통한 LLM 분석
+- `LLMUtils`: GPU 서버 + 로컬 vLLM을 통한 LLM 분석
 - `Config`: 설정값 (vLLM 설정, 동적 배치 크기 설정, 세마포어 설정 등)
 
 **분리 이유:**
@@ -291,8 +295,9 @@
 - `analyze_all_reviews()`: 전체 리뷰를 한번에 LLM으로 분석하여 긍/부정 개수 반환 (비율은 코드에서 계산)
   - 입력: restaurant_id, content_list = [content1, content2, ...]
   - LLM 출력: positive_count, negative_count (개수만)
-  - 최종 출력: restaurant_id, positive_count, negative_count, total_count, positive_ratio, negative_ratio (비율은 코드에서 계산)
-- `analyze_all_reviews_vllm()`: vLLM을 사용한 비동기 배치 분석 (RunPod Pod 환경)
+  - 스케일링 조정: LLM이 판단하지 못한 리뷰가 있을 경우 비율로 조정 (total_judged, scale 사용)
+  - 최종 출력: restaurant_id, positive_count (조정 후), negative_count (조정 후), total_count, positive_ratio, negative_ratio (비율은 코드에서 계산)
+- `analyze_all_reviews_vllm()`: vLLM을 사용한 비동기 배치 분석 (GPU 서버 환경)
 - `analyze_multiple_restaurants_vllm()`: 여러 레스토랑을 비동기 큐 방식으로 감성 분석 (동적 배치 크기 + 세마포어)
 - `summarize_multiple_restaurants_vllm()`: 여러 레스토랑을 비동기 큐 방식으로 요약 (동적 배치 크기 + 세마포어)
 - `expand_query_for_dense_search()`: LLM을 사용하여 쿼리를 Dense 검색에 적합한 키워드로 확장
@@ -311,7 +316,10 @@
 - **동적 배치 크기**: 리뷰 길이에 따라 배치 크기를 자동 조정하여 단일 배치의 메모리 사용량 제한
 - **세마포어**: 동시 처리되는 배치 수를 제한하여 전체 메모리 누적 방지
 
-자세한 내용은 [BATCH_PROCESSING_IMPROVEMENT.md](BATCH_PROCESSING_IMPROVEMENT.md)를 참조하세요.
+**배치 처리 개선 요약:**
+- **동적 배치 크기**: 리뷰 길이에 따라 배치 크기를 자동 조정 (단일 배치의 메모리 사용량 제한)
+- **세마포어 제한**: 동시 처리되는 배치 수를 제한하여 전체 메모리 누적 방지
+- **효과**: OOM 발생 확률 최소화, GPU 활용률 2-3배 향상 (20-30% → 70-90%)
 
 **우선순위 큐 기반 태스크 스케줄링:**
 
@@ -321,7 +329,11 @@ Prefill 비용 기반 우선순위 큐를 사용하여 작은 요청의 SLA를 �
 - **SLA 보호**: 작은 요청이 큰 요청에 의해 블로킹되는 것을 방지
 - **설정**: `VLLM_USE_PRIORITY_QUEUE`, `VLLM_PRIORITY_BY_PREFILL_COST` 환경 변수로 제어
 
-자세한 내용은 [PREFILL_DECODING.md](../PREFILL_DECODING.md)를 참조하세요.
+**우선순위 큐 요약:**
+- **Prefill 비용 추정**: 입력 토큰 수를 기반으로 Prefill 비용 예측
+- **우선순위 큐**: Prefill 비용이 작은 태스크부터 처리하여 TTFT 개선
+- **SLA 보호**: 작은 요청이 큰 요청에 의해 블로킹되는 것을 방지
+- **효과**: 작은 요청 TTFT 30-40% 개선, SLA 준수율 85% → 92%
 
 **vLLM 메트릭 수집:**
 
@@ -334,20 +346,19 @@ Prefill 비용 기반 우선순위 큐를 사용하여 작은 요청의 SLA를 �
 
 
 **의존성:**
-- `로컬 vLLM` - RunPod Pod 환경에서 vLLM 직접 사용
+- `로컬 vLLM` - GPU 서버 환경에서 vLLM 직접 사용
 - `SentenceTransformer` - 임베딩 생성
 - `QdrantClient` - 벡터 저장 및 검색
   - 네트워크 오버헤드 없음
   - 모델이 항상 메모리에 로드 (Cold Start 없음)
   - Continuous Batching 자동 활용
-  - 외부 Watchdog로 자동 종료 (비용 최적화)
+  - 외부 Watchdog (Go 바이너리)로 자동 종료 (비용 최적화)
 - `Qwen2.5-7B-Instruct`: LLM 모델
 - `Config`: 모델명, 재시도 횟수, vLLM 설정 등
   - 동적 배치 크기 설정: `VLLM_MAX_TOKENS_PER_BATCH`, `VLLM_MIN_BATCH_SIZE`, `VLLM_MAX_BATCH_SIZE`
   - 세마포어 설정: `VLLM_MAX_CONCURRENT_BATCHES` (기본값: 20)
   - 우선순위 큐 설정: `VLLM_USE_PRIORITY_QUEUE` (기본값: true), `VLLM_PRIORITY_BY_PREFILL_COST` (기본값: true)
 - `MetricsCollector`: vLLM 메트릭 수집 및 Goodput 추적
-- `GPUMonitor`: GPU 사용률 및 메모리 모니터링 (선택적)
 
 **분리 이유:**
 - LLM 모델 교체 시 (예: Qwen → Llama) 이 모듈만 수정
@@ -361,7 +372,12 @@ Prefill 비용 기반 우선순위 큐를 사용하여 작은 요청의 SLA를 �
 - 처리 시간 약 2배 향상
 - 비용 모델 예측 가능 (시간 기반 + 자동 종료)
 
-자세한 구현 가이드는 [RUNPOD_POD_VLLM_GUIDE.md](RUNPOD_POD_VLLM_GUIDE.md)를 참조하세요.
+**GPU 서버 + vLLM 구현 요약:**
+- **로컬 vLLM 사용**: GPU 서버 환경에서 vLLM을 직접 실행 (네트워크 오버헤드 없음)
+- **Continuous Batching**: 여러 요청 자동 배치 처리 (처리량 5-10배 향상)
+- **Cold Start 제거**: 모델 상시 로드 (첫 요청 지연 완전 제거)
+- **비용 모델**: 시간 기반 + 자동 종료 (유휴 시 Go Watchdog가 GPU 서버 자동 종료)
+- **효과**: 처리 시간 약 2배 향상, 비용 모델 예측 가능
 
 ---
 
@@ -394,32 +410,44 @@ Prefill 비용 기반 우선순위 큐를 사용하여 작은 요청의 SLA를 �
 - 성능 분석 및 최적화 근거 확보
 - 모니터링 시스템 교체 시 독립적 수정 가능
 
-자세한 내용은 [VLLM_PERFORMANCE_MEASUREMENT.md](../VLLM_PERFORMANCE_MEASUREMENT.md) 및 [MODEL_INFERENCE_OPTIMIZATION.md](MODEL_INFERENCE_OPTIMIZATION.md)를 참조하세요.
+**메트릭 전략:**
+- **1단계 (현재)**: 로그 파일 + SQLite (`analysis_metrics`, `vllm_metrics`)
+  - 최근 성공 실행 시간을 `MAX(created_at)` 조회로 확인
+  - **SKIP 로직**: `get_last_success_at()`, `should_skip_analysis()` 메서드로 interval 이내면 SKIP
+    - `error_count=0` 중 최신 `created_at` 조회
+    - `SKIP_MIN_INTERVAL_SECONDS` (기본값: 3600초 = 1시간) 이내면 SKIP
+    - SKIP 시: 메트릭 기록 후 빈 응답 반환 (LLM 실행 없음)
+  - **장점**: 단순 구현, 빠른 개발
+  - **단점**: metrics 테이블이 커지면 조회 비용 증가
+  
+- **2단계 (향후)**: `analysis_state` 테이블 추가 (관측 vs 상태 분리)
+  - O(1) 조회로 "마지막 성공 시각" 빠르게 확인
+  - 분산/멀티워커 환경 대응
+  - **장점**: 조회 성능 향상, 개념 명확성, 확장성
+
+**세 레이어 중복 실행 방지 전략:**
+- **레이어 1 (스케줄러)**: 외부 스케줄러가 tier별 호출 빈도 결정 (거시적 제어)
+- **레이어 2 (SKIP 로직)**: 최근 성공 실행이면 SKIP (미세한 중복/과호출 흡수)
+  - `MetricsDB.get_last_success_at()`: `analysis_metrics`에서 `MAX(created_at)` 조회
+  - `MetricsDB.should_skip_analysis()`: interval 이내면 SKIP 판단
+  - API 라우터에서 엔드포인트 진입 시 SKIP 체크
+- **레이어 3 (Redis 락)**: 동시 중복 실행 차단 (동시성 보호)
+  - `RedisLock` 클래스 및 `acquire_lock()` Context Manager
+  - 락 키: `lock:{restaurant_id}:{analysis_type}`
+  - 락 획득 실패 시 HTTP 409 (Conflict) 반환
+
+**세 레이어 전략 요약:**
+- **레이어 1 (스케줄러)**: 외부 스케줄러가 tier별 호출 빈도 결정 → 거시적 제어
+- **레이어 2 (SKIP 로직)**: 최근 성공 실행이면 SKIP → 미세한 중복/과호출 흡수
+- **레이어 3 (Redis 락)**: 동시에 2개 요청이 들어오면 1개만 실행 → 동시 중복 실행 차단
+
+**메트릭 전략 요약:**
+- **현재 (1단계)**: `analysis_metrics` 테이블에서 `MAX(created_at)` 조회로 최근 성공 실행 시간 확인
+- **향후 (2단계)**: `analysis_state` 테이블 추가하여 O(1) 조회로 성능 향상, 분산 환경 대응
 
 ---
 
-#### 2.5. GPUMonitor Module (`scripts/gpu_monitor.py`)
-
-**책임**: GPU 사용률 및 메모리 모니터링
-
-**도메인**: 인프라 모니터링 (Infrastructure Monitoring Domain)
-
-**주요 기능:**
-- `get_metrics()`: GPU 사용률, 메모리 사용량 실시간 조회
-- `GPUMonitor`: pynvml 기반 GPU 모니터링 클래스
-- **Watchdog 연동**: GPU 사용률 기반 자동 종료 지원
-
-**의존성:**
-- `pynvml`: NVIDIA GPU 모니터링 라이브러리
-
-**분리 이유:**
-- GPU 모니터링 로직의 독립적 관리
-- Watchdog 스크립트와의 분리
-- 선택적 사용 (필요 시에만 활성화)
-
----
-
-#### 2.6. Review Utils Module (`src/review_utils.py`)
+#### 2.5. Review Utils Module (`src/review_utils.py`)
 
 **책임**: 리뷰 데이터 추출, 검증, 변환
 
@@ -500,7 +528,13 @@ Prefill 비용 기반 우선순위 큐를 사용하여 작은 요청의 SLA를 �
 - 강점 추출 로직의 독립적 개선 가능
 - 구조화된 파이프라인으로 근거 검증 및 중복 제거 적용
 
-자세한 내용은 [STREGNTH_PIPELINE.md](../STREGNTH_PIPELINE.md)를 참조하세요.
+**강점 추출 파이프라인 요약:**
+- **Step A**: 타겟 긍정 근거 후보 수집 (대표 벡터 TOP-K + 최근 리뷰 + 랜덤 샘플링)
+- **Step B**: LLM으로 구조화된 강점 후보 생성 (aspect, claim, evidence, type, 최소 5개 보장)
+- **Step C**: Qdrant 벡터 검색으로 근거 확장 및 검증 (유효 근거 수 계산, 긍정 리뷰만)
+- **Step D**: Connected Components로 의미 중복 제거 (Union-Find 알고리즘, 이중 임계값 가드레일)
+- **Step D-1**: Claim 후처리 재생성 (템플릿 보정 + LLM)
+- **Step E~H**: 비교군 기반 차별 강점 계산 (distinct 또는 both일 때만)
 
 ---
 
@@ -605,7 +639,7 @@ def analyze_multiple_restaurants_vllm(self, restaurants_data: List[Dict], max_to
 def summarize_multiple_restaurants_vllm(self, restaurants_data: List[Dict], max_tokens_per_batch: Optional[int] = None) -> List[Dict]
 ```
 
-**의존성**: `로컬 vLLM` (RunPod Pod 환경)
+**의존성**: `로컬 vLLM` (GPU 서버 환경)
 
 ---
 
@@ -620,13 +654,23 @@ def summarize_multiple_restaurants_vllm(self, restaurants_data: List[Dict], max_
 - `POST /api/v1/vector/search/similar` - 유사 리뷰 검색
 - `POST /api/v1/vector/reviews/upsert` - 리뷰 Upsert
 
-상세한 API 명세는 [API_SPECIFICATION.md](API_SPECIFICATION.md)를 참조하세요.
+**API 엔드포인트 요약:**
+- **감성 분석**: `/api/v1/sentiment/analyze` (단일), `/api/v1/sentiment/analyze/batch` (배치)
+- **리뷰 요약**: `/api/v1/llm/summarize` (단일), `/api/v1/llm/summarize/batch` (배치)
+- **강점 추출**: `/api/v1/llm/extract/strengths` (Step A~H 파이프라인)
+- **벡터 검색**: `/api/v1/vector/search/similar`, `/api/v1/vector/search/review-images`
+- **리뷰 관리**: `/api/v1/vector/reviews/upsert`, `/api/v1/vector/reviews/delete`
+- 상세한 요청/응답 스키마는 Swagger UI (http://localhost:8000/docs)에서 확인 가능
 
 ---
 
 ### 데이터 포맷 표준
 
-상세한 데이터 포맷은 [API_SPECIFICATION.md](API_SPECIFICATION.md)를 참조하세요.
+**데이터 포맷 요약:**
+- **요청**: JSON 형식, `restaurant_id`, `reviews` (리뷰 리스트) 등
+- **응답**: JSON 형식, 분석 결과 (긍정/부정 비율, 요약, 강점 등) 및 메타데이터
+- **리뷰 구조**: `id`, `restaurant_id`, `content`, `is_recommended`, `created_at` 등
+- 상세한 스키마는 Swagger UI (http://localhost:8000/docs) 또는 ReDoc (http://localhost:8000/redoc)에서 확인 가능
 
 ---
 
@@ -682,12 +726,3 @@ def summarize_multiple_restaurants_vllm(self, restaurants_data: List[Dict], max_
 - **기술 스택 교체 용이**: 모듈별 독립적 교체 (LLM 모델, 벡터 DB 등)
 - **테스트 용이성**: 모듈별 단위 테스트, Mock 객체 주입 용이 (80% 시간 단축)
 - **확장성**: 새 기능 추가 시 기존 코드 수정 최소화
-
----
-
-## 참고 문서
-
-- **API 명세서**: [API_SPECIFICATION.md](API_SPECIFICATION.md)
-- **프로젝트 개요**: [README.md](README.md)
-- **배치 처리 개선 사항**: [BATCH_PROCESSING_IMPROVEMENT.md](BATCH_PROCESSING_IMPROVEMENT.md)
-- **프로덕션 환경 문제점 및 개선방안**: [PRODUCTION_ISSUES_AND_IMPROVEMENTS.md](PRODUCTION_ISSUES_AND_IMPROVEMENTS.md)
