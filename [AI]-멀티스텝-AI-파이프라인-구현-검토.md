@@ -87,22 +87,45 @@
          ▼
 ┌─────────────────┐
 │ 6. 결과 집계     │
-│ - 비율 계산      │
-│   (코드에서     │
-│   계산:         │
-│   positive_     │
-│   ratio =       │
-│   positive_     │
-│   count /       │
-│   total * 100)  │
+│   및 비율 계산   │
+│ - 스케일링 조정  │
+│   (LLM이 판단    │
+│   못한 리뷰      │
+│   있을 경우):    │
+│   total_judged = │
+│   positive_count │
+│   + negative_    │
+│   count          │
+│   scale = len(   │
+│   review_list) / │
+│   total_judged   │
+│   (if total_     │
+│   judged > 0)    │
+│   positive_count │
+│   = round(       │
+│   positive_count │
+│   * scale)       │
+│   negative_count │
+│   = round(       │
+│   negative_count │
+│   * scale)       │
+│ - 최종 비율 계산:│
+│   positive_ratio │
+│   = (positive_   │
+│   count / total_ │
+│   count) * 100   │
+│   negative_ratio │
+│   = (negative_   │
+│   count / total_ │
+│   count) * 100   │
 └────────┬────────┘
          │
          ▼
 출력: {
   restaurant_id,
-  positive_count,    // LLM 반환
-  negative_count,    // LLM 반환
-  total_count,       // 코드 계산
+  positive_count,    // LLM 반환 후 스케일링 조정
+  negative_count,    // LLM 반환 후 스케일링 조정
+  total_count,       // len(review_list)
   positive_ratio,    // 코드 계산
   negative_ratio     // 코드 계산
 }
@@ -167,8 +190,8 @@
 ┌─────────────────────────────────────────────────────────────┐
 │              Step A: 타겟 긍정 근거 후보 수집                │
 └─────────────────────────────────────────────────────────────┘
-  │
-  ▼
+         │
+         ▼
 ┌─────────────────┐
 │ 1. Qdrant 필터  │
 │    검색          │
@@ -223,8 +246,8 @@
 │ - avg rating    │
 │ - recency       │
 └────────┬────────┘
-         │
-         ▼
+  │
+  ▼
 ┌─────────────────┐
 │ 3. 필터링       │
 │ - min_support   │
@@ -449,7 +472,7 @@
   - Continuous Batching 자동 지원
   - PagedAttention으로 메모리 효율성
   - 높은 처리량 (throughput)
-  - RunPod Pod 환경에서 로컬 실행 가능
+  - GPU 서버 환경에서 로컬 실행 가능
 - **기대 효과**:
   - GPU 활용률 70-90% 달성
   - 처리량 5배 향상 (2 req/s → 10 req/s)
@@ -506,7 +529,7 @@
 - **커스터마이징**: 프로젝트 요구사항에 맞춘 최적화
 - **성능 최적화**: 동적 배치 크기, 세마포어 등 세밀한 제어
 - **메모리 관리**: OOM 방지 전략 직접 구현
-- **비용 최적화**: RunPod Pod 자동 종료 등 비용 관리
+- **비용 최적화**: GPU 서버 자동 종료 등 비용 관리
 
 ---
 
@@ -709,7 +732,7 @@ async def _generate_with_vllm(
     Returns:
         (생성된 응답 리스트, 메트릭 딕셔너리)
     """
-    if not self.use_pod_vllm:
+    if not self.use_gpu_server_vllm:
         raise ValueError("vLLM이 초기화되지 않았습니다.")
     
     from vllm import SamplingParams
@@ -990,7 +1013,7 @@ JSON 형식으로 응답하세요:
 
 #### 3.4. 비용 요구사항
 - **요구**: GPU 사용 비용 최소화
-- **해결**: 동적 배치 크기 + 세마포어로 OOM 방지, RunPod Pod 자동 종료
+- **해결**: 동적 배치 크기 + 세마포어로 OOM 방지, GPU 서버 자동 종료
 
 #### 3.5. SLA 요구사항
 - **요구**: 작은 요청의 응답 시간 보장
