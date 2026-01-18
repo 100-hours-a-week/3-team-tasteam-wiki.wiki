@@ -556,7 +556,7 @@
 
 **이미지/영상 데이터:**
 - **이유**: 현재 프로젝트는 텍스트 기반 RAG에 집중
-- **향후 확장 가능**: 이미지 URL은 메타데이터로 저장되어 있으나, 이미지 임베딩은 미구현
+- **향후 확장 가능**: 이미지 URL은 메타데이터로 저장되어 있으나, 이미지 임베딩은 향후 확장 계획
 
 **음성 데이터:**
 - **이유**: 현재 프로젝트는 텍스트 기반 RAG에 집중
@@ -1318,12 +1318,19 @@ messages = [
 LLM 추론 (전체 리뷰 분석)
   ↓
 출력: {
-  positive_count,    // LLM 반환
-  negative_count,    // LLM 반환
-  total_count,       // 코드 계산
-  positive_ratio,    // 코드 계산 (positive_count / total_count * 100)
-  negative_ratio     // 코드 계산 (negative_count / total_count * 100)
+  positive_count,    // LLM 반환 후 스케일링 조정
+  negative_count,    // LLM 반환 후 스케일링 조정
+  total_count,       // len(review_list)
+  positive_ratio,    // 코드 계산 ((positive_count / total_count) * 100)
+  negative_ratio     // 코드 계산 ((negative_count / total_count) * 100)
 }
+
+참고: LLM이 판단하지 못한 리뷰가 있을 경우 (total_judged < total_count),
+스케일링 로직을 통해 실제 리뷰 수에 맞춰 개수를 조정:
+- total_judged = positive_count + negative_count
+- scale = len(review_list) / total_judged (total_judged > 0인 경우)
+- positive_count = round(positive_count * scale)
+- negative_count = round(negative_count * scale)
 ```
 
 #### 5.2. 작은 데이터셋
@@ -1358,13 +1365,3 @@ LLM 추론 (전체 리뷰 분석)
     - SLA 준수율 85% → 92% 향상
 
 RAG 패턴은 **복잡한 작업(요약, 강점 추출)에 필수적**이며, **단순한 작업(감성 분석)에는 불필요**합니다. 프로젝트의 요구사항에 맞춰 적절히 선택하여 구현했습니다.
-
----
-
-## 관련 문서
-
-- [FINAL_ARCHITECTURE.md](FINAL_ARCHITECTURE.md): 통합 아키텍처 개요
-- [ARCHITECTURE.md](ARCHITECTURE.md): 모듈화 아키텍처 상세
-- [LLM_SERVICE_DESIGN.md](LLM_SERVICE_DESIGN.md): LLM 서비스 설계 상세
-- [API_SPECIFICATION.md](API_SPECIFICATION.md): API 인터페이스 명세
-- [PRODUCTION_INFRASTRUCTURE.md](PRODUCTION_INFRASTRUCTURE.md): 인프라 및 배포 계획
