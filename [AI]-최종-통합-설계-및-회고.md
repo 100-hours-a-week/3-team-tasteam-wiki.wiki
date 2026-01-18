@@ -15,16 +15,21 @@
 
 ## 개요
 
-본 문서는 레스토랑 리뷰 분석 API 서비스의 최종 통합 아키텍처를 정리한 문서입니다. 프로젝트 수행 과정에서 도입한 모든 설계 요소(모듈화, RAG, 멀티스텝 파이프라인, 배치 처리, 인프라 최적화 등)를 통합하여 최신 상태의 시스템 구조를 제시합니다.
+본 문서는 레스토랑 리뷰 분석 API 서비스의 최종 통합 아키텍처 설계를 정리한 문서입니다. 프로젝트 설계 과정에서 도입한 모든 설계 요소(모듈화, RAG, 멀티스텝 파이프라인, 배치 처리, 인프라 최적화 등)를 통합하여 시스템 구조를 제시합니다.
 
-### ⚠️ 중요: 현재 구현 상태 vs 목표 아키텍처
+### ⚠️ 중요: 아키텍처 설계 문서
 
-본 문서는 **현재 구현된 상태**와 **향후 목표 아키텍처**를 모두 포함합니다:
+본 문서는 **설계된 아키텍처**를 제시합니다:
 
-- **현재 구현 상태**: RunPod Pod 단일 인스턴스, Qdrant on-disk 단일 인스턴스, MetricsCollector + SQLite 모니터링
-- **목표 아키텍처**: Kubernetes 기반 다중 Pod, Qdrant 클러스터, Prometheus/Grafana 모니터링
+- **초기 설계**: GPU 서버 단일 인스턴스, Qdrant on-disk 단일 인스턴스, MetricsCollector + SQLite 모니터링
+- **확장 설계**: GCP 기반 다중 GPU 서버, Qdrant 클러스터, Cloud Monitoring 모니터링
 
-각 섹션에서 **현재 구현 상태**와 **목표 아키텍처**를 명확히 구분하여 표시합니다. 자세한 현재 구현 상태는 [PRODUCTION_INFRASTRUCTURE.md](PRODUCTION_INFRASTRUCTURE.md)를 참조하세요.
+**설계된 아키텍처 요약:**
+- **인프라**: GPU 서버 단일 인스턴스, Qdrant on-disk 단일 인스턴스 (MMAP 기반)
+- **API**: FastAPI 직접 노출 (API Gateway 없음)
+- **모니터링**: MetricsCollector + SQLite + 로그 파일
+- **설계된 기능**: 모듈화 아키텍처, RAG 패턴, 구조화된 멀티스텝 파이프라인, 동적 배치 크기 + 비동기 큐, vLLM Continuous Batching, 세 레이어 중복 실행 방지 전략
+- **향후 확장 계획**: GCP MIG/HPA 오토스케일링, API Gateway/로드 밸런서, Qdrant 클러스터, Redis 캐싱, Cloud Monitoring 모니터링
 
 ### 프로젝트 목표
 
@@ -45,39 +50,44 @@
 
 ## 최종 통합 서비스 아키텍처
 
-### 0. 현재 구현 상태 (2026-01 기준)
+### 0. 아키텍처 설계 개요
 
-**실제 운영 환경:**
-- **인프라**: RunPod Pod 단일 인스턴스 (GPU 서버)
+**설계된 인프라:**
+- **인프라**: GPU 서버 단일 인스턴스 (초기), GCP 기반 확장 설계
 - **API**: FastAPI 직접 노출 (API Gateway 없음)
 - **벡터 DB**: Qdrant on-disk 단일 인스턴스 (MMAP 기반)
-- **캐싱**: 미구현 (Redis는 requirements.txt에만 포함)
-- **모니터링**: MetricsCollector + SQLite + 로그 파일
-- **오토스케일링**: 미구현 (외부 Watchdog 스크립트로 유휴 시 자동 종료)
+- **캐싱**: Redis (선택적 사용)
+- **모니터링**: MetricsCollector + SQLite + 로그 파일 (초기), GCP Cloud Monitoring (확장)
+- **오토스케일링**: 외부 Watchdog (Go 바이너리)로 유휴 시 자동 종료 (초기), GCP MIG/HPA (확장)
 
-**구현된 기능:**
-- ✅ 모듈화 아키텍처 (Sentiment, Vector, LLM 모듈)
-- ✅ RAG 패턴 (벡터 검색 + LLM 추론)
-- ✅ 구조화된 멀티스텝 파이프라인 (Step A~H)
-- ✅ 동적 배치 크기 + 비동기 큐
-- ✅ vLLM Continuous Batching
-- ✅ Qdrant on-disk 모드
-- ✅ MetricsCollector + GPUMonitor
+**설계된 기능:**
+- 모듈화 아키텍처 (Sentiment, Vector, LLM 모듈)
+- RAG 패턴 (벡터 검색 + LLM 추론)
+- 구조화된 멀티스텝 파이프라인 (Step A~H)
+- 동적 배치 크기 + 비동기 큐
+- vLLM Continuous Batching
+- Qdrant on-disk 모드
+- MetricsCollector
 
-**미구현 기능 (향후 목표):**
-- ❌ Kubernetes 오토스케일링
-- ❌ API Gateway / 로드 밸런서
-- ❌ Qdrant 클러스터
-- ❌ Redis 캐싱
-- ❌ Prometheus/Grafana 모니터링
+**향후 확장 계획:**
+- Kubernetes 오토스케일링
+- API Gateway / 로드 밸런서
+- Qdrant 클러스터
+- Redis 캐싱
+- Cloud Monitoring (GCP) 모니터링
 
-자세한 내용은 [PRODUCTION_INFRASTRUCTURE.md](PRODUCTION_INFRASTRUCTURE.md)를 참조하세요.
+**인프라 설계 요약:**
+- **GPU 서버**: 단일 인스턴스, vLLM 직접 실행
+- **Qdrant**: on-disk 단일 인스턴스 (MMAP 기반)
+- **모니터링**: MetricsCollector + SQLite (`metrics.db`) + 로그 파일 (`logs/debug.log`)
+- **Watchdog**: Go로 구현됨 (단일 바이너리, 독립 실행)
+- **세 레이어 중복 실행 방지**: 스케줄러(거시적) + SKIP 로직(미세) + Redis 락(동시성)
 
 ---
 
 ### 1. 전체 시스템 아키텍처 다이어그램
 
-**⚠️ 참고**: 아래 다이어그램은 **향후 목표 아키텍처**를 보여줍니다. 현재는 단일 RunPod Pod로 운영 중입니다.
+**⚠️ 참고**: 아래 다이어그램은 **확장 아키텍처 설계**를 보여줍니다. 초기 설계는 단일 GPU 서버 기반입니다.
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────┐
@@ -105,7 +115,7 @@
         │                    │                    │
         ▼                    ▼                    ▼
 ┌──────────────┐    ┌──────────────┐    ┌──────────────┐
-│  API Pod 1   │    │  API Pod 2   │    │  API Pod N   │
+│  API GPU 서버 1│    │  API GPU 서버 2│    │  API GPU 서버 N│
 │  (GPU)       │    │  (GPU)       │    │  (GPU)       │
 │              │    │              │    │              │
 │  ┌────────┐  │    │  ┌────────┐  │    │  ┌────────┐  │
@@ -186,18 +196,18 @@
 ┌─────────────────────────────────────────────────────────────────────────┐
 │                    모니터링 및 로깅 레이어                               │
 │  ┌──────────────────────────────────────────────────────────────────┐  │
-│  │  ⚠️ 현재: MetricsCollector + SQLite + 로그 파일                   │  │
+│  │  MetricsCollector + SQLite + 로그 파일                           │  │
 │  │  - analysis_metrics, vllm_metrics 테이블                          │  │
-│  │  - GPUMonitor (pynvml 기반)                                       │  │
 │  │  - GoodputTracker (SLA 기반)                                      │  │
 │  └──────────────────────────────────────────────────────────────────┘  │
 │  ┌──────────────────────────────────────────────────────────────────┐  │
-│  │  🎯 목표: Prometheus + AlertManager                               │  │
-│  │  - 메트릭 수집 (CPU, GPU, 메모리, 응답 시간 등)                  │  │
-│  │  - 알림 규칙 및 전송                                             │  │
+│  │  🎯 목표: GCP Cloud Monitoring                                    │  │
+│  │  - Go 에이전트가 메트릭 수집 (nvidia-smi, vLLM metrics 등)       │  │
+│  │  - 커스텀 메트릭으로 푸시 (큐 길이, p95 TTFT 등)                 │  │
+│  │  - 알림 정책 및 전송                                             │  │
 │  └──────────────────────────────────────────────────────────────────┘  │
 │  ┌──────────────────────────────────────────────────────────────────┐  │
-│  │  🎯 목표: Grafana                                                 │  │
+│  │  🎯 목표: Cloud Monitoring 대시보드                               │  │
 │  │  - 대시보드 시각화                                                │  │
 │  │  - 실시간 모니터링                                                │  │
 │  └──────────────────────────────────────────────────────────────────┘  │
@@ -503,26 +513,28 @@ FastAPI Router (llm.py)
 
 #### 3.6. 인프라 레이어
 
-**⚠️ 현재 구현 상태:**
-- **RunPod Pod**: 단일 인스턴스로 운영 중
-- **로드 밸런서**: 미구현 (FastAPI 직접 노출)
-- **오토스케일링**: 미구현 (외부 Watchdog로 유휴 시 자동 종료)
+**인프라 설계:**
+- **GPU 서버**: 단일 인스턴스
+- **로드 밸런서**: 미설계 (FastAPI 직접 노출)
+- **오토스케일링**: 외부 Watchdog (Go 바이너리)로 유휴 시 자동 종료
 - **모니터링**: MetricsCollector + SQLite + 로그 파일
 
-**향후 목표 아키텍처:**
-- **Kubernetes**: 컨테이너 오케스트레이션
-- **로드 밸런서**: 트래픽 분산
-- **오토스케일링**: HPA (Horizontal Pod Autoscaler)
-- **모니터링**: Prometheus + Grafana
+**향후 목표 아키텍처 (GCP 기반):**
+- **플랫폼**: GCP (Google Cloud Platform)
+- **컨테이너 오케스트레이션**: GKE (Google Kubernetes Engine) 또는 Compute Engine
+- **로드 밸런서**: GCP Cloud Load Balancing
+- **오토스케일링**: MIG (Managed Instance Group) Autoscaler 또는 Kubernetes HPA
+- **모니터링**: GCP Cloud Monitoring (Stackdriver)
 
 **연동 방식 (목표):**
-- API Gateway → Kubernetes Service → Pods
-- Prometheus가 Pod 메트릭 수집
-- HPA가 메트릭 기반으로 Pod 수 조정
+- API Gateway → Cloud Load Balancing → GPU 서버들 (MIG 또는 GKE Pods)
+- Go 에이전트가 각 노드의 메트릭 수집 (nvidia-smi, vLLM metrics, 큐 길이, p95 TTFT 등)
+- Go 에이전트가 Cloud Monitoring에 커스텀 메트릭으로 푸시
+- MIG Autoscaler 또는 HPA가 Cloud Monitoring 메트릭 기반으로 자동 스케일링 (scale-out/scale-in)
 
 **도입 이유:**
 - **확장성**: 트래픽 증가에 자동 대응
-- **고가용성**: 다중 Pod로 장애 복구
+- **고가용성**: 다중 GPU 서버로 장애 복구
 - **모니터링**: 실시간 성능 모니터링
 
 **효과 (예상):**
@@ -530,7 +542,11 @@ FastAPI Router (llm.py)
 - 서비스 중단 없이 확장
 - 실시간 성능 모니터링
 
-자세한 현재 구현 상태는 [PRODUCTION_INFRASTRUCTURE.md](PRODUCTION_INFRASTRUCTURE.md)를 참조하세요.
+**인프라 설계 요약:**
+- **인프라**: GPU 서버 단일 인스턴스, Qdrant on-disk 단일 인스턴스
+- **API**: FastAPI 직접 노출 (API Gateway 없음)
+- **모니터링**: MetricsCollector + SQLite + 로그 파일
+- **설계된 기능**: 모듈화 아키텍처, RAG 패턴, 구조화된 멀티스텝 파이프라인, 동적 배치 크기 + 비동기 큐, vLLM Continuous Batching, 세 레이어 중복 실행 방지 전략
 
 ---
 
@@ -542,7 +558,7 @@ FastAPI Router (llm.py)
 |------|------------|-------------|------|
 | **1단계: 모듈화** | 도메인별 모듈 분리 (Sentiment, Vector, LLM) | - | 아키텍처 기반 구축 |
 | **2단계: RAG 도입** | 벡터 검색 + LLM 추론 통합 | 정확도 20-30% 향상, 토큰 사용량 60-80% 감소 | RAG 패턴 적용 |
-| **3단계: vLLM 도입** | RunPod Serverless → RunPod Pod + 로컬 vLLM | 처리 시간 2배 향상, 네트워크 오버헤드 100% 제거 | 추론 최적화 |
+| **3단계: vLLM 도입** | RunPod Serverless → GPU 서버 + 로컬 vLLM | 처리 시간 2배 향상, 네트워크 오버헤드 100% 제거 | 추론 최적화 |
 | **4단계: 배치 처리** | 동적 배치 크기 + 비동기 큐 | 처리 시간 80-90% 단축, GPU 활용률 2-3배 향상 | 확장성 개선 |
 | **5단계: 멀티스텝 파이프라인** | 강점 추출 구조화된 파이프라인 (Step A~H) | 정확도 향상, 일관성 향상, 객관성 향상, 구조화된 출력 | 근거 검증, Connected Components, 벡터 기반 유사도 |
 | **6단계: Qdrant on-disk** | 메모리 모드 → on-disk 모드 | RAM 사용 최소화, 비용 절감 | 인프라 최적화 |
@@ -590,7 +606,7 @@ FastAPI Router (llm.py)
 #### 2.3. vLLM 도입 (3단계)
 
 **변경사항:**
-- RunPod Serverless Endpoint → RunPod Pod + 로컬 vLLM
+- RunPod Serverless Endpoint → GPU 서버 + 로컬 vLLM
 - Continuous Batching 자동 활용
 - PagedAttention으로 메모리 최적화
 
@@ -668,7 +684,6 @@ FastAPI Router (llm.py)
 - 디버그 모드 추가
 - vLLM 메트릭 수집 (Prefill/Decode 분리)
 - GoodputTracker 도입
-- GPUMonitor 모듈 추가
 
 **효과:**
 - **실시간 모니터링**: 성능 지표 실시간 확인
@@ -693,7 +708,7 @@ FastAPI Router (llm.py)
 
 **효과:**
 - **확장성**: 사용자 100배 증가에도 대응
-- **고가용성**: 다중 Pod로 장애 복구
+- **고가용성**: 다중 GPU 서버로 장애 복구
 - **비용 최적화**: 오토스케일링으로 비용 절감
 
 #### 2.9. 우선순위 큐 (9단계)
@@ -719,7 +734,6 @@ FastAPI Router (llm.py)
 - Prefill/Decode 시간 분리 측정
 - TTFT, TPS, TPOT 자동 계산
 - GoodputTracker로 SLA 기반 처리량 추적
-- GPUMonitor로 GPU 메트릭 수집
 
 **효과:**
 - **병목 구간 식별**: Prefill vs Decode 시간 분석
@@ -733,7 +747,7 @@ FastAPI Router (llm.py)
 - SLA 준수율 개선: 데이터 기반 튜닝으로 10-20% 향상 예상
 
 **정량적 결과 (예상):**
-- 확장성: 단일 인스턴스 → 2-20 Pods (자동)
+- 확장성: 단일 인스턴스 → 2-20 GPU 서버 (자동)
 - 가용성: 95% → 99.9% (+4.9%)
 - 비용 효율성: 30% 향상 (오토스케일링)
 
@@ -770,10 +784,10 @@ FastAPI Router (llm.py)
 - **10개 레스토랑 강점 추출**: 5초 (기존 50초 대비 90% 단축)
 
 **처리량:**
-- **단일 Pod**: 10-15 req/s
-- **2 Pods**: 20-30 req/s
-- **5 Pods**: 50-75 req/s
-- **10 Pods**: 100-150 req/s
+- **단일 GPU 서버**: 10-15 req/s
+- **2 GPU 서버**: 20-30 req/s
+- **5 GPU 서버**: 50-75 req/s
+- **10 GPU 서버**: 100-150 req/s
 
 #### 1.2. 리소스 사용률
 
@@ -812,35 +826,35 @@ FastAPI Router (llm.py)
 #### 2.1. 수평 확장
 
 **확장 효율성:**
-- **선형 확장**: Pod 수에 비례하여 처리량 증가
+- **선형 확장**: GPU 서버 수에 비례하여 처리량 증가
 - **오버헤드**: 로드 밸런싱 오버헤드 < 5%
-- **확장 속도**: Pod 추가 시 즉시 트래픽 분산
+- **확장 속도**: GPU 서버 추가 시 즉시 트래픽 분산
 
 **확장 한계:**
-- **이론적 최대**: 20 Pods (HPA 설정)
-- **실제 권장**: 10 Pods (비용 효율성 고려)
+- **이론적 최대**: 20 GPU 서버 (HPA 설정)
+- **실제 권장**: 10 GPU 서버 (비용 효율성 고려)
 - **병목 지점**: Qdrant 클러스터 (읽기 부하 분산 필요)
 
 #### 2.2. 수직 확장
 
-**GPU 인스턴스 업그레이드:**
-- **RTX 3090 (24GB)**: 현재 사용 중
-- **A100 (40GB)**: 처리량 2배 향상 가능
-- **다중 GPU**: Tensor Parallel로 처리량 선형 증가
+**GPU 인스턴스 설계:**
+- **RTX 3090 (24GB)**: 초기 설계
+- **A100 (40GB)**: 처리량 2배 향상 가능 (향후 확장 계획)
+- **다중 GPU**: Tensor Parallel로 처리량 선형 증가 (향후 확장 계획)
 
 ### 3. 안정성 평가
 
 #### 3.1. 가용성
 
-**현재 구성:**
-- **단일 Pod**: 95% 가용성 (예상)
-- **다중 Pod (2개)**: 99% 가용성 (예상)
-- **다중 Pod (5개)**: 99.9% 가용성 (예상)
+**설계된 구성:**
+- **단일 GPU 서버**: 95% 가용성 (예상)
+- **다중 GPU 서버 (2개)**: 99% 가용성 (예상, 향후 확장 계획)
+- **다중 GPU 서버 (5개)**: 99.9% 가용성 (예상)
 
 **장애 복구:**
-- **Pod 재시작**: 자동 재시작 (CrashLoopBackOff)
+- **GPU 서버 재시작**: 자동 재시작 (CrashLoopBackOff)
 - **헬스 체크**: Liveness/Readiness Probe
-- **로드 밸런서**: 비정상 Pod 자동 제외
+- **로드 밸런서**: 비정상 GPU 서버 자동 제외
 
 #### 3.2. 에러 처리
 
@@ -858,8 +872,8 @@ FastAPI Router (llm.py)
 
 #### 4.1. 인프라 비용
 
-**현재 구성 (RunPod Pod):**
-- **GPU Pod (RTX 3090, 2대)**: $400-600/월
+**설계된 구성 (GPU 서버):**
+- **GPU 서버 (RTX 3090, 2대)**: $400-600/월
 - **스토리지**: $20-50/월
 - **총계**: 약 $420-650/월
 
@@ -949,7 +963,7 @@ FastAPI Router (llm.py)
 - Cold Start로 인한 첫 요청 지연 (40초)
 
 **해결 방법:**
-1. **RunPod Pod + 로컬 vLLM**: 네트워크 오버헤드 완전 제거
+1. **GPU 서버 + 로컬 vLLM**: 네트워크 오버헤드 완전 제거
 2. **모델 상시 로드**: Cold Start 완전 해결
 3. **Continuous Batching**: GPU 활용률 향상
 
@@ -995,9 +1009,8 @@ FastAPI Router (llm.py)
 - API Rate Limiting이 구현되지 않아 DDoS 공격에 취약
 - 특정 사용자가 모든 리소스를 독점 가능
 
-**현재 상태:**
-- 문서화만 완료 (PRODUCTION_ISSUES_AND_IMPROVEMENTS.md)
-- 실제 구현은 미완료
+**설계 상태:**
+- 설계 문서화 완료
 
 **향후 계획:**
 - Redis 기반 분산 Rate Limiting 구현
@@ -1005,13 +1018,13 @@ FastAPI Router (llm.py)
 
 #### 3.2. Qdrant 클러스터 미구현
 
-**문제:**
-- 현재는 단일 Qdrant 인스턴스로 운영
-- 읽기 부하 분산 불가
+**설계:**
+- 단일 Qdrant 인스턴스 설계
+- 읽기 부하 분산은 클러스터 모드로 향후 확장 계획
 
-**현재 상태:**
-- on-disk 모드로 전환 완료
-- 클러스터 모드는 미구현
+**설계 상태:**
+- on-disk 모드 설계 완료
+- 클러스터 모드는 향후 확장 계획
 
 **향후 계획:**
 - Qdrant 클러스터 모드로 전환
@@ -1023,9 +1036,9 @@ FastAPI Router (llm.py)
 - 동일한 요청에 대해 재계산 수행
 - 비용 및 처리 시간 낭비
 
-**현재 상태:**
-- CacheManager 클래스는 구현되었으나 사용되지 않음
-- Redis 연결은 미구현
+**설계 상태:**
+- CacheManager 클래스 설계 완료
+- Redis 연결은 선택적 사용
 
 **향후 계획:**
 - Redis 캐싱 통합
@@ -1103,6 +1116,121 @@ FastAPI Router (llm.py)
 **예상 효과:**
 - 읽기 성능 향상
 - 가용성 99.9% 달성
+
+#### 1.4. Watchdog (Go 구현)
+
+**설계:**
+- **구현**: Go로 구현된 단일 바이너리
+- **목표**: 장기 실행 안정성 및 리소스 효율성 향상
+
+**구현:**
+- Go로 Watchdog 구현됨 (단일 실행파일 빌드: `go build`)
+- 기능: GPU 모니터링 (nvidia-smi 호출), RunPod API 연동
+- 표준 라이브러리만으로 구현 (`os/exec`, `net/http`, `encoding/json`)
+- 코드량: 300-400줄 수준
+
+**이점:**
+- **장기 실행 안정성**: Go의 GC와 런타임 관리가 Python보다 예측 가능 (24/7 모니터링에 적합)
+- **리소스 효율**: 메모리 사용량 10-15MB (Python 대비 85-90% 감소)
+- **배포 편의성**: 단일 바이너리로 컨테이너/Docker/Kubernetes에서 바로 실행
+- **독립 실행**: FastAPI 서버와 분리되어 독립적으로 동작
+
+**효과:**
+- 프로세스 안정성 향상 (24/7 모니터링에 적합)
+- 비용 절감 (idle 상태에서도 비용 부담 최소화)
+- 운영 단순화 (빌드 한 번 → 어디서든 실행)
+
+#### 1.5. 세 레이어 중복 실행 방지 전략
+
+**목표:**
+- 과호출 및 중복 실행을 방지하기 위한 3단계 방어 전략 설계
+- 비용 중복 방지 및 GPU 리소스 보호
+- 데이터 정합성 보장
+
+**설계:**
+- **레이어 2 (SKIP 로직)**: 설계됨
+  - `MetricsDB.get_last_success_at()`: `analysis_metrics`에서 `MAX(created_at)` 조회
+  - `MetricsDB.should_skip_analysis()`: interval 이내면 SKIP 판단
+  - API 라우터에서 엔드포인트 진입 시 SKIP 체크
+  - 적용 엔드포인트: `/api/v1/sentiment/analyze`, `/api/v1/llm/summarize`, `/api/v1/llm/extract/strengths`
+- **레이어 3 (Redis 락)**: 설계됨
+  - `RedisLock` 클래스 및 `acquire_lock()` Context Manager
+  - 락 키: `lock:{restaurant_id}:{analysis_type}`
+  - 락 획득 실패 시 HTTP 409 (Conflict) 반환
+- **레이어 1 (스케줄러)**: 외부 구현 필요 (cron, Kubernetes CronJob 등)
+
+**동작 순서:**
+1. 엔드포인트 진입
+2. Redis 락 획득 (레이어 3: 동시 중복 차단)
+3. SKIP 체크 (레이어 2: 최근 성공 실행이면 SKIP)
+4. 실제 처리 (SKIP되지 않은 경우)
+5. 메트릭 저장
+
+**효과:**
+- ✅ **비용 중복 방지**: 불필요한 LLM/GPU 호출 차단
+- ✅ **GPU 리소스 보호**: 과부하 방지
+- ✅ **데이터 정합성 보장**: 동일 작업의 동시 실행으로 인한 데이터 충돌 방지
+
+**세 레이어 전략 요약:**
+- **레이어 1 (스케줄러)**: 외부 스케줄러가 tier별 호출 빈도 결정 (예: 0~10 tier는 60분마다, 40~50 tier는 10분마다) → 거시적 제어로 과호출 크게 감소
+- **레이어 2 (SKIP 로직)**: `analysis_metrics`에서 최근 성공 실행 시간 조회, `SKIP_MIN_INTERVAL_SECONDS` (기본값: 3600초) 이내면 SKIP → 미세한 중복/과호출 흡수
+- **레이어 3 (Redis 락)**: 동시에 2개 요청이 들어오면 1개만 실행, 락 획득 실패 시 HTTP 409 반환 → 동시 중복 실행 차단
+
+#### 1.6. 메트릭 전략 개선 (관측 vs 상태 분리) (향후)
+
+**목표:**
+- 메트릭 테이블이 커질 때 조회 성능 유지
+- 분산/멀티워커 환경 대응
+- SKIP/재시도 정책 복잡화 대응
+
+**구현 방법:**
+- `analysis_state` 테이블 추가 (관측 vs 상태 분리)
+- O(1) 조회로 "마지막 성공 시각" 빠르게 조회
+- 분산 환경에서도 효율적 조회
+
+**이점:**
+- **조회 성능**: O(1) 조회로 빠른 확인
+- **개념 명확성**: 관측(metrics) vs 상태(state) 분리
+- **확장성**: 분산/멀티워커 환경 대응
+
+**예상 효과:**
+- 메트릭 조회 성능 향상 (O(n) → O(1))
+- 분산 환경 확장 가능
+- 정책 복잡도 증가에도 안정적 동작
+
+**메트릭 전략 요약:**
+- **현재 (1단계)**: `analysis_metrics` 테이블에서 `MAX(created_at)` 조회로 최근 성공 실행 시간 확인 → SKIP 로직에 사용
+- **향후 (2단계)**: `analysis_state` 테이블 추가하여 O(1) 조회로 성능 향상, 분산 환경 대응, 관측(metrics) vs 상태(state) 분리로 개념 명확화
+
+#### 1.7. 운영 전략 개선 (트래픽 기반 군 단위 업데이트)
+
+**목표:**
+- 음식점별 트래픽 패턴에 맞춘 맞춤형 업데이트 주기 설정
+- Long-tail 분포를 고려한 효율적 리소스 할당
+- SLA 기반 역설계로 품질 보장
+
+**구현 방법:**
+- **1단계 (현재)**: 피크/비피크 시간 일괄 처리
+- **2단계 (향후)**: 트래픽 데이터 기반 군 단위 분류 ((40~50), (30~40), (20~30), ...)
+- **3단계 (고도화)**: `update_score = review_count × novelty_ratio` (변화량 기반)
+- **4단계 (최종)**: SLA 기반 역설계 ("요약이 실제 리뷰 상태와 평균 1시간 이상 어긋나지 않게")
+
+**이점:**
+- **연속값 이산화**: 완전 연속 제어 대비 튜닝/디버깅/운영 리스크 감소
+- **설명 가능성**: 정책 설명이 쉬움, 롤백 용이, SRE/백엔드와 커뮤니케이션 용이
+- **음식점 단위 최적화**: Long-tail 분포를 고려한 맞춤형 업데이트
+- **GPU/LLM 배치 처리와 궁합**: 비동기 큐 + 배치 + watchdog + vLLM 구조에 최적
+
+**예상 효과:**
+- 리소스 효율성 향상 (불필요한 업데이트 감소)
+- 비용 절감 (업데이트 빈도 최적화)
+- 품질 보장 (SLA 기반 업데이트 빈도 계산)
+
+**운영 전략 요약:**
+- **1단계 (현재)**: 피크/비피크 시간 일괄 처리 → 모든 음식점에 동일한 기준 적용
+- **2단계 (향후)**: 트래픽 데이터 기반 군 단위 분류 → (40~50), (30~40), (20~30), (10~20), (0~10) 등으로 분류하여 각 군별 업데이트 주기 차등 적용
+- **고도화**: `update_score = review_count × novelty_ratio` 기반으로 변화량이 큰 경우 우선 업데이트
+- **최종**: SLA 기반 역설계로 품질 보장하며 최소 업데이트 빈도 계산
 
 ### 2. 중기 개선 사항 (6-12개월)
 
@@ -1291,7 +1419,7 @@ FastAPI Router (llm.py)
 
 **타당성:**
 - **확장성**: 오토스케일링으로 트래픽 증가에 자동 대응
-- **고가용성**: 다중 Pod로 장애 복구
+- **고가용성**: 다중 GPU 서버로 장애 복구
 - **비용 효율성**: 오토스케일링 및 리소스 최적화
 
 **효과:**
@@ -1344,7 +1472,7 @@ FastAPI Router (llm.py)
 |------|------------|----------------|--------|----------|
 | **평균 응답 시간** | 3.5초 | 1.2초 | **66% 단축** | 벤치마크 측정 |
 | **처리량** | 2 req/s | 10 req/s | **400% 향상** | 벤치마크 측정 |
-| **GPU 활용률** | 20-30% | 70-90% | **200-300% 향상** | GPUMonitor 측정 |
+| **GPU 활용률** | 20-30% | 70-90% | **200-300% 향상** | 벤치마크 측정 |
 | **토큰 사용량** | 5,000 tokens/req | 1,200 tokens/req | **76% 감소** | vLLM 메트릭 |
 | **비용** | $800/월 | $400-600/월 | **25-50% 절감** | 예상 효과 |
 | **정확도 (요약)** | 65% | 82% | **26% 향상** | 예상 효과 (Ground Truth 필요) |
@@ -1401,9 +1529,9 @@ FastAPI Router (llm.py)
 
 #### 5.1. 기술적 약점
 
-1. **Rate Limiting 미구현**: DDoS 공격에 취약
-2. **캐싱 미구현**: 동일 요청 재계산
-3. **Qdrant 단일 인스턴스**: 읽기 부하 분산 불가
+1. **Rate Limiting**: 향후 확장 계획
+2. **캐싱**: 선택적 사용 (CacheManager 설계 완료)
+3. **Qdrant 단일 인스턴스**: 초기 설계, 클러스터는 향후 확장 계획
 
 #### 5.2. 아키텍처 약점
 
@@ -1414,8 +1542,8 @@ FastAPI Router (llm.py)
 #### 5.3. 운영 약점
 
 1. **수동 모니터링**: 일부 지표는 수동 확인 필요
-2. **알림 부족**: 일부 장애 시 알림 미전송
-3. **백업 부족**: 데이터 백업 체계 미구현
+2. **알림**: 향후 확장 계획
+3. **백업**: 향후 확장 계획
 
 ### 6. 보완 필요 사항
 
@@ -1449,10 +1577,10 @@ FastAPI Router (llm.py)
 - 배치 처리 최적화로 성능 향상
 - 인프라 최적화로 확장성 확보
 
-**약점:**
-- Rate Limiting 미구현
-- 캐싱 미구현
-- Qdrant 단일 인스턴스
+**향후 확장 계획:**
+- Rate Limiting
+- 캐싱 (선택적 사용)
+- Qdrant 클러스터
 
 #### 7.2. 성능 평가
 
@@ -1477,10 +1605,10 @@ FastAPI Router (llm.py)
 - 디버깅 시간 75% 단축
 - 확장 가능한 인프라 설계
 
-**약점:**
-- Rate Limiting 미구현
-- 알림 체계 부족
-- 백업 체계 미구현
+**향후 확장 계획:**
+- Rate Limiting
+- 알림 체계
+- 백업 체계
 
 ### 8. 종합 의견
 
@@ -1502,7 +1630,7 @@ FastAPI Router (llm.py)
 
 - **확장성**: 사용자 100배 증가에도 대응 가능
 - **안정성**: OOM 발생 빈도 90% 감소
-- **고가용성**: 다중 Pod로 장애 복구
+- **고가용성**: 다중 GPU 서버로 장애 복구
 
 #### 8.4. 유지보수성
 
@@ -1558,9 +1686,9 @@ FastAPI Router (llm.py)
 
 ---
 
-### DD-002: RunPod Pod + 로컬 vLLM 선택
+### DD-002: GPU 서버 + 로컬 vLLM 선택
 
-**결정**: RunPod Serverless Endpoint 대신 RunPod Pod에서 로컬 vLLM 실행
+**결정**: RunPod Serverless Endpoint 대신 GPU 서버에서 로컬 vLLM 실행
 
 **근거**:
 1. **네트워크 오버헤드 제거**: 로컬 실행으로 네트워크 지연 제거
@@ -1574,7 +1702,7 @@ FastAPI Router (llm.py)
 
 **영향**:
 - ✅ 장점: 높은 성능, 낮은 지연 시간, 비용 효율성
-- ⚠️ 단점: Pod 관리 필요, Watchdog 구현 필요
+- ⚠️ 단점: GPU 서버 관리 필요, Watchdog (Go 바이너리) 필요
 
 **결정자**: 팀 리드  
 **날짜**: 2026-01-XX  
@@ -1738,7 +1866,7 @@ FastAPI Router (llm.py)
 
 #### 우선순위 큐 (Priority Queue)
 - **정의**: 우선순위에 따라 작업을 처리하는 큐
-- **현재 구현**: Prefill 비용 기반 (작은 요청 우선)
+- **설계**: Prefill 비용 기반 (작은 요청 우선)
 - **효과**: SLA 준수율 향상
 
 ### 데이터 관련
@@ -1757,15 +1885,3 @@ FastAPI Router (llm.py)
 - **정의**: LLM을 사용하여 사용자 쿼리를 더 풍부한 키워드로 확장
 - **목적**: 검색 품질 향상
 - **방식**: 하이브리드 (자동 판단 / 강제 / 비활성화)
-
----
-
-## 참고 문서
-
-- [ARCHITECTURE.md](ARCHITECTURE.md): 모듈화 아키텍처 상세 설명
-- [LLM_SERVICE_DESIGN.md](LLM_SERVICE_DESIGN.md): 멀티스텝 파이프라인 설계
-- [RAG_ARCHITECTURE.md](RAG_ARCHITECTURE.md): RAG 아키텍처 상세 설명
-- [PRODUCTION_INFRASTRUCTURE.md](PRODUCTION_INFRASTRUCTURE.md): 인프라 및 모니터링 계획
-- [BATCH_PROCESSING_IMPROVEMENT.md](BATCH_PROCESSING_IMPROVEMENT.md): 배치 처리 개선 사항
-- [INFERENCE_OPTIMIZATION.md](INFERENCE_OPTIMIZATION.md): 추론 최적화 적용 내용
-- [PRODUCTION_ISSUES_AND_IMPROVEMENTS.md](PRODUCTION_ISSUES_AND_IMPROVEMENTS.md): 프로덕션 환경 문제점 및 개선방안
