@@ -7,9 +7,22 @@
 | 최종 수정일 | 2026.01.18 |
 | 문서 버전 | v1.0 |
 
+<br>
+
+---
+
 # 코드 스타일 컨벤션
 
 > 이 문서는 현재 프로젝트에서 사용하는 Spring 기반 코드/테스트 컨벤션을 한 곳에 정리한 참고 문서이다. 각 항목은 세부 컨벤션 문서를 요약한 것이며, 필요 시 원문 문서에서 세부 규칙을 확인한다.
+
+## 핵심 요약
+
+- **자동 포맷은 필수**: Spotless 검사 통과가 기본이다.
+- **DTO는 record 중심**: 요청/응답/조회 모델을 명확히 구분한다.
+- **Entity는 불변식 유지**: Setter 금지, 정적 팩토리로 생성한다.
+- **Validator와 Policy 구분**: 형식/필수는 Validator, 비즈니스 규칙은 Policy가 담당한다.
+- **페이징 계약 고정**: 요청/응답 형태를 표준화한다.
+- **테스트 책임 분리**: 통합/컨트롤러/서비스/레포지토리 역할을 명확히 나눈다.
 
 ## 목차
 
@@ -59,6 +72,10 @@ IntelliJ Import Order 설정값(예시):
    - `naver-eclipse-formatter.xml` 파일 경로 지정
 3. Import 순서 설정
    - Import 순서 설정에 `#;java;javax;org;net;com;;` 입력
+
+<br>
+
+---
 
 ## 2. 네이밍과 레이어 규칙
 
@@ -360,6 +377,10 @@ items, page, size, totalElements, totalPages
 | 응답 | PageResponse<T> 우선 사용 | 도메인별 목록 응답을 별도 생성 |
 | 변환 | Controller에서 변환 종료 | Service가 웹 요청 DTO 의존 |
 
+<br>
+
+---
+
 ## 3. 테스트 레이어와 책임
 
 **핵심**: 테스트 목표와 검증 범위를 레이어마다 분리한다.
@@ -426,6 +447,10 @@ PostQueryDtoFixture
   - Given은 Fixture + 실제 Repository 저장
   - When은 MockMvc 호출
   - Then은 DB 상태를 실제 조회로 검증한다
+
+<br>
+
+---
 
 ## 변경 이력
 
