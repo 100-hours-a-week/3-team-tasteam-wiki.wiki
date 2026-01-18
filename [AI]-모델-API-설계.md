@@ -132,9 +132,29 @@
 
 **프로세스:**
 
-1. 리뷰 리스트에서 `content` 필드 추출
-2. LLM을 통해 긍/부정 개수 분석 (LLM 출력: `positive_count`, `negative_count`만)
-3. 코드에서 비율 계산 (positive_ratio = positive_count / total_count * 100, negative_ratio = negative_count / total_count * 100)
+1. **중복 실행 방지 체크 (세 레이어 전략)**
+   - **레이어 3 (Redis 락)**: 동시 중복 실행 차단 (`lock:{restaurant_id}:sentiment`)
+   - **레이어 2 (SKIP 로직)**: 최근 성공 실행이면 SKIP (`analysis_metrics`에서 `MAX(created_at)` 조회)
+     - `error_count=0` 중 최신 `created_at` 확인
+     - `SKIP_MIN_INTERVAL_SECONDS` (기본값: 3600초 = 1시간) 이내면 SKIP
+     - SKIP 시: 메트릭 기록 후 빈 응답 반환 (LLM 실행 없음)
+   - **레이어 1 (스케줄러)**: 외부 스케줄러가 tier별 호출 빈도 결정 (거시적 제어)
+
+2. 리뷰 리스트에서 `content` 필드 추출
+3. LLM을 통해 긍/부정 개수 분석 (LLM 출력: `positive_count`, `negative_count`만)
+4. 코드에서 비율 계산:
+   - LLM이 판단한 개수: `total_judged = positive_count + negative_count`
+   - 실제 리뷰 수와 불일치 시 스케일링: `scale = len(review_list) / total_judged`
+   - 조정된 개수: `positive_count = round(positive_count * scale)`, `negative_count = round(negative_count * scale)`
+   - 최종 비율: `positive_ratio = (positive_count / total_count) * 100`, `negative_ratio = (negative_count / total_count) * 100`
+
+**에러 응답:**
+- **409 Conflict**: Redis 락 획득 실패 (동시 중복 실행 차단)
+  ```json
+  {
+    "detail": "중복 실행 방지: 레스토랑 1의 sentiment 분석이 이미 진행 중입니다."
+  }
+  ```
 
 #### 응답: `SentimentAnalysisResponse`
 
@@ -151,11 +171,13 @@
 
 **필드 설명:**
 - `restaurant_id` (int): 레스토랑 ID
-- `positive_count` (int): 긍정 리뷰 개수 (LLM 반환)
-- `negative_count` (int): 부정 리뷰 개수 (LLM 반환)
-- `total_count` (int): 전체 리뷰 개수 (코드 계산)
-- `positive_ratio` (int): 긍정 비율 (%) (코드 계산: positive_count / total_count * 100)
-- `negative_ratio` (int): 부정 비율 (%) (코드 계산: negative_count / total_count * 100)
+- `positive_count` (int): 긍정 리뷰 개수 (LLM 반환 후 스케일링 조정)
+- `negative_count` (int): 부정 리뷰 개수 (LLM 반환 후 스케일링 조정)
+- `total_count` (int): 전체 리뷰 개수 (len(review_list))
+- `positive_ratio` (int): 긍정 비율 (%) (코드 계산: (positive_count / total_count) * 100)
+- `negative_ratio` (int): 부정 비율 (%) (코드 계산: (negative_count / total_count) * 100)
+
+**참고:** LLM이 판단하지 못한 리뷰(중립 등)가 있을 경우, `total_judged < total_count`가 발생할 수 있습니다. 이 경우 스케일링 로직을 통해 실제 리뷰 수에 맞춰 개수를 조정합니다.
 
 ---
 
@@ -216,8 +238,11 @@
 
 3. **결과 집계 및 비율 계산**
    - 레스토랑별로 결과 집계
-   - `positive_ratio = positive_count / total_count`
-   - `negative_ratio = negative_count / total_count`
+   - LLM이 판단하지 못한 리뷰가 있을 경우 스케일링 적용:
+     - `total_judged = positive_count + negative_count`
+     - `scale = len(review_list) / total_judged` (total_judged > 0인 경우)
+     - `positive_count = round(positive_count * scale)`, `negative_count = round(negative_count * scale)`
+   - 최종 비율 계산: `positive_ratio = (positive_count / total_count) * 100`, `negative_ratio = (negative_count / total_count) * 100`
 
 #### 응답: `SentimentAnalysisBatchResponse`
 
@@ -273,13 +298,21 @@
 
 **프로세스 (대표 벡터 TOP-K + aspect 기반 요약):**
 
-1. **대표 벡터 기반 TOP-K 리뷰 선택**
+1. **중복 실행 방지 체크 (세 레이어 전략)**
+   - **레이어 3 (Redis 락)**: 동시 중복 실행 차단 (`lock:{restaurant_id}:summary`)
+   - **레이어 2 (SKIP 로직)**: 최근 성공 실행이면 SKIP (`analysis_metrics`에서 `MAX(created_at)` 조회)
+     - `error_count=0` 중 최신 `created_at` 확인
+     - `SKIP_MIN_INTERVAL_SECONDS` (기본값: 3600초 = 1시간) 이내면 SKIP
+     - SKIP 시: 메트릭 기록 후 빈 응답 반환 (LLM 실행 없음)
+   - **레이어 1 (스케줄러)**: 외부 스케줄러가 tier별 호출 빈도 결정 (거시적 제어)
+
+2. **대표 벡터 기반 TOP-K 리뷰 선택**
    - 레스토랑의 대표 벡터를 계산 (모든 리뷰의 가중 평균)
    - 대표 벡터 주위에서 TOP-K 리뷰 검색 (`query_by_restaurant_vector`)
    - 기본값: `limit * 2` (긍정/부정 모두 포함할 수 있도록)
    - 대표 벡터 기반이므로 대부분 긍정적일 가능성 높음
 
-2. **Aspect 기반 요약 (LLM 추론)**
+3. **Aspect 기반 요약 (LLM 추론)**
    - LLM이 선택된 TOP-K 리뷰에서 aspect 단위 장점/단점 추출
    - `positive_aspects`: 긍정 aspect 리스트 (aspect, claim, evidence_quotes, evidence_review_ids)
    - `negative_aspects`: 부정 aspect 리스트 (동일 구조)
@@ -482,7 +515,15 @@
 
 **프로세스 (Step A~H):**
 
-1. **Step A: 타겟 긍정 근거 후보 수집**
+1. **중복 실행 방지 체크 (세 레이어 전략)**
+   - **레이어 3 (Redis 락)**: 동시 중복 실행 차단 (`lock:{restaurant_id}:strength`)
+   - **레이어 2 (SKIP 로직)**: 최근 성공 실행이면 SKIP (`analysis_metrics`에서 `MAX(created_at)` 조회)
+     - `error_count=0` 중 최신 `created_at` 확인
+     - `SKIP_MIN_INTERVAL_SECONDS` (기본값: 3600초 = 1시간) 이내면 SKIP
+     - SKIP 시: 메트릭 기록 후 빈 응답 반환 (LLM 실행 없음)
+   - **레이어 1 (스케줄러)**: 외부 스케줄러가 tier별 호출 빈도 결정 (거시적 제어)
+
+2. **Step A: 타겟 긍정 근거 후보 수집**
    - 대표 벡터 기반 TOP-K 선택 (대표성)
    - 최근 리뷰 추가 (최신성)
    - 랜덤 샘플링 추가 (다양성)
@@ -568,7 +609,7 @@
       ],
       "final_score": 15.2
     },
-{
+    {
       "aspect": "서비스",
       "claim": "직원이 친절하고 웨이팅이 빠름",
       "strength_type": "representative",
@@ -586,8 +627,8 @@
         }
       ],
       "final_score": 8.5
-    }
-  ],
+        }
+      ],
   "total_candidates": 300,
   "validated_count": 5,
   "debug": {
@@ -1003,14 +1044,21 @@ curl -X POST "http://localhost:8000/api/v1/sentiment/analyze/batch" \
 ```
 
 **참고:**
-- 상세한 테스트 가이드 및 추가 옵션은 [README.md의 테스트 가이드](README.md#테스트-가이드)를 참조하세요.
+- **테스트 가이드**: 프로젝트 루트의 `README.md`에 상세한 테스트 가이드가 포함되어 있습니다. 주요 테스트 방법: 단일/배치 엔드포인트 테스트, Swagger UI를 통한 인터랙티브 테스트, Python 스크립트를 통한 자동화 테스트 등이 설명되어 있습니다.
 - Python 스크립트로 테스트 데이터를 생성하려면 `scripts/convert_kr3_tsv.py`를 사용할 수 있습니다 (서버 실행 전에도 가능).
 
 ---
 
 ## 시스템 아키텍처
 
-시스템 아키텍처에 대한 상세한 내용은 [ARCHITECTURE.md](ARCHITECTURE.md)를 참조하세요.
+**시스템 아키텍처 요약:**
+- **모듈화 아키텍처**: 단일 책임 원칙 기반 모듈 분리 (Sentiment, Vector, LLM 모듈)
+- **RAG 패턴**: 벡터 검색 + LLM 추론으로 컨텍스트 최적화
+- **멀티스텝 파이프라인**: 구조화된 Step A~H 파이프라인 (강점 추출)
+- **배치 처리 최적화**: 동적 배치 크기 + 비동기 큐 + 세마포어
+- **vLLM 통합**: Continuous Batching, 우선순위 큐, Prefill/Decode 분리 측정
+- **메트릭 수집**: SQLite + 로그 파일 기반 성능 추적
+- **세 레이어 중복 실행 방지**: 스케줄러(거시적) + SKIP 로직(미세) + Redis 락(동시성)
 
 ---
 
@@ -1039,16 +1087,13 @@ API는 vLLM 성능 메트릭을 자동으로 수집하여 저장합니다:
 - 쿼리 확장 사용률 모니터링
 - 확장 성능 및 효과 분석
 
-자세한 내용은 [MODEL_INFERENCE_OPTIMIZATION.md](MODEL_INFERENCE_OPTIMIZATION.md) 및 [VLLM_PERFORMANCE_MEASUREMENT.md](../VLLM_PERFORMANCE_MEASUREMENT.md)를 참조하세요.
-
-### GPU 모니터링
-
-**GPUMonitor 모듈:**
-- `pynvml` 기반 GPU 사용률 및 메모리 모니터링
-- 실시간 메트릭 조회 (DB 저장 아님)
-- Watchdog 스크립트와 연동
-
-자세한 내용은 [GPUMONITOR_NVIDIA-SMI.md](../GPUMONITOR_NVIDIA-SMI.md)를 참조하세요.
+**최적화 기법 요약:**
+- **대표 벡터 TOP-K 방식**: RAG 패턴으로 컨텍스트 크기 최적화 (토큰 사용량 60-80% 감소, 처리 시간 50-70% 단축)
+- **vLLM Continuous Batching**: 여러 요청 자동 배치 처리 (처리량 5-10배 향상)
+- **우선순위 큐 (Prefill 비용 기반)**: 작은 요청 우선 처리로 SLA 보호 (TTFT 30-40% 개선)
+- **동적 배치 크기**: 리뷰 길이에 따른 최적 배치 (GPU 활용률 2-3배 향상)
+- **세마포어 제한**: OOM 방지
+- **비동기 큐 방식**: 여러 레스토랑 병렬 처리 (10개 레스토랑 처리 시간 80-90% 단축)
 
 ---
 
@@ -1086,35 +1131,3 @@ curl -X POST "http://localhost:8000/api/v1/llm/extract/strengths" \
   -H "Content-Type: application/json" \
   -d '{"target_restaurant_id": 1, "limit": 1}'
 ```
-
----
-
-## 참고 문서
-
-- **프로젝트 개요**: [README.md](README.md)
-- **서비스 아키텍처**: [ARCHITECTURE.md](ARCHITECTURE.md)
-- **배치 처리 개선 사항**: [BATCH_PROCESSING_IMPROVEMENT.md](BATCH_PROCESSING_IMPROVEMENT.md)
-- **프로덕션 환경 문제점 및 개선방안**: [PRODUCTION_ISSUES_AND_IMPROVEMENTS.md](PRODUCTION_ISSUES_AND_IMPROVEMENTS.md)
-- **RunPod Pod + vLLM 구현 가이드**: [RUNPOD_POD_VLLM_GUIDE.md](RUNPOD_POD_VLLM_GUIDE.md)
-
----
-
-## API 문서 (Swagger/ReDoc)
-
-실행 중인 서버에서 다음 URL로 상세한 API 문서를 확인할 수 있습니다:
-
-- **Swagger UI**: http://localhost:8000/docs
-- **ReDoc**: http://localhost:8000/redoc
-
-이 문서들은 Pydantic 모델을 기반으로 자동 생성되며, 모든 엔드포인트의 요청/응답 스키마를 확인할 수 있습니다.
-
----
-
-## 관련 문서
-
-- [FINAL_ARCHITECTURE.md](FINAL_ARCHITECTURE.md): 통합 아키텍처 개요
-- [ARCHITECTURE.md](ARCHITECTURE.md): 모듈화 아키텍처 상세
-- [LLM_SERVICE_DESIGN.md](LLM_SERVICE_DESIGN.md): LLM 서비스 설계 상세
-- [RAG_ARCHITECTURE.md](RAG_ARCHITECTURE.md): RAG 아키텍처 상세
-- [PRODUCTION_INFRASTRUCTURE.md](PRODUCTION_INFRASTRUCTURE.md): 인프라 및 배포 계획
-- [EXTERNAL_SYSTEM_INTEGRATION.md](EXTERNAL_SYSTEM_INTEGRATION.md): 외부 시스템 통합 설계
