@@ -660,7 +660,6 @@ def summarize_multiple_restaurants_vllm(self, restaurants_data: List[Dict], max_
 - **강점 추출**: `/api/v1/llm/extract/strengths` (Step A~H 파이프라인)
 - **벡터 검색**: `/api/v1/vector/search/similar`, `/api/v1/vector/search/review-images`
 - **리뷰 관리**: `/api/v1/vector/reviews/upsert`, `/api/v1/vector/reviews/delete`
-- 상세한 요청/응답 스키마는 Swagger UI (http://localhost:8000/docs)에서 확인 가능
 
 ---
 
@@ -670,7 +669,6 @@ def summarize_multiple_restaurants_vllm(self, restaurants_data: List[Dict], max_
 - **요청**: JSON 형식, `restaurant_id`, `reviews` (리뷰 리스트) 등
 - **응답**: JSON 형식, 분석 결과 (긍정/부정 비율, 요약, 강점 등) 및 메타데이터
 - **리뷰 구조**: `id`, `restaurant_id`, `content`, `is_recommended`, `created_at` 등
-- 상세한 스키마는 Swagger UI (http://localhost:8000/docs) 또는 ReDoc (http://localhost:8000/redoc)에서 확인 가능
 
 ---
 
