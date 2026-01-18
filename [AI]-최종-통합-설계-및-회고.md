@@ -1873,7 +1873,7 @@ FastAPI Router (llm.py)
 
 #### 임베딩 (Embedding)
 - **정의**: 텍스트를 벡터로 변환한 표현
-- **모델**: SentenceTransformer (`jhgan/ko-sbert-multitask`)
+- **모델**: SentenceTransformer (`dragonkue/BGE-m3-ko`)
 - **용도**: 벡터 검색, 유사도 계산
 
 #### 벡터 검색 (Vector Search)
