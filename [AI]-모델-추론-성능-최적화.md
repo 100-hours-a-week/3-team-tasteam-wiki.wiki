@@ -1,8 +1,8 @@
 ## 모델 추론 성능 최적화 기대효과
 
-### 현재 구현된 최적화 기법
+### 설계된 최적화 기법
 
-본 문서는 현재 프로젝트에 구현된 최적화 기법과 그 기대 효과를 정리합니다.
+본 문서는 프로젝트에 설계된 최적화 기법과 그 기대 효과를 정리합니다.
 
 **주요 최적화:**
 1. **대표 벡터 TOP-K 방식**: RAG 패턴으로 컨텍스트 크기 최적화 (감성 분석, 요약, 강점 추출)
@@ -25,7 +25,7 @@
 | **우선순위 큐 (Prefill 비용)** | 작은 요청 우선 처리 | 작은 요청 TTFT **30-40% 개선**, SLA 준수율 **85% → 92%** |
 | **비동기 큐 방식** | 여러 레스토랑 병렬 처리 | 10개 레스토랑 처리 시간 **80-90% 단축** (50초 → 5-10초) |
 | **동적 배치 크기** | 리뷰 길이에 따른 최적 배치 | GPU 활용률 **2-3배 향상** (20-30% → 70-90%) |
-| **로컬 추론 (네트워크 제거)** | RunPod Pod에서 직접 호출 | 네트워크 오버헤드 **100% 제거** (~100-200ms → 0ms) |
+| **로컬 추론 (네트워크 제거)** | GPU 서버에서 직접 호출 | 네트워크 오버헤드 **100% 제거** (~100-200ms → 0ms) |
 | **Cold Start 제거** | 모델 상시 로드 | 첫 요청 지연 **완전 제거** |
 
 #### 1.2 처리량 (Throughput) 향상
@@ -46,14 +46,13 @@
 
 ### 2. 메트릭 수집을 통한 최적화 효과
 
-**현재 구현된 모니터링 도구:**
+**설계된 모니터링 도구:**
 - **MetricsCollector**: SQLite + 로그 파일에 메트릭 저장 (analysis_metrics, vllm_metrics 테이블)
-- **GPUMonitor**: pynvml 기반 GPU 메트릭 수집 (사용률, 메모리, 온도)
 - **GoodputTracker**: SLA 기반 처리량 추적 (TTFT < 2초 기준)
 
 #### 2.1 성능 가시성 향상
 
-**현재 구현:**
+**설계:**
 - Prefill/Decode 분리 측정 (`prefill_time_ms`, `decode_time_ms`)
 - TTFT, TPS, TPOT 자동 계산 (`ttft_ms`, `tps`, `tpot_ms`)
 - GPU 메트릭 실시간 수집 (`gpu_utilization_percent`, `gpu_memory_used_bytes`)
@@ -70,7 +69,7 @@
 
 #### 2.2 데이터 기반 최적화
 
-**현재 구현:**
+**설계:**
 - GoodputTracker로 SLA 기반 처리량 추적 (TTFT < 2초)
 - Throughput vs Goodput 비교 메트릭 수집
 - SQLite에 저장된 메트릭으로 시간대별/패턴별 분석 가능
@@ -102,9 +101,9 @@
 - 개선 후: 병렬 처리로 **80% 단축** (500초 → 100초)
 - 비용 절감: GPU 사용 시간 단축으로 **80% 비용 절감**
 
-#### 3.3 Watchdog 자동 종료
+#### 3.3 Watchdog 자동 종료 (Go 구현)
 
-- 유휴 시간 비용 제거: GPU 사용률 < 5% 시 자동 종료
+- 유휴 시간 비용 제거: GPU 사용률 < 5% 시 자동 종료 (Go Watchdog가 nvidia-smi 호출)
 - 예상 절감: 유휴 시간 비용 **50-70% 절감**
 
 ---
@@ -147,21 +146,18 @@
 
 ### 6. 메트릭 수집 기반 최적화 효과
 
-**현재 구현된 메트릭 수집 시스템:**
+**설계된 메트릭 수집 시스템:**
 - **MetricsCollector**: `src/metrics_collector.py`
   - `analysis_metrics` 테이블: 기본 분석 메트릭 (restaurant_id, analysis_type, processing_time_ms, tokens_used 등)
   - `vllm_metrics` 테이블: vLLM 상세 메트릭 (prefill_time_ms, decode_time_ms, ttft_ms, tps, tpot_ms 등)
   - 로그 파일: JSON 형식으로 구조화된 로그 저장
-- **GPUMonitor**: `scripts/gpu_monitor.py`
-  - pynvml 기반 GPU 메트릭 수집
-  - `gpu_utilization_percent`, `gpu_memory_used_bytes`, `gpu_temperature_celsius` 등
 - **GoodputTracker**: `src/goodput_tracker.py`
   - SLA 기반 처리량 추적 (TTFT < 2초)
   - `throughput_tps`, `goodput_tps`, `sla_compliance_rate` 계산
 
 #### 6.1 Prefill/Decode 분리 측정
 
-**현재 구현:**
+**설계:**
 - vLLM 출력에서 `prefill_time_ms`, `decode_time_ms` 수집
 - `ttft_ms`, `tps`, `tpot_ms` 자동 계산
 - SQLite `vllm_metrics` 테이블에 저장
@@ -177,7 +173,7 @@
 
 #### 6.2 Goodput 추적
 
-**현재 구현:**
+**설계:**
 - GoodputTracker로 SLA 기준 (TTFT < 2초) 필터링
 - Throughput vs Goodput 메트릭 수집
 - `sla_compliance_rate` 자동 계산
@@ -193,7 +189,7 @@
 
 #### 6.3 우선순위 큐 (Prefill 비용 기반)
 
-**현재 구현:**
+**설계:**
 - `VLLM_USE_PRIORITY_QUEUE`: 우선순위 큐 사용 여부 (기본값: true)
 - `VLLM_PRIORITY_BY_PREFILL_COST`: Prefill 비용 기반 우선순위 (기본값: true)
 - `_estimate_prefill_cost()`: 입력 토큰 수로 Prefill 비용 추정
@@ -211,7 +207,7 @@
 
 #### 6.4 대표 벡터 TOP-K 방식
 
-**현재 구현:**
+**설계:**
 - 감성 분석: 대표 벡터 기반 TOP-K 20개 리뷰 선택
 - 요약: 대표 벡터 기반 TOP-K 리뷰 선택 (aspect 기반 요약)
 - 강점 추출: Step A에서 대표 벡터 TOP-K + 다양성 샘플링
@@ -240,7 +236,7 @@
 | **비용** | 토큰 절감 + GPU 시간 단축 | **80-90% 절감** |
 | **안정성** | OOM 방지, 에러 처리 개선 | **98% OOM 감소** |
 | **확장성** | 대규모 처리 지원 | **10배 이상 확장 가능** |
-| **가시성** | MetricsCollector + GPUMonitor + GoodputTracker | **90% 문제 감지 시간 단축** |
+| **가시성** | MetricsCollector + GoodputTracker | **90% 문제 감지 시간 단축** |
 | **품질** | Goodput 추적으로 SLA 보장 | **10-20% SLA 준수율 향상** |
 
 ---
@@ -263,7 +259,7 @@
 
 - GPU 사용 시간: **80% 단축**
 - API 호출 비용: **99% 감소**
-- 유휴 시간 비용: **50-70% 절감** (Watchdog)
+- 유휴 시간 비용: **50-70% 절감** (Go Watchdog)
 
 ---
 
