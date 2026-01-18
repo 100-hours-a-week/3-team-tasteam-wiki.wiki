@@ -706,17 +706,6 @@ def summarize_multiple_restaurants_vllm(self, restaurants_data: List[Dict], max_
 
 ---
 
-## 관련 문서
-
-- [FINAL_ARCHITECTURE.md](FINAL_ARCHITECTURE.md): 통합 아키텍처 개요
-- [LLM_SERVICE_DESIGN.md](LLM_SERVICE_DESIGN.md): LLM 서비스 설계 상세
-- [RAG_ARCHITECTURE.md](RAG_ARCHITECTURE.md): RAG 아키텍처 상세
-- [API_SPECIFICATION.md](API_SPECIFICATION.md): API 인터페이스 명세
-- [PRODUCTION_INFRASTRUCTURE.md](PRODUCTION_INFRASTRUCTURE.md): 인프라 및 배포 계획
-- [EXTERNAL_SYSTEM_INTEGRATION.md](EXTERNAL_SYSTEM_INTEGRATION.md): 외부 시스템 통합 설계
-
----
-
 ## 결론
 
 본 프로젝트의 모듈화 설계는 **팀 서비스 시나리오에 부합**하며, 다음과 같은 효과를 제공합니다:
