@@ -49,7 +49,7 @@ Language: Korean-centric
 
 #### 1.3.1 감성 분석 (단일)
 
-입력
+**입력 예시**
 
 ```
 {
@@ -71,7 +71,7 @@ Language: Korean-centric
 }
 ```
 
-출력
+**출력 예시**
 
 ```
 {
@@ -98,7 +98,7 @@ Language: Korean-centric
 
 #### 1.3.2 배치 감성 분석 (10개 레스토랑)
 
-입력
+**입력 예시**
 
 ```
 {
@@ -134,7 +134,7 @@ Language: Korean-centric
 }
 ```
 
-출력
+**출력 예시**
 
 ```
 {
@@ -175,7 +175,7 @@ Language: Korean-centric
 
 #### 1.3.3 리뷰 요약
 
-입력
+**입력 예시**
 
 ```
 {
@@ -187,7 +187,7 @@ Language: Korean-centric
 }
 ```
 
-출력
+**출력 예시**
 
 ```
 {
@@ -240,7 +240,7 @@ Language: Korean-centric
 
 #### 1.3.4 배치 리뷰 요약
 
-입력
+**입력 예시**
 
 ```
 {
@@ -281,7 +281,7 @@ Language: Korean-centric
 }
 ```
 
-출력
+**출력 예시**
 
 ```
 {
@@ -341,7 +341,7 @@ Language: Korean-centric
 
 #### 1.3.5 강점 추출
 
-입력
+**입력 예시**
 
 ```
 {
@@ -357,7 +357,7 @@ Language: Korean-centric
 }
 ```
 
-출력
+**출력 예시**
 
 ```
 {
@@ -435,7 +435,7 @@ Language: Korean-centric
 
 #### 1.3.7 리뷰 이미지 검색
 
-입력
+**입력 에시**
 
 ```
 {
@@ -447,7 +447,7 @@ Language: Korean-centric
 }
 ```
 
-출력
+**출력 예시**
 
 ```
 {
