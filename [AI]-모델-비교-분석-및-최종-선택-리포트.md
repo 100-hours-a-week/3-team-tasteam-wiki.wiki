@@ -51,6 +51,7 @@ Language: Korean-centric
 
 입력
 
+```
 {
   "restaurant_id": 1,
   "reviews": [
@@ -68,9 +69,11 @@ Language: Korean-centric
     }
   ]
 }
+```
 
 출력
 
+```
 {
   "restaurant_id": 1,
   "positive_count": 3,
@@ -79,6 +82,7 @@ Language: Korean-centric
   "positive_ratio": 60,
   "negative_ratio": 40
 }
+```
 
 | 모델 | 평균 (초) | P95 (초) | P99 (초) | 목표 달성 | 처리량 (req/s) |
 |------|----------|----------|----------|-----------|----------------|
@@ -96,6 +100,7 @@ Language: Korean-centric
 
 입력
 
+```
 {
   "restaurants": [
     {
@@ -127,9 +132,11 @@ Language: Korean-centric
   ],
   "max_tokens_per_batch": 4000
 }
+```
 
 출력
 
+```
 {
   "results": [
     {
@@ -150,7 +157,7 @@ Language: Korean-centric
     }
   ]
 }
-
+```
 
 
 | 모델 | 평균 (초) | 목표 범위 | 목표 달성 | 처리량 (req/s) |
@@ -170,6 +177,7 @@ Language: Korean-centric
 
 입력
 
+```
 {
   "restaurant_id": 1,
   "positive_query": "맛있다 좋다 만족",
@@ -177,9 +185,11 @@ Language: Korean-centric
   "limit": 10,
   "min_score": 0.0
 }
+```
 
 출력
 
+```
 {
   "restaurant_id": "res_1234",
   "overall_summary": "가츠동과 빠른 회전이 장점인 반면, 음식이 다소 짜고 일부 메뉴는 만족스럽지 않다.",
@@ -214,6 +224,7 @@ Language: Korean-centric
   "positive_count": 3,
   "negative_count": 2
 }
+```
 
 | 모델 | 평균 (초) | P95 (초) | P99 (초) | 목표 달성 | 처리량 (req/s) |
 |------|----------|----------|----------|-----------|----------------|
@@ -231,6 +242,7 @@ Language: Korean-centric
 
 입력
 
+```
 {
   "restaurants": [
     {
@@ -267,9 +279,11 @@ Language: Korean-centric
   ],
   "max_tokens_per_batch": 4000
 }
+```
 
 출력
 
+```
 {
   "results": [
     {
@@ -311,7 +325,7 @@ Language: Korean-centric
     }
   ]
 }
-
+```
 
 | 모델 | 상태 | 평균 (초) | 목표 범위 | 목표 달성 |
 |------|------|----------|----------|-----------|
@@ -329,6 +343,7 @@ Language: Korean-centric
 
 입력
 
+```
 {
   "restaurant_id": 123,
   "strength_type": "both",
@@ -340,9 +355,11 @@ Language: Korean-centric
   "months_back": 6,
   "min_support": 5
 }
+```
 
 출력
 
+```
 {
   "restaurant_id": 123,
   "strength_type": "both",
@@ -395,7 +412,7 @@ Language: Korean-centric
   "total_candidates": 300,
   "validated_count": 5,
 }
-
+```
 
 | 모델 | 상태 | 평균 (초) | P95 (초) | P99 (초) | 목표 달성 |
 |------|------|----------|----------|----------|-----------|
@@ -420,6 +437,7 @@ Language: Korean-centric
 
 입력
 
+```
 {
   "query": "분위기 좋다",
   "restaurant_id": 1,
@@ -427,9 +445,11 @@ Language: Korean-centric
   "min_score": 0.0,
   "expand_query": null
 }
+```
 
 출력
 
+```
 {
   "results": [
     {
@@ -452,6 +472,7 @@ Language: Korean-centric
   ],
   "total": 1
 }
+```
 
 | 모델 | 상태 | 평균 (초) | P95 (초) | P99 (초) | 목표 달성 |
 |------|------|----------|----------|----------|-----------|
