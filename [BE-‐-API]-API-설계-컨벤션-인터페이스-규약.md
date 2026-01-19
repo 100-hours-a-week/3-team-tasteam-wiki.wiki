@@ -69,7 +69,7 @@
 {
 	"code":"MEMBER_NOT_FOUND",
 	"message":"회원 정보를 찾을 수 없습니다.",
-	"detail":{
+	"errors":{
 		"memberId":123
 	}
 }
@@ -142,7 +142,7 @@ Cursor 기반:
 ```json
 {
 	"items":[],
-	"page":{
+	"pagination":{
 		"nextCursor":"opaque",
 		"size":10,
 		"hasNext":true
@@ -155,7 +155,7 @@ Page 기반
 ```json
 {
     "items":[],
-    "page": {
+    "pagination": {
       "page": 1,
       "size": 10,
       "totalPages": 5,
