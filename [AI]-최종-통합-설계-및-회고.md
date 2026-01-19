@@ -743,10 +743,9 @@ FastAPI Router (llm.py)
 
 **변경사항**
 - 런타임 분리, 프로세스 분리, 기능 안정성
-- Go의 사용처
- - GPU 서버 노드별 메트릭 수집 에이전트
- - 상태 전이 관리 (drain/warmup)
- - Spot/Preemptible 인스턴스 대응
+- Go 기반 GPU 서버 노드별 메트릭 수집 에이전트
+- Go 기반 상태 전이 관리 (drain/warmup)
+- Go 기반 Spot/Preemptible 인스턴스 대응
 
 **효과:**
 - Go의 별도 프로세스: 프로세스가 독립되, llm 애플리케이션이 죽어도, control plane은 살아 있음
