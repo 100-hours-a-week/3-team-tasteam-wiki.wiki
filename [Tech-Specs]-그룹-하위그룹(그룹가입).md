@@ -168,7 +168,7 @@ flowchart LR
 ```
 
 <br>
-## [3-3] 정책(Policy)
+## **[3-3] 정책(Policy)**
 
 - 그룹 생성 정책
     - 그룹 생성은 관리자(ADMIN) 권한으로만 허용한다.
@@ -246,6 +246,7 @@ flowchart LR
         - 활동성 판단 시에는 항상 상위 그룹/하위그룹의 `status=ACTIVE` 여부를 함께 검증한다.
 
 ---
+<br>
 ## **[3-4] 데이터베이스 스키마 (ERD)**
 
 - ERD: [ERD Cloud](https://www.erdcloud.com/d/TXZ3CApePpKwEyacT)
