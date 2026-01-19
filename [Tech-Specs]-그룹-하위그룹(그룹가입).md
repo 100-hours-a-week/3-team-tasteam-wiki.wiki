@@ -615,7 +615,7 @@ erDiagram
   - **처리 로직:**
     1. `group` 조회(`deleted_at is null`)
     2. 응답 매핑(명세의 `status: active`는 `"ACTIVE"`로 정규화)
-  - **트랜잭션 관리:** 없음(읽기)
+  - **트랜잭션 관리:** 읽기 전용 (@Transactional(readOnly = true))
   - **에러 코드(주요):** `INVALID_REQUEST`(400), `UNAUTHORIZED`(401), `GROUP_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
 
 ### **그룹 정보 수정(운영 관리자)**
