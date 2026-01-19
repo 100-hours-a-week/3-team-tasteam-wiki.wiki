@@ -313,7 +313,7 @@ erDiagram
 | `logo_image_url` | `VARCHAR(500)` | Y | - | 로고 이미지 URL | - |
 | `address` | `VARCHAR(255)` | N | - | 주소 | - |
 | `detail_address` | `VARCHAR(255)` | Y | - | 상세 주소 | - |
-| `location` | `geometry(Point, 4326)` | Y | - | 위치 좌표 | PostGIS(4326 WGS84) |
+| `location` | `geometry(Point, 4326)` | N | - | 위치 좌표 | PostGIS(4326 WGS84) |
 | `join_type` | `VARCHAR(20)` | N | - | 가입 방식 | enum `EMAIL|PASSWORD` |
 | `email_domain` | `VARCHAR(100)` | Y | - | 이메일 도메인 제한 | - |
 | `status` | `VARCHAR(20)` | N | `'ACTIVE'` | 상태 | enum `ACTIVE|INACTIVE` |
