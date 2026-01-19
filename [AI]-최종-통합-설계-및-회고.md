@@ -28,7 +28,7 @@
 - **인프라**: GPU 서버 단일 인스턴스, Qdrant on-disk 단일 인스턴스 (MMAP 기반)
 - **API**: FastAPI 직접 노출 (API Gateway 없음)
 - **모니터링**: MetricsCollector + SQLite + 로그 파일
-- **설계된 기능**: 모듈화 아키텍처, RAG 패턴, 구조화된 멀티스텝 파이프라인, 동적 배치 크기 + 비동기 큐, vLLM Continuous Batching, 세 레이어 중복 실행 방지 전략
+- **설계된 기능**: 모듈화 아키텍처, RAG 패턴, 구조화된 멀티스텝 파이프라인, 동적 배치 크기 + 비동기 큐, vLLM Continuous Batching, 중복/동시 실행 방지 전략
 - **향후 확장 계획**: GCP MIG/HPA 오토스케일링, API Gateway/로드 밸런서, Qdrant 클러스터, Redis 캐싱, Cloud Monitoring 모니터링
 
 ### 프로젝트 목표
@@ -58,7 +58,7 @@
 - **벡터 DB**: Qdrant on-disk 단일 인스턴스 (MMAP 기반)
 - **캐싱**: Redis (선택적 사용)
 - **모니터링**: MetricsCollector + SQLite + 로그 파일 (초기), GCP Cloud Monitoring (확장)
-- **오토스케일링**: 외부 Watchdog (Go 바이너리)로 유휴 시 자동 종료 (초기), GCP MIG/HPA (확장)
+- **오토스케일링**: GCP MIG/HPA (확장)
 
 **설계된 기능:**
 - 모듈화 아키텍처 (Sentiment, Vector, LLM 모듈)
@@ -80,8 +80,7 @@
 - **GPU 서버**: 단일 인스턴스, vLLM 직접 실행
 - **Qdrant**: on-disk 단일 인스턴스 (MMAP 기반)
 - **모니터링**: MetricsCollector + SQLite (`metrics.db`) + 로그 파일 (`logs/debug.log`)
-- **Watchdog**: Go로 구현됨 (단일 바이너리, 독립 실행)
-- **세 레이어 중복 실행 방지**: 스케줄러(거시적) + SKIP 로직(미세) + Redis 락(동시성)
+- **중복/동시 실행 방지**: 스케줄러(거시적) + SKIP 로직(미세) + Redis 락(동시성)
 
 ---
 
@@ -516,7 +515,7 @@ FastAPI Router (llm.py)
 **인프라 설계:**
 - **GPU 서버**: 단일 인스턴스
 - **로드 밸런서**: 미설계 (FastAPI 직접 노출)
-- **오토스케일링**: 외부 Watchdog (Go 바이너리)로 유휴 시 자동 종료
+- **오토스케일링**: GCP MIG/HPA
 - **모니터링**: MetricsCollector + SQLite + 로그 파일
 
 **향후 목표 아키텍처 (GCP 기반):**
@@ -546,7 +545,7 @@ FastAPI Router (llm.py)
 - **인프라**: GPU 서버 단일 인스턴스, Qdrant on-disk 단일 인스턴스
 - **API**: FastAPI 직접 노출 (API Gateway 없음)
 - **모니터링**: MetricsCollector + SQLite + 로그 파일
-- **설계된 기능**: 모듈화 아키텍처, RAG 패턴, 구조화된 멀티스텝 파이프라인, 동적 배치 크기 + 비동기 큐, vLLM Continuous Batching, 세 레이어 중복 실행 방지 전략
+- **설계된 기능**: 모듈화 아키텍처, RAG 패턴, 구조화된 멀티스텝 파이프라인, 동적 배치 크기 + 비동기 큐, vLLM Continuous Batching, 중복/동시 실행 방지 전략
 
 ---
 
@@ -563,9 +562,10 @@ FastAPI Router (llm.py)
 | **5단계: 멀티스텝 파이프라인** | 강점 추출 구조화된 파이프라인 (Step A~H) | 정확도 향상, 일관성 향상, 객관성 향상, 구조화된 출력 | 근거 검증, Connected Components, 벡터 기반 유사도 |
 | **6단계: Qdrant on-disk** | 메모리 모드 → on-disk 모드 | RAM 사용 최소화, 비용 절감 | 인프라 최적화 |
 | **7단계: 모니터링** | MetricsCollector + 로그 시스템 | 실시간 모니터링, 디버깅 용이 | 운영 안정성 |
-| **8단계: 인프라 설계** | Kubernetes + 오토스케일링 | 확장성 확보, 고가용성 | 프로덕션 준비 |
-| **9단계: 우선순위 큐** | Prefill 비용 기반 태스크 스케줄링 | 작은 요청 SLA 보호, TTFT 개선 | 성능 최적화 |
-| **10단계: vLLM 메트릭** | Prefill/Decode 분리 측정, Goodput 추적 | 병목 구간 식별, SLA 준수율 모니터링 | 데이터 기반 최적화 |
+| **8단계: 우선순위 큐** | Prefill 비용 기반 태스크 스케줄링 | 작은 요청 SLA 보호, TTFT 개선 | 성능 최적화 |
+| **9단계: vLLM 메트릭** | Prefill/Decode 분리 측정, Goodput 추적 | 병목 구간 식별, SLA 준수율 모니터링 | 데이터 기반 최적화 |
+| **10단계: Go 기반 모니터링** | GPU 서버 노드별 메트릭 수집 에이전트, 상태 전이 관리 (drain/warmup), Spot/Preemptible 인스턴스 대응 | 런타임 분리, 프로세스 분리, 기능 안정성 | 기능 안정성 향상 |
+
 
 ### 2. 주요 개선 사항 상세
 
@@ -643,7 +643,7 @@ FastAPI Router (llm.py)
 - 강점 추출을 Step A~H로 구조화
   - Step A: 타겟 긍정 근거 후보 수집 (Qdrant 필터링)
   - Step B: LLM으로 구조화된 강점 후보 생성 (aspect, claim, evidence)
-  - Step C: Qdrant 벡터 검색으로 근거 확장 및 검증 (support_count, support_ratio)
+  - Step C: Qdrant 벡터 검색으로 근거 확장 및 검증 (support_count, consistency)
   - Step D: Connected Components로 의미 중복 제거 (이중 임계값 + Evidence overlap 가드레일)
   - Step E~H: 비교군 기반 차별 강점 계산 (distinct일 때만)
 
@@ -699,18 +699,6 @@ FastAPI Router (llm.py)
 - 병목 구간 식별 정확도: 95% 이상
 - SLA 준수율 모니터링: 실시간 추적 가능
 
-#### 2.8. 인프라 설계 (8단계)
-
-**변경사항:**
-- Kubernetes 배포 아키텍처 설계
-- 오토스케일링 정책 수립
-- 모니터링 스택 구성
-
-**효과:**
-- **확장성**: 사용자 100배 증가에도 대응
-- **고가용성**: 다중 GPU 서버로 장애 복구
-- **비용 최적화**: 오토스케일링으로 비용 절감
-
 #### 2.9. 우선순위 큐 (9단계)
 
 **변경사항:**
@@ -746,10 +734,25 @@ FastAPI Router (llm.py)
 - 최적화 효과 측정: 실시간 확인 가능
 - SLA 준수율 개선: 데이터 기반 튜닝으로 10-20% 향상 예상
 
-**정량적 결과 (예상):**
+**정량적 결과 (가능성):**
 - 확장성: 단일 인스턴스 → 2-20 GPU 서버 (자동)
 - 가용성: 95% → 99.9% (+4.9%)
 - 비용 효율성: 30% 향상 (오토스케일링)
+
+#### 2.10 Go 기반 모니터링 (10단계)
+
+**변경사항**
+- 런타임 분리, 프로세스 분리, 기능 안정성
+- Go의 사용처
+ - GPU 서버 노드별 메트릭 수집 에이전트
+ - 상태 전이 관리 (drain/warmup)
+ - Spot/Preemptible 인스턴스 대응
+
+**효과:**
+- Go의 별도 프로세스: 프로세스가 독립되, llm 애플리케이션이 죽어도, control plane은 살아 있음
+- Go의 별도 런타임: python에 control plane을 도입할 경우, 복잡도로 인해 조그만 변경에도 오류가 날 가능성 높으나, control plane은 서버와 애플리케이션 간의 통신이므로 죽으면 안됨.
+
+---
 
 ### 3. 전체 시스템 성능 개선 요약
 
@@ -934,7 +937,6 @@ FastAPI Router (llm.py)
 
 **컨테이너화의 이점:**
 - Docker로 일관된 배포 환경 구축
-- Kubernetes로 자동 스케일링 및 장애 복구
 
 **모니터링의 중요성:**
 - 실시간 모니터링으로 문제 조기 발견
@@ -1140,7 +1142,7 @@ FastAPI Router (llm.py)
 - 비용 절감 (idle 상태에서도 비용 부담 최소화)
 - 운영 단순화 (빌드 한 번 → 어디서든 실행)
 
-#### 1.5. 세 레이어 중복 실행 방지 전략
+#### 1.5. 중복/동시 실행 방지 전략
 
 **목표:**
 - 과호출 및 중복 실행을 방지하기 위한 3단계 방어 전략 설계
@@ -1171,7 +1173,7 @@ FastAPI Router (llm.py)
 - ✅ **GPU 리소스 보호**: 과부하 방지
 - ✅ **데이터 정합성 보장**: 동일 작업의 동시 실행으로 인한 데이터 충돌 방지
 
-**세 레이어 전략 요약:**
+**레이어 요약:**
 - **레이어 1 (스케줄러)**: 외부 스케줄러가 tier별 호출 빈도 결정 (예: 0~10 tier는 60분마다, 40~50 tier는 10분마다) → 거시적 제어로 과호출 크게 감소
 - **레이어 2 (SKIP 로직)**: `analysis_metrics`에서 최근 성공 실행 시간 조회, `SKIP_MIN_INTERVAL_SECONDS` (기본값: 3600초) 이내면 SKIP → 미세한 중복/과호출 흡수
 - **레이어 3 (Redis 락)**: 동시에 2개 요청이 들어오면 1개만 실행, 락 획득 실패 시 HTTP 409 반환 → 동시 중복 실행 차단
@@ -1680,9 +1682,8 @@ FastAPI Router (llm.py)
 - ✅ 장점: 높은 유연성, 성능 최적화 가능, 디버깅 용이
 - ⚠️ 단점: 직접 구현 필요, 유지보수 부담 증가
 
-**결정자**: 팀 리드  
-**날짜**: 2026-01-XX  
-**관련 문서**: [LLM_SERVICE_DESIGN.md](LLM_SERVICE_DESIGN.md)
+**결정자**: jayvi(오진수)  
+**날짜**: 2026-01-19  
 
 ---
 
@@ -1698,15 +1699,13 @@ FastAPI Router (llm.py)
 
 **대안 검토**:
 - **RunPod Serverless Endpoint**: 네트워크 오버헤드, Cold Start, 제한적 최적화
-- **로컬 GPU 서버**: 초기 구축 비용, 유지보수 부담
 
 **영향**:
 - ✅ 장점: 높은 성능, 낮은 지연 시간, 비용 효율성
-- ⚠️ 단점: GPU 서버 관리 필요, Watchdog (Go 바이너리) 필요
+- ⚠️ 단점: GPU 서버 관리 필요, Watchdog 필요
 
-**결정자**: 팀 리드  
-**날짜**: 2026-01-XX  
-**관련 문서**: [EXTERNAL_SYSTEM_INTEGRATION.md](EXTERNAL_SYSTEM_INTEGRATION.md)
+**결정자**: jayvi(오진수)  
+**날짜**: 2026-01-19 
 
 ---
 
@@ -1728,9 +1727,8 @@ FastAPI Router (llm.py)
 - ✅ 장점: 비용 절감, 메모리 효율성, 데이터 영속성
 - ⚠️ 단점: 클러스터 모드 미지원, 단일 장애점
 
-**결정자**: 팀 리드  
-**날짜**: 2026-01-XX  
-**관련 문서**: [ARCHITECTURE.md](ARCHITECTURE.md), [EXTERNAL_SYSTEM_INTEGRATION.md](EXTERNAL_SYSTEM_INTEGRATION.md)
+**결정자**: jayvi(오진수)  
+**날짜**: 2026-01-19 
 
 ---
 
@@ -1754,9 +1752,8 @@ FastAPI Router (llm.py)
 
 **임계값**: 70,000 토큰 (Qwen2.5-7B-Instruct의 131k 컨텍스트 기준 80% 안전 마진)
 
-**결정자**: 팀 리드  
-**날짜**: 2026-01-XX  
-**관련 문서**: [LLM_SERVICE_DESIGN.md](LLM_SERVICE_DESIGN.md), [RAG_ARCHITECTURE.md](RAG_ARCHITECTURE.md)
+**결정자**: jayvi(오진수)  
+**날짜**: 2026-01-19 
 
 ---
 
@@ -1777,9 +1774,8 @@ FastAPI Router (llm.py)
 - ✅ 장점: SLA 준수율 향상 (85% → 92%), 작은 요청 TTFT 30-40% 개선
 - ⚠️ 단점: 큰 요청 지연 가능성, vLLM 내부 배칭과의 상호작용 불확실
 
-**결정자**: 팀 리드  
-**날짜**: 2026-01-XX  
-**관련 문서**: [LLM_SERVICE_DESIGN.md](LLM_SERVICE_DESIGN.md), [MODEL_INFERENCE_OPTIMIZATION.md](MODEL_INFERENCE_OPTIMIZATION.md)
+**결정자**: jayvi(오진수)  
+**날짜**: 2026-01-19 
 
 ---
 
