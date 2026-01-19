@@ -2,7 +2,7 @@
 
 **생성 일시**: 2026-01-19  
 **분석 대상**: LLM 모델 3개, 임베딩 모델 3개  
-**데이터셋**:kr3.tsv(https://www.kaggle.com/datasets/ninetyninenewton/kr3-korean-restaurant-reviews-with-ratings)  
+**데이터셋**:KR3: Korean Restaurant Reviews with Ratings(https://www.kaggle.com/datasets/ninetyninenewton/kr3-korean-restaurant-reviews-with-ratings)  
 **테스트 데이터양**: 음식점 10개, 리뷰 200개(랜덤 샘플링)
 
 ---
