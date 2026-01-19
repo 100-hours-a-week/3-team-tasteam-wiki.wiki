@@ -1097,10 +1097,6 @@ API는 vLLM 성능 메트릭을 자동으로 수집하여 저장합니다:
 
 ---
 
-## API 호출 예시
-
-각 엔드포인트의 상세한 요청/응답 스키마와 예시는 Swagger UI (http://localhost:8000/docs) 또는 ReDoc (http://localhost:8000/redoc)에서 확인할 수 있습니다.
-
 ### 주요 엔드포인트 예시
 
 #### 감성 분석 (단일)
