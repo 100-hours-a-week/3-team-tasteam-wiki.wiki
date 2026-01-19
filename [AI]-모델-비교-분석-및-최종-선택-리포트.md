@@ -17,27 +17,68 @@
 
 ---
 
+0. 데이터셋
+
+KR3: Korean Restaurant Reviews with Ratings
+Korean sentiment classification dataset
+
+Size: 460K(+180K)
+Language: Korean-centric
+
+출처: https://www.kaggle.com/datasets/ninetyninenewton/kr3-korean-restaurant-reviews-with-ratings
+
 ## 1. LLM 모델 비교 분석
 
 ### 1.1 평가 대상 모델
 
-- **Qwen/Qwen2.5-7B-Instruct** (결과 데이터: qwen.json)
-- **meta-llama/Llama-3.1-8B-Instruct** (결과 데이터: llama.json)
-- **google/gemma-2-9b-it** (결과 데이터: gemma.json)
+- **Qwen/Qwen2.5-7B-Instruct** (결과 데이터: qwen.json) https://huggingface.co/Qwen/Qwen2.5-7B-Instruct
+- **meta-llama/Llama-3.1-8B-Instruct** (결과 데이터: llama.json) https://huggingface.co/meta-llama/Llama-3.1-8B-Instruct
+- **google/gemma-2-9b-it** (결과 데이터: gemma.json) https://huggingface.co/google/gemma-2-9b-it
 
 ### 1.2 전체 테스트 통과율
 
 | 모델 | 통과 테스트 | 실패 테스트 | 성공률 |
 |------|------------|------------|--------|
-| **Qwen2.5-7B-Instruct** | 7/7 | 0/7 | **100.0%** ✅ |
-| **Llama-3.1-8B-Instruct** | 6/7 | 1/7 | **85.7%** ⚠️ |
-| **gemma-2-9b-it** | 3/7 | 4/7 | **42.9%** ❌ |
+| **Qwen2.5-7B-Instruct** | 6/6 | 0/6 | **100.0%** ✅ |
+| **Llama-3.1-8B-Instruct** | 6/6 | 1/6 | **85.7%** ⚠️ |
+| **gemma-2-9b-it** | 3/6 | 4/6 | **42.9%** ❌ |
 
 **결론**: Qwen이 가장 안정적이며 모든 테스트를 통과했습니다.
 
 ### 1.3 성능 지표 비교
 
 #### 1.3.1 감성 분석 (단일)
+
+입력
+
+{
+  "restaurant_id": 1,
+  "reviews": [
+    {
+      "id": 1,
+      "restaurant_id": 1,
+      "member_id": 100,
+      "group_id": 200,
+      "subgroup_id": 300,
+      "content": "음식이 맛있네요! 또 가고싶어요!",
+      "is_recommended": true,
+      "created_at": "2024-01-01T12:00:00",
+      "updated_at": "2024-01-01T12:00:00",
+      "deleted_at": null
+    }
+  ]
+}
+
+출력
+
+{
+  "restaurant_id": 1,
+  "positive_count": 3,
+  "negative_count": 2,
+  "total_count": 5,
+  "positive_ratio": 60,
+  "negative_ratio": 40
+}
 
 | 모델 | 평균 (초) | P95 (초) | P99 (초) | 목표 달성 | 처리량 (req/s) |
 |------|----------|----------|----------|-----------|----------------|
@@ -52,6 +93,65 @@
 - **gemma-2-9b-it**: 목표 대비 약 7-10배 느림, 목표 미달
 
 #### 1.3.2 배치 감성 분석 (10개 레스토랑)
+
+입력
+
+{
+  "restaurants": [
+    {
+      "restaurant_id": 1,
+      "reviews": [
+        {
+          "id": 1,
+          "restaurant_id": 1,
+          "member_id": 100,
+          "content": "음식이 맛있네요!",
+          "is_recommended": true,
+          "created_at": "2024-01-01T12:00:00"
+        }
+      ]
+    },
+    {
+      "restaurant_id": 2,
+      "reviews": [
+        {
+          "id": 2,
+          "restaurant_id": 2,
+          "member_id": 101,
+          "content": "서비스가 좋아요!",
+          "is_recommended": true,
+          "created_at": "2024-01-01T12:00:00"
+        }
+      ]
+    }
+  ],
+  "max_tokens_per_batch": 4000
+}
+
+출력
+
+{
+  "results": [
+    {
+      "restaurant_id": 1,
+      "positive_count": 3,
+      "negative_count": 2,
+      "total_count": 5,
+      "positive_ratio": 60,
+      "negative_ratio": 40
+    },
+    {
+      "restaurant_id": 2,
+      "positive_count": 4,
+      "negative_count": 1,
+      "total_count": 5,
+      "positive_ratio": 80,
+      "negative_ratio": 20
+    }
+  ]
+}
+
+
 
 | 모델 | 평균 (초) | 목표 범위 | 목표 달성 | 처리량 (req/s) |
 |------|----------|----------|-----------|----------------|
@@ -68,6 +168,53 @@
 
 #### 1.3.3 리뷰 요약
 
+입력
+
+{
+  "restaurant_id": 1,
+  "positive_query": "맛있다 좋다 만족",
+  "negative_query": "맛없다 별로 불만",
+  "limit": 10,
+  "min_score": 0.0
+}
+
+출력
+
+{
+  "restaurant_id": "res_1234",
+  "overall_summary": "가츠동과 빠른 회전이 장점인 반면, 음식이 다소 짜고 일부 메뉴는 만족스럽지 않다.",
+  "positive_reviews": [
+    {
+      "id": 1,
+      "restaurant_id": 1,
+      "member_id": 100,
+      "group_id": 200,
+      "subgroup_id": 300,
+      "content": "점심시간이라 사람이 많았지만 생각보다 빨리 나왔다.",
+      "is_recommended": true,
+      "created_at": "2026-01-03T12:10:00",
+      "updated_at": "2026-01-03T12:10:00",
+      "deleted_at": null
+    }
+  ],
+  "negative_reviews": [
+    {
+      "id": 2,
+      "restaurant_id": 1,
+      "member_id": 101,
+      "group_id": 201,
+      "subgroup_id": 301,
+      "content": "가츠동은 괜찮았는데 다른 메뉴는 좀 애매했다.",
+      "is_recommended": false,
+      "created_at": "2026-01-03T12:12:00",
+      "updated_at": "2026-01-03T12:12:00",
+      "deleted_at": null
+    }
+  ],
+  "positive_count": 3,
+  "negative_count": 2
+}
+
 | 모델 | 평균 (초) | P95 (초) | P99 (초) | 목표 달성 | 처리량 (req/s) |
 |------|----------|----------|----------|-----------|----------------|
 | **Qwen2.5-7B-Instruct** | **0.629** | **0.639** | **0.639** | ✅ 모두 달성 | 1.59 |
@@ -82,6 +229,90 @@
 
 #### 1.3.4 배치 리뷰 요약
 
+입력
+
+{
+  "restaurants": [
+    {
+      "restaurant_id": 1,
+      "positive_reviews": [
+        {
+          "id": 1,
+          "restaurant_id": 1,
+          "content": "음식이 맛있네요!",
+          "is_recommended": true
+        }
+      ],
+      "negative_reviews": [
+        {
+          "id": 2,
+          "restaurant_id": 1,
+          "content": "서비스가 아쉽네요",
+          "is_recommended": false
+        }
+      ]
+    },
+    {
+      "restaurant_id": 2,
+      "positive_reviews": [
+        {
+          "id": 3,
+          "restaurant_id": 2,
+          "content": "가격이 합리적이에요!",
+          "is_recommended": true
+        }
+      ],
+      "negative_reviews": []
+    }
+  ],
+  "max_tokens_per_batch": 4000
+}
+
+출력
+
+{
+  "results": [
+    {
+      "restaurant_id": 1,
+      "overall_summary": "음식은 좋지만 서비스 개선이 필요합니다.",
+      "positive_reviews": [
+        {
+          "id": 1,
+          "restaurant_id": 1,
+          "content": "음식이 맛있네요!",
+          "is_recommended": true
+        }
+      ],
+      "negative_reviews": [
+        {
+          "id": 2,
+          "restaurant_id": 1,
+          "content": "서비스가 아쉽네요",
+          "is_recommended": false
+        }
+      ],
+      "positive_count": 1,
+      "negative_count": 1
+    },
+    {
+      "restaurant_id": 2,
+      "overall_summary": "가격이 합리적입니다.",
+      "positive_reviews": [
+        {
+          "id": 3,
+          "restaurant_id": 2,
+          "content": "가격이 합리적이에요!",
+          "is_recommended": true
+        }
+      ],
+      "negative_reviews": [],
+      "positive_count": 1,
+      "negative_count": 0
+    }
+  ]
+}
+
+
 | 모델 | 상태 | 평균 (초) | 목표 범위 | 목표 달성 |
 |------|------|----------|----------|-----------|
 | **Qwen2.5-7B-Instruct** | ✅ 통과 | 83.05 | 5.0-10.0초 | ❌ 미달 (8배 초과) |
@@ -95,6 +326,76 @@
 - **Llama-3.1-8B-Instruct와 gemma-2-9b-it**: 테스트 자체가 실패
 
 #### 1.3.5 강점 추출
+
+입력
+
+{
+  "restaurant_id": 123,
+  "strength_type": "both",
+  "category_filter": 1,
+  "region_filter": "서울",
+  "price_band_filter": "중",
+  "top_k": 10,
+  "max_candidates": 300,
+  "months_back": 6,
+  "min_support": 5
+}
+
+출력
+
+{
+  "restaurant_id": 123,
+  "strength_type": "both",
+  "strengths": [
+        {
+      "aspect": "불맛",
+      "claim": "유자라멘 국물이 진하다는 언급이 많음",
+      "strength_type": "distinct",
+      "support_count": 17,
+      "support_ratio": 0.85,
+      "distinct_score": 0.42,
+      "closest_competitor_sim": 0.58,
+      "closest_competitor_id": 456,
+      "evidence": [
+        {
+          "review_id": "rev_1",
+          "snippet": "숫불향이 진해서 맛있어요...",
+          "rating": 5.0,
+          "created_at": "2026-01-01T00:00:00"
+        },
+        {
+          "review_id": "rev_5",
+          "snippet": "불맛이 강해서 고기 맛이 살아있어요...",
+          "rating": 4.5,
+          "created_at": "2026-01-15T00:00:00"
+        }
+      ],
+      "final_score": 15.2
+    },
+    {
+      "aspect": "서비스",
+      "claim": "직원이 친절하고 웨이팅이 빠름",
+      "strength_type": "representative",
+      "support_count": 25,
+      "support_ratio": 0.92,
+      "distinct_score": null,
+      "closest_competitor_sim": null,
+      "closest_competitor_id": null,
+      "evidence": [
+        {
+          "review_id": "rev_10",
+          "snippet": "직원이 친절해서 인상이 좋았어요...",
+          "rating": 5.0,
+          "created_at": "2026-01-20T00:00:00"
+        }
+      ],
+      "final_score": 8.5
+        }
+      ],
+  "total_candidates": 300,
+  "validated_count": 5,
+}
+
 
 | 모델 | 상태 | 평균 (초) | P95 (초) | P99 (초) | 목표 달성 |
 |------|------|----------|----------|----------|-----------|
@@ -116,6 +417,41 @@
 - **gemma-2-9b-it**: 테스트 실패
 
 #### 1.3.7 리뷰 이미지 검색
+
+입력
+
+{
+  "query": "분위기 좋다",
+  "restaurant_id": 1,
+  "limit": 10,
+  "min_score": 0.0,
+  "expand_query": null
+}
+
+출력
+
+{
+  "results": [
+    {
+      "restaurant_id": 1,
+      "review_id": 1,
+      "image_url": "http://localhost:8000/image1.jpeg",
+      "review": {
+        "id": 1,
+        "restaurant_id": 1,
+        "member_id": 100,
+        "group_id": 200,
+        "subgroup_id": 300,
+        "content": "분위기가 좋아요!",
+        "is_recommended": true,
+        "created_at": "2026-01-03T12:10:00",
+        "updated_at": "2026-01-03T12:10:00",
+        "deleted_at": null
+      }
+    }
+  ],
+  "total": 1
+}
 
 | 모델 | 상태 | 평균 (초) | P95 (초) | P99 (초) | 목표 달성 |
 |------|------|----------|----------|----------|-----------|
