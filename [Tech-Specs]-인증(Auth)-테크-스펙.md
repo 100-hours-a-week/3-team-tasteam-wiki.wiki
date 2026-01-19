@@ -132,7 +132,7 @@ flowchart LR
 
   OAUTH --> OP["OAuth Provider<br/>Authorize/Token"]
   OAUTH --> PRS["Provider Resource Server<br/>User Info"]
-  OAUTH --> OAUTH_REPO["OAuthMember Repository<br/>RDB"]
+  OAUTH --> OAUTH_REPO["MemberOAuthAccount Repository<br/>RDB"]
 
   JWT --> MEMBER_REPO["Member Repository<br/>RDB"]
   JWT --> REFRESH_STORE["RefreshToken Store(RTR)<br/>RDB"]
@@ -361,24 +361,7 @@ sequenceDiagram
 
 <br>
 
-### `oauth_members`
-
-| 컬럼 | 타입 | Nullable | 키 | 기본값 | 인덱스/제약 | 설명 |
-|---|---|---|---|---|---|---|
-| `id` | BIGINT | N | PK | AUTO_INCREMENT | - | OAuth 계정 식별자 |
-| `provider` | VARCHAR(255) | N | - | - | - | OAuth Provider |
-| `provider_id` | VARCHAR(255) | N | - | - | - | Provider 사용자 식별자 |
-| `member_id` | BIGINT | N | FK | - | FK(`member.id`) | `member.id` |
-| `created_at` | TIMESTAMP | N | - | - | - | 생성 시각 |
-
-**제약/인덱스**
--  `UNIQUE(provider, provider_id)`로 중복 가입/로그인을 방지한다.
-
-<br>
-
-### `member_oauth_account` (SQL.sql 기준)
-
-> 본 저장소 DDL(`SQL.sql`)에는 `oauth_members`가 아닌 `member_oauth_account`가 존재한다. (테이블명/컬럼명 정합성은 Open Questions에서 확정)
+### `member_oauth_account`
 
 | 컬럼 | 타입 | Nullable | 키 | 기본값 | 인덱스/제약 | 설명 |
 |---|---|---|---|---|---|---|
