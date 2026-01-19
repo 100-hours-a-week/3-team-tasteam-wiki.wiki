@@ -168,6 +168,7 @@ flowchart LR
 ```
 
 <br>
+
 ## **[3-3] 정책(Policy)**
 
 - 그룹 생성 정책
@@ -247,6 +248,7 @@ flowchart LR
 
 ---
 <br>
+
 ## **[3-4] 데이터베이스 스키마 (ERD)**
 
 - ERD: [ERD Cloud](https://www.erdcloud.com/d/TXZ3CApePpKwEyacT)
