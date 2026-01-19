@@ -585,8 +585,7 @@ erDiagram
     - body 스키마(요약)
       - `data.groupId`: number
       - `data.name`: string
-      - `data.logoImage.id`: string
-      - `data.logoImage.url`: string
+      - `data.logoImageUrl`: string
       - `data.address`: string
       - `data.detailAddress`: string | null
       - `data.emailDomain`: string | null
