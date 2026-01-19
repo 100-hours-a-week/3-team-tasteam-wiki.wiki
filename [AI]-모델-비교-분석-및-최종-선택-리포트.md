@@ -5,6 +5,7 @@
 **데이터셋**: KR3: Korean Restaurant Reviews with Ratings(https://www.kaggle.com/datasets/ninetyninenewton/kr3-korean-restaurant-reviews-with-ratings)  
 **테스트 데이터양**: 음식점 10개, 리뷰 200개(랜덤 샘플링)
 **테스트 환경**: RTX3090
+
 ---
 
 ## 목차
