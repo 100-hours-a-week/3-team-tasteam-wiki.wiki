@@ -21,9 +21,9 @@
 
 ### 1.1 평가 대상 모델
 
-- **Qwen/Qwen2.5-7B-Instruct** (qwen.json)
-- **meta-llama/Llama-3.1-8B-Instruct** (llama.json)
-- **google/gemma-2-9b-it** (gemma.json)
+- **Qwen/Qwen2.5-7B-Instruct** (결과 데이터: qwen.json)
+- **meta-llama/Llama-3.1-8B-Instruct** (결과 데이터: llama.json)
+- **google/gemma-2-9b-it** (결과 데이터: gemma.json)
 
 ### 1.2 전체 테스트 통과율
 
