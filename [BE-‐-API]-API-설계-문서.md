@@ -30,7 +30,7 @@
 - 인증 / 인가 정책
 - 에러 코드 규약
 
-### 👉 [API 설계 컨벤션/인터페이스 규약](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/API-%EC%84%A4%EA%B3%84-%EC%BB%A8%EB%B2%A4%EC%85%98-%EC%9D%B8%ED%84%B0%ED%8E%98%EC%9D%B4%EC%8A%A4-%EA%B7%9C%EC%95%BD)
+### 👉 [API 설계 컨벤션/인터페이스 규약](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EC%84%A4%EA%B3%84-%EC%BB%A8%EB%B2%A4%EC%85%98-%EC%9D%B8%ED%84%B0%ED%8E%98%EC%9D%B4%EC%8A%A4-%EA%B7%9C%EC%95%BD)
 
 <br>
 
