@@ -43,9 +43,9 @@ Git-Flow 기반으로 운영합니다.
 type/이슈ID/스코프-간단설명
 
 예)
-    - feat/#123/user-auth
-    - refactor/reservation-query-#98
-    - hotfix/booking-npe-#210
+    - feat/cicd
+    - refactor/group
+    - hotfix/security-and-auth
 ```
 
 ### 2.4 머지 전략
