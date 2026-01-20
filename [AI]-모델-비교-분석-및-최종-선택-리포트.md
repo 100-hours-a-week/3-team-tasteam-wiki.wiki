@@ -547,9 +547,9 @@ Language: Korean-centric
 
 ### 2.1 평가 대상 모델
 
-- **jhgan/ko-sbert-multitask** (sbert_results.json)
-- **dragonkue/BGE-m3-ko** (drag-bge-m3_results.json)
-- **upskyy/bge-m3-korean** (upskyy-bge-m3_results.json)
+- **jhgan/ko-sbert-multitask** (sbert_results.json) https://huggingface.co/jhgan/ko-sbert-multitask
+- **dragonkue/BGE-m3-ko** (drag-bge-m3_results.json) https://huggingface.co/dragonkue/BGE-m3-ko
+- **upskyy/bge-m3-korean** (upskyy-bge-m3_results.json) https://huggingface.co/zai-org/GLM-4.7
 
 ### 2.2 성능 지표 비교
 
