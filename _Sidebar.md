@@ -27,7 +27,7 @@
 
 ### [[협업 규칙]]
 
-### 
+### [커밋-브랜치 전략](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BCommon%5D-%EC%BB%A4%EB%B0%8B-%C2%B7-%EB%B8%8C%EB%9E%9C%EC%B9%98-%EC%BB%A8%EB%B2%A4%EC%85%98)
 
 ---
 
