@@ -1,7 +1,7 @@
 | 항목 | 내용 |
 |---|---|
 | 문서 제목 | File 모듈 테크 스펙 |
-| 문서 목적 | File 모듈 단위에서 구현/리뷰/테스트를 진행할 수 있도록 Presigned URL 기반 파일 업로드·생명주기·정리 정책을 명시하여 다른 도메인에서 재사용 가능하게 한다 |
+| 문서 목적 | File 모듈 단위에서 구현/리뷰/테스트를 진행할 수 있도록 Presigned URL 기반 파일 업로드·생명주기·정리 <br> 정책을 명시하여 다른 도메인에서 재사용 가능하게 한다 |
 | 작성 및 관리 | Tasteam File Squad |
 | 최초 작성일 | 2026.01.21 |
 | 최종 수정일 | 2026.01.21 |
@@ -33,7 +33,7 @@ File 모듈은 Review/Restaurant/기타 도메인의 업로드-저장 흐름과 
 
 ## **[1-3] 가설 (Hypothesis)**
 
-File에 대한 메타데이터·상태·정리 책임을 독립된 도메인(Image) 하나로 중앙집중화하면 도메인은 그저 `imageId`만 전달하도록 간소화되고, 결과적으로 업로드 방식 교체/미사용 이미지 정리/Soft Delete를 하나의 경로에서 일관되게 운영할 수 있다.
+File에 대한 메타데이터·상태·정리 책임을 독립된 도메인(Image) 하나로 중앙집중화하면 도메인은 그저 `fileUuid`만 전달하도록 간소화되고, 결과적으로 업로드 방식 교체/미사용 이미지 정리/Soft Delete를 하나의 경로에서 일관되게 운영할 수 있다.
 
 <br>
 
@@ -47,8 +47,10 @@ File에 대한 메타데이터·상태·정리 책임을 독립된 도메인(Ima
     - File 모듈의 책임은 오직 파일 객체(메타/상태/정리)이며 도메인 표현은 각 도메인에서 담당한다.
 - 파일 타입별 인코딩/압축(동영상 트랜스코딩, 실시간 리사이징)
     - 파일 저장은 S3 presigned + existing jobs로 유지하고, 전처리는 별도 파이프라인에서 처리한다.
+- 이미지 교체/수정(업데이트)
+    - 이미지 변경 요구는 기존 Image 삭제 + 신규 업로드 + DomainImage 재연결로 처리한다.
 - 도메인 내부의 엔티티 조작, 승인 흐름, 도메인 비즈니스 상태 머신
-    - File 모듈은 `imageId`를 도메인이 제공할 때만 상태를 `ACTIVE`로 전환하고 그 외 로직은 다루지 않는다.
+    - File 모듈은 `fileUuid`를 도메인이 제공할 때만 상태를 `ACTIVE`로 전환하고 그 외 로직은 다루지 않는다.
 
 ---
 
@@ -59,18 +61,19 @@ File에 대한 메타데이터·상태·정리 책임을 독립된 도메인(Ima
 - 모듈/책임 요약:
     - `File Upload API (Controller)` : 파일 메타데이터/목적을 수신하고 Image 생성 → Presigned POST 반환
     - `Image Lifecycle Service` : Image 상태(PENDING→ACTIVE→DELETED) 전환, 정리 스케줄, 도메인 연결 유효성 검증
-    - `Domain Image Gateway` : 각 도메인에서 받은 `imageId`와 도메인 식별자를 `DomainImage`로 Persist + `Image` 상태 업데이트
+    - `Domain Image Gateway` : 각 도메인에서 받은 `fileUuid`와 도메인 식별자를 `DomainImage`로 Persist + `Image` 상태 업데이트
     - `Storage Adapter (S3)` : Presigned POST 서명 생성, ACL/Expires 설정
-    - `Cleanup Scheduler` : TTL/배치 처리로 오래된 PENDING/DELETED 이미지 메타·S3 Object 제거
+    - `Cleanup Scheduler` : 배치 처리로 `deleted_at IS NOT NULL AND status=PENDING` 이미지 메타·S3 Object 제거
 - 주요 의존성:
     - PostgreSQL (Image, DomainImage, 상태 트랜잭션)
     - Amazon S3 (Presigned POST, Object TTL)
     - Scheduler/Job (Spring Scheduler 또는 Quartz) + Redis(중복 링크 트래킹, cleanup backoff)
     - CloudWatch/Datadog (latency, PENDING 누적 알람)
 - 핵심 흐름(요약):
-    - Presigned 요청 → Image(PENDING) 생성 → S3 Presigned 발급 → 클라이언트 업로드
-    - 도메인이 `imageId` 전달 → DomainImage 저장 + Image 상태 `ACTIVE`
-    - scheduler로 `PENDING` TTL 초과 rows 추출 → S3 cleanup → Image 상태 `DELETED`
+    - Presigned 요청 → Image(PENDING) 생성 + 외부 UUID(`file_uuid`, fileUuid) 발급(동시에 `storage_key`에 UUID 기반 key 생성) → S3 Presigned 발급 → 클라이언트 업로드
+    - 도메인이 `fileUuid` 전달 → DomainImage 저장 + Image 상태 `ACTIVE`
+    - scheduler로 `deleted_at IS NOT NULL AND status=PENDING` rows 추출 → S3 cleanup → Image 상태 `DELETED`
+- 이미지 변경 정책: Image 메타/파일은 immutable, 변경 필요 시 삭제 + 신규 업로드 + 재연결
 
 ```mermaid
 flowchart LR
@@ -96,12 +99,12 @@ flowchart LR
 
 **주요 테이블 요약**
 
-- `Image`: 실제 파일 메타/상태/스토리지 키 저장, 도메인과 독립
-- `DomainImage`: 도메인별 `imageId` 연결, 정렬 순서/연결 시간 기록
+- `Image`: 실제 파일 메타/상태/스토리지 키 저장, 외부와 공유되는 UUID `file_uuid`(fileUuid)를 포함하여 도메인과 독립
+- `DomainImage`: 도메인별 `fileUuid` 연결, 정렬 순서/연결 시간 기록
 
 **관계 요약**
 
-- `DomainImage.image_id -> Image.id (N:1, 삭제정책 CASCADE로 Image 삭제 시 링크 정리, 실제 도메인 삭제 시 DomainImage 먼저 제거)`
+- `DomainImage.image_id -> Image.id (N:1, 도메인 삭제 시 DomainImage 제거 후 Image는 deleted_at만 설정하고 배치 삭제)`
 
 **ERD(Mermaid, 선택)**
 
@@ -120,11 +123,12 @@ erDiagram
 | `file_name` | `varchar(256)` | N | - | 원본 파일명 | 길이 256 |
 | `file_size` | `bigint` | N | - | 바이트 단위 크기 | 양수 |
 | `file_type` | `varchar(64)` | N | - | MIME 타입 | `ENUM`(`image/jpeg`,...) |
-| `storage_key` | `varchar(512)` | N | - | S3 키 (uploads/temp/...) | `UNIQUE` |
+| `storage_key` | `varchar(512)` | N | - | S3 키 (`uploads/temp/<file_uuid>.<ext>` 등 UUID 기반 생성) | `UNIQUE` |
+| `file_uuid` | `uuid` | N | `uuid_generate_v4()` | 외부에서 사용하는 UUID 식별자(fileUuid, presigned 발급 시 생성, PostgreSQL UUID 타입 저장) | `UNIQUE`, `NOT NULL` |
 | `status` | `varchar(16)` | N | `'PENDING'` | `PENDING`, `ACTIVE`, `DELETED` | CHECK(`status IN (...)`) |
 | `created_at` | `timestamptz` | N | `now()` | 생성일 | -
 | `updated_at` | `timestamptz` | N | `now()` | 상태 변경 시 갱신 | 트리거/애플리케이션 |
-| `deleted_at` | `timestamptz` | Y | - | Soft Delete | NULL일 때 ACTIVE or PENDING |
+| `deleted_at` | `timestamptz` | Y | - | Soft Delete | `deleted_at IS NOT NULL AND status=PENDING`이면 배치 삭제 대상 |
 
 **주요 인덱스**
 
@@ -132,13 +136,13 @@ erDiagram
 |---|---|---|---|
 | `Image` | `idx_image_status_created_at` | `status, created_at` | PENDING→DELETED 청소, 상태 필터 |
 | `Image` | `uq_image_storage_key` | `storage_key` | S3 키 중복 방지 |
+| `Image` | `idx_image_file_uuid_cover` | `file_uuid` INCLUDE (`id`, `storage_key`) | 요약 DTO 조회 최적화(커버링 인덱스) |
 
 #### `DomainImage`
 
 | 컬럼 | 타입 | Nullable | 기본값 | 설명 | 제약/고려사항 |
 |---|---|---|---|---|---|
 | `id` | `bigint` | N | `nextval('domain_image_id_seq')` | 매핑 고유 ID | `PK` |
-| `domain_type` | `varchar(64)` | N | - | `REVIEW`, `RESTAURANT`, `PROMOTION` 등 | `ENUM` |
 | `domain_id` | `bigint` | N | - | 도메인 리소스 ID | `NOT NULL` |
 | `image_id` | `bigint` | N | - | `Image.id` | `FK`(`Image.id`) |
 | `sort_order` | `int` | Y | `0` | 정렬 순서 | 기본 0 |
@@ -158,7 +162,8 @@ erDiagram
 - **목차:**
     - [1] Presigned 업로드 생성 (POST /api/v1/files/uploads/presigned)
     - [2] 도메인 이미지 연결 (POST /api/v1/files/domain-links)
-    - [3] 이미지 상태 조회/변경 (GET /api/v1/files/{imageId})
+    - [3] 이미지 상세 조회 (GET /api/v1/files/{fileUuid})
+    - [4] 도메인용 이미지 요약 조회 (POST /api/v1/files/summary)
 
 <br>
 
@@ -199,8 +204,8 @@ erDiagram
         - headers: `Cache-Control: private, max-age=60`
         - body 스키마
             - `data.uploads[]`: array
-                - `imageId`: string - Image 테이블 PK(UUID 문자열)
-                - `objectKey`: string - S3 object key (`uploads/temp/<imageId>.jpg`)
+                - `fileUuid`: string - Image 테이블 `file_uuid` UUID (외부 식별자)
+                - `objectKey`: string - S3 object key (`uploads/temp/<fileUuid>.jpg`)
                 - `url`: string - S3 endpoint
                 - `fields`: object - Presigned POST form fields (policy, signature, content-type 등)
                 - `expiresAt`: string (ISO-8601) - 만료 시각
@@ -210,11 +215,11 @@ erDiagram
               "data": {
                 "uploads": [
                   {
-                    "imageId": "a3f1c9e0-7a9b-4e9c-bc2e",
-                    "objectKey": "uploads/temp/a3f1c9e0-7a9b-4e9c-bc2e.jpg",
+                    "fileUuid": "a3f1c9e0-7a9b-4e9c-bc2e-1f2c33aa9012",
+                    "objectKey": "uploads/temp/a3f1c9e0-7a9b-4e9c-bc2e-1f2c33aa9012.jpg",
                     "url": "https://my-bucket.s3.ap-northeast-2.amazonaws.com",
                     "fields": {
-                      "key": "uploads/temp/a3f1c9e0-7a9b-4e9c-bc2e.jpg",
+                      "key": "uploads/temp/a3f1c9e0-7a9b-4e9c-bc2e-1f2c33aa9012.jpg",
                       "policy": "base64-policy",
                       "x-amz-algorithm": "AWS4-HMAC-SHA256",
                       "x-amz-credential": "...",
@@ -228,13 +233,13 @@ erDiagram
               }
             }
             ```
-    - **처리 로직:**
+    - **처리 로직 (Image 엔티티 + UUID 생성은 Presigned 발급 시점에 이루어짐):**
         1. `purpose`/`files` 유효성/허용 개수 검사
-        2. 각 항목에 대해 Image `PENDING` 행 생성(`storage_key`, `status=PENDING`, `created_at`)
-        3. S3 Presigned POST policy + signature 생성 (key: `uploads/temp/<imageId>.<ext>`, content-type template)
-        4. 응답에 imageId/objectKey/fields/expiry 포함
+        2. 각 항목에 대해 Image `PENDING` 행 생성(`storage_key`, `file_uuid` UUID, `status=PENDING`, `created_at`) - 이 `file_uuid`가 외부에서 사용하는 `fileUuid`
+        3. S3 Presigned POST policy + signature 생성 (key: `uploads/temp/<fileUuid>.<ext>`, content-type template)
+        4. 응답에 fileUuid/objectKey/fields/expiry 포함
     - **트랜잭션 관리:** Image 행 생성은 DB 트랜잭션 안, S3 Presigned 서명은 외부 호출(트랜잭션 밖)
-    - **동시성/멱등성:** 동일 파일 메타로 중복 호출 시 새로운 `imageId` 생성 → 클라이언트 UUID로 구분(도메인에서 중복 필터링)
+    - **동시성/멱등성:** 동일 파일 메타로 중복 호출 시 새로운 `fileUuid` 생성 → 클라이언트 UUID로 구분(도메인에서 중복 필터링)
     - **에러 코드:** `INVALID_REQUEST`, `FILE_SIZE_LIMIT_EXCEEDED`, `INTERNAL_SERVER_ERROR`
 
 <br>
@@ -252,14 +257,14 @@ erDiagram
         - 스키마
             - `domainType`: string (필수, 제약: `ENUM("REVIEW","RESTAURANT","PROMOTION")`)
             - `domainId`: number (필수, >0) - 도메인 리소스 ID
-            - `imageId`: string (필수) - Presigned API에서 받은 imageId
+            - `fileUuid`: string (필수) - Presigned API에서 받은 fileUuid
             - `sortOrder`: number (선택, 기본 0, >=0) - 노출 순서
         - 예시(JSON)
             ```json
             {
               "domainType": "REVIEW",
               "domainId": 123,
-              "imageId": "a3f1c9e0-7a9b-4e9c-bc2e",
+              "fileUuid": "a3f1c9e0-7a9b-4e9c-bc2e-1f2c33aa9012",
               "sortOrder": 0
             }
             ```
@@ -269,33 +274,33 @@ erDiagram
             - `data.domainImageId`: number - 생성된 매핑 ID
             - `data.imageStatus`: string - 처리 결과 (`ACTIVE`)
     - **처리 로직:**
-        1. `imageId` 존재 검사 및 `status = PENDING` 확인
-        2. (_중요_) `DomainImage` 유니크 제약을 위해 `domainType+domainId+imageId`로 락/UPSERT
+        1. `fileUuid` 존재 검사 및 `status = PENDING` 확인
+        2. (_중요_) `fileUuid`로 `Image.id` 조회 후 `domainType+domainId+image_id` 유니크 제약으로 락/UPSERT
         3. `DomainImage` 행 생성 또는 업데이트 (`sortOrder`, `created_at`)
         4. Image 상태 `ACTIVE`로 업데이트, `updated_at` 갱신
     - **트랜잭션 관리:** DB 트랜잭션 내부에서 DomainImage 생성 + Image 상태 갱신; 외부 호출 없음
-    - **동시성/멱등성:** `domain_links`는 `domainType+domainId+imageId` unique; 중복 요청은 `ON CONFLICT DO NOTHING` 후 Image 상태 idempotent
+    - **동시성/멱등성:** `domain_links`는 `domainType+domainId+image_id` unique; 중복 요청은 `ON CONFLICT DO NOTHING` 후 Image 상태 idempotent
     - **에러 코드:** `RESOURCE_NOT_FOUND`, `FILE_CONFLICT`, `FILE_NOT_ACTIVE`, `INTERNAL_SERVER_ERROR`
 
 <br>
 
-### **[3-3-3] 이미지 상태 조회/변경**
+### **[3-3-3] 이미지 상세 조회**
 
 - **API 명세:**
-    - `GET /api/v1/files/{imageId}`
+    - `GET /api/v1/files/{fileUuid}`
     - API 문서 링크: `/docs/files#get-image-status`
 - **권한:**
     - 내부 모듈, cleanup job, 운영 도구 (관리자 API 토큰)
 - **구현 상세:**
     - **요청**
         - Path Param
-            - `imageId`: string (필수) - Image UUID
+            - `fileUuid`: string (필수) - Image fileUuid(UUID)
         - Headers
             - `X-Client-Request-Id`: string (선택) - 추적용
-    - **응답**
+    - **응답** (상세 DTO: 기존처럼 모든 정보 반환)
         - status: `200`
         - body
-            - `data.imageId`: string
+            - `data.fileUuid`: string
             - `data.status`: string (`PENDING`, `ACTIVE`, `DELETED`)
             - `data.purpose`: string
             - `data.createdAt`: string (ISO)
@@ -304,9 +309,62 @@ erDiagram
         1. Image 행 조회
         2. DomainImage 목록 조회 (필요 시 제한)
         3. DTO 매핑 및 반환
+    - **비고:** Image 메타/파일 변경 API는 제공하지 않으며 변경이 필요하면 삭제 후 신규 업로드로 처리
     - **트랜잭션 관리:** 조회 전용(읽기 전용 트랜잭션)
     - **동시성/멱등성:** 조회는 멱등, cleanup job에서 상태를 최신값(`updated_at`) 비교
     - **에러 코드:** `RESOURCE_NOT_FOUND`, `INTERNAL_SERVER_ERROR`
+
+<br>
+
+### **[3-3-4] 도메인용 이미지 요약 조회**
+
+- **API 명세:**
+    - `POST /api/v1/files/summary`
+    - API 문서 링크: `/docs/files#summary`
+- **권한:**
+    - 도메인 내부 서비스 (서비스 계정 인증)
+- **구현 상세:**
+    - **요청**
+        - content-type: `application/json`
+        - 스키마
+            - `fileUuids`: array (필수, minItems=1, maxItems=100) - 조회 대상 fileUuid 목록
+        - 예시(JSON)
+            ```json
+            {
+              "fileUuids": [
+                "a3f1c9e0-7a9b-4e9c-bc2e-1f2c33aa9012",
+                "b92d0c11-0d2b-4c23-8c2a-1f2c33aa9012"
+              ]
+            }
+            ```
+    - **응답** (요약 DTO: 다른 도메인 사용 전용)
+        - status: `200`
+        - body
+            - `data.items[]`: array
+                - `id`: number - Image 테이블 내부 PK
+                - `fileUuid`: string - 외부 식별자
+                - `url`: string - 내부에서 `baseUrl + objectKey`로 조합한 이미지 URL
+        - 예시(JSON)
+            ```json
+            {
+              "data": {
+                "items": [
+                  {
+                    "id": 101,
+                    "fileUuid": "a3f1c9e0-7a9b-4e9c-bc2e-1f2c33aa9012",
+                    "url": "https://cdn.example.com/uploads/temp/a3f1c9e0-7a9b-4e9c-bc2e-1f2c33aa9012.jpg"
+                  }
+                ]
+              }
+            }
+            ```
+    - **처리 로직:**
+        1. `fileUuids` 입력 검증 및 길이 제한
+        2. Image 조회 (`file_uuid`, `id`, `storage_key`)
+        3. `url = baseUrl + storage_key` 조합 후 DTO 매핑
+    - **트랜잭션 관리:** 조회 전용(읽기 전용 트랜잭션)
+    - **동시성/멱등성:** 조회는 멱등, 캐시 가능(`fileUuid` 기준)
+    - **에러 코드:** `INVALID_REQUEST`, `RESOURCE_NOT_FOUND`, `INTERNAL_SERVER_ERROR`
 
 <br>
 
@@ -315,7 +373,7 @@ erDiagram
 | code | status | 의미(요약) | retryable | 비고 |
 |---|---:|---|---|---|
 | `INVALID_REQUEST` | 400 | 요청 validation 실패 | no | errors[] 포함 |
-| `FILE_NOT_FOUND` | 404 | imageId가 없음 | no | 클라이언트 재요청 시 imageId 재발급 |
+| `FILE_NOT_FOUND` | 404 | fileUuid가 없음 | no | 클라이언트 재요청 시 fileUuid 재발급 |
 | `FILE_CONFLICT` | 409 | 동일 도메인-이미지 연결 이미 존재 | no | domain_links unique constraint |
 | `INTERNAL_SERVER_ERROR` | 500 | 서버 오류(DB/S3) | yes | 복구/재시도 후 재검증 |
 
@@ -340,12 +398,14 @@ erDiagram
 - **성능:**
     - Presigned 발급 서비스의 p95 ≤ 300ms를 유지하기 위해 DB row 생성과 S3 서명을 병렬화하고, 5건 이하의 파일 묶음 기준으로 request batching 처리.
     - 도메인 이미지를 조회할 때는 Review/Restaurant 본문을 DB Join하지 않고 `Image` ID만 조회 → 애플리케이션 In-memory Join으로 1,000개 미만 이미지까지 처리.
+    - 도메인용 요약 조회는 `file_uuid` 커버링 인덱스(`id`, `storage_key` 포함)를 사용해 테이블 접근을 최소화한다.
 - **결제 연동 안정성:** (File 모듈은 결제 연동 없지만 외부 S3 의존성)
     - S3 presigned POST 요청은 2초 타임아웃, 3회 exponential backoff retry, 실패 시 client-visible error 리턴(413/503).
     - presigned fields에는 secret/key를 로그에 남기지 않고, CloudWatch 지표로 5xx 빈도 측정.
 - **데이터 정합성:**
     - DomainImage 삽입 + Image 상태 ACTIVE를 단일 트랜잭션으로 묶어 미연의 상태 불일치(Active인데 연결되지 않음) 방지.
-    - cleanup job은 업데이트된 `updated_at`/`status` 기준으로만 `PENDING`으로 간주.
+    - Image 메타데이터는 불변으로 취급하며 변경 요청은 삭제 + 신규 업로드 + 재연결로만 처리.
+    - cleanup job은 `deleted_at IS NOT NULL AND status=PENDING` 조건으로만 삭제 대상을 선정.
 - **보안:**
     - Presigned form fields 중 secret, signature, bucket 등은 로그에 적지 않고 masking 처리.
     - `storage_key`는 IAM role이 생성한 키 기반 구조(`uploads/temp/<UUID>.<ext>`)로 고정하여 이름 주입 공격 방지.
@@ -355,11 +415,11 @@ erDiagram
 ## **[4-2] 리스크 및 대응 (Risks & Mitigations)**
 
 - **리스크:** 클라이언트가 Presigned URL을 발급받고 도메인에 연결하지 않으면 `PENDING` 이미지가 누적되어 스토리지/비용이 증가할 수 있다.  
-  **제안:** 24시간 TTL을 가진 cleanup scheduler를 두고 `PENDING` 상태의 Image는 TTL 초과 시 `DELETED`로 전환, S3 오브젝트 삭제.  
+  **제안:** 24시간 TTL을 가진 cleanup scheduler를 두고 TTL 초과 시 `deleted_at`을 설정한 뒤 `deleted_at IS NOT NULL AND status=PENDING` 대상만 배치 삭제(S3 오브젝트 삭제, 상태 `DELETED` 전환).  
   **관측:** `Image` 테이블에서 `status=PENDING` rows 비율 > 0.5% → **대응:** Cleanup job 가동 + SNS/Slack 알람 설정 (Owner: `@devon`, Due: 2026.01.20)
 
-- **리스크:** 동일 `imageId`를 중복 연결하거나 여러 도메인이 동시에 처리할 때 `DomainImage` 중복/데이터 정합성 오류.  
-  **제안:** `domainType+domainId+imageId` unique constraint + `ON CONFLICT DO NOTHING` 및 상태 업데이트는 `where status=PENDING` 조건을 추가하여 idempotent하게 처리.  
+- **리스크:** 동일 `fileUuid`를 중복 연결하거나 여러 도메인이 동시에 처리할 때 `DomainImage` 중복/데이터 정합성 오류.  
+  **제안:** `domainType+domainId+image_id` unique constraint + `ON CONFLICT DO NOTHING` 및 상태 업데이트는 `where status=PENDING` 조건을 추가하여 idempotent하게 처리.  
   **관측:** `domain_image` 테이블에서 duplicate key violation 발생 → **대응:** alert + 자동 retry 로직 (Owner: `@ImGdevel`, Due: 2026.01.18)
 
 <br>
@@ -372,7 +432,8 @@ erDiagram
 - **이 도메인에서 테스트해야 하는 것**
     - Presigned API: metadata validation/ PENDING row + S3 form 생성이 동시에 이뤄지는지
     - DomainImage 연결: `status=PENDING`에서 `ACTIVE` 전환, 중복 요청에 대해 idempotent 동작
-    - Cleanup job: TTL 이후 `PENDING` → `DELETED`, S3 object 삭제 호출
+    - 도메인용 요약 조회: `fileUuid` 목록 입력에 대해 `id`, `fileUuid`, `url`만 반환되는지
+    - Cleanup job: `deleted_at IS NOT NULL AND status=PENDING` 대상만 S3 object 삭제 및 `DELETED` 전환
     - 외부 연동: S3 서명 생성 실패(권한 부족/timeout) 시 내부 에러 핸들링
 
 - **테스트에 필요한 준비물(추가해야 하는 것)**
@@ -384,11 +445,12 @@ erDiagram
 - **핵심 시나리오**
     1. Given Presigned 요청, When metadata valid, Then `Image(PENDING)` + S3 fields 반환 (p95 latency asserts)
     2. Given domain 연결 요청, When Image exists & status=PENDING, Then `DomainImage` 생성 + `Image` 상태 `ACTIVE`
-    3. Given cleanup job run after TTL, When `status=PENDING` rows older than 24h, Then `status=DELETED` + S3 delete invoked
+    3. Given cleanup job run after TTL, When `deleted_at IS NOT NULL AND status=PENDING`, Then `status=DELETED` + S3 delete invoked
+    4. Given 이미지 변경 필요, When 기존 DomainImage 삭제 후 신규 fileUuid로 재연결, Then 기존 Image는 deleted_at 설정 후 배치 대상이고 신규 Image만 ACTIVE
 
 - **예외/경계 케이스**
     - `files` 배열이 0개이거나 `size` 초과 → `INVALID_REQUEST`
-    - `imageId` 없는 채 연결 → `FILE_NOT_FOUND`
+    - `fileUuid` 없는 채 연결 → `FILE_NOT_FOUND`
     - cleanup job에서 S3 delete 실패 (retry/backoff)
 
 <br>
@@ -410,7 +472,8 @@ erDiagram
     - `ACTIVE`: DomainImage에 연결되어 실제 도메인에서 사용 중
     - `DELETED`: cleanup job 또는 도메인 삭제로 Soft Delete된 상태
 - **Image:** File 모듈에서 관리하는 파일 메타/상태 개체
-- **DomainImage:** 특정 도메인의 `imageId`와 정렬 정보를 묶는 매핑 엔티티
+- **file_uuid (`fileUuid`)**: 외부/도메인 간에 공유되는 UUID 식별자, Presigned 발급 시 Image 테이블에 쓰이면서 `fileUuid` 응답에 사용
+- **DomainImage:** 특정 도메인의 `fileUuid`와 정렬 정보를 묶는 매핑 엔티티
 - **Presigned POST:** AWS S3가 발급하는 form-data 기반 업로드 인증 정보
 
 <br>
