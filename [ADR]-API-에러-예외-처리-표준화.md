@@ -420,6 +420,7 @@ public class GlobalExceptionHandler {
 ### B-3) (아이디어) Swagger 문서화를 위한 API별 에러 집합
 
 ```java
+
 /**
  * Swagger API 응답 설명을 위한 Enum
  * 각 API별로 발생 가능한 에러 코드를 정의
@@ -456,4 +457,27 @@ public enum SwaggerErrorResponseDescription {
 	}
 }
 
+======
+
+@Tag(name = "유저 API")
+public interface UserControllerDocs {
+
+    @Operation(
+        summary = "내 사용자 정보 조회",
+        description = "사용자가 가지고 있는 토큰 기반으로 사용자 정보를 조회합니다.",
+        security = @SecurityRequirement(name = "JWT")
+    )
+    @CustomExceptionDescription(SwaggerResponseDescription.USER_DETAIL). /// 여기서 에러 정의
+    SuccessRes<UserDetailRes> getProfile(@CurrentUser Long userId);
+
+.....
+
+}
+
 ```
+
+
+<img width="867" height="664" alt="스크린샷 2026-01-21 15 17 21" src="https://github.com/user-attachments/assets/3c8e5504-c992-48df-a24d-9c920e36574d" />
+
+
+
