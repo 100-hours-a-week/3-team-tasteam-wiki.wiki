@@ -476,6 +476,7 @@ public interface UserControllerDocs {
 
 ```
 
+### 실제 에러코드가 Swagger에 반영됨
 
 <img width="867" height="664" alt="스크린샷 2026-01-21 15 17 21" src="https://github.com/user-attachments/assets/3c8e5504-c992-48df-a24d-9c920e36574d" />
 
