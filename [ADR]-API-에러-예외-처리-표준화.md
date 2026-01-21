@@ -41,7 +41,7 @@
 - 내가 느낀 우려
   - `ErrorCode`/`ErrorMessage`/`Exception`/`Handler`로 정보가 분산됨(추가/변경 시 누락 위험)
   - 도메인별 에러가 늘어날수록 “예외 클래스 폭증” 가능성
-  - Validation 처리에서 “첫 필드 에러만 반환”하는 패턴은 UX가 떨어질 수 있음(현재 예시 코드 기준)
+
 
 ### 옵션 B) `ErrorCode`(status+message) + `BusinessException`(단일 래퍼) + ResponseEntity
 
@@ -56,7 +56,7 @@
   - 도메인별 에러 확장이 비교적 자연스러움(도메인 enum 추가)
   - Validation 에러를 리스트로 내려주기 쉬움
 - 내가 느낀 우려
-  - `message`를 `ErrorCode`에 고정하면 i18n/문구 A/B 테스트/표현 변경에 대한 결합도가 커질 수 있음
+  - `message` + `HttpStatus`를 `ErrorCode`에 고정하면 i18n/문구 A/B 테스트/표현 변경에 대한 결합도가 커질 수 있음
   - “정말로 예외 클래스가 1종(비즈니스)으로 충분한지” 혹은 세분화가 필요한지 고민됨
 
 ## 비교 관점
