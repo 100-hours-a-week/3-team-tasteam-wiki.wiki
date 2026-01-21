@@ -271,7 +271,7 @@ public class GlobalExceptionHandler {
 
 ---
 
-## 부록 B. 옵션 B 코드 스케치 (현재 정리본)
+## 부록 B. 옵션 B 코드 스케치
 
 ```java
 package com.tasteam.core.exception;
