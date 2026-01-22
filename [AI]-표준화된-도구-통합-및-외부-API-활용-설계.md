@@ -310,8 +310,6 @@ if Config.USE_GPU and torch.cuda.is_available():
 
 1. **다양한 상용 API 통합 필요 시**
    - OpenAI, Anthropic, Google 등 여러 LLM API 동시 사용
-   - 이미지 생성 API (DALL-E, Midjourney 등)
-   - 음성 합성 API (TTS)
 
 2. **복잡한 도구 체인 구성 시**
    - 여러 도구를 순차적으로 호출하는 워크플로우
