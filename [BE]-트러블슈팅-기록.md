@@ -39,7 +39,7 @@ Java `Serializable`을 구현한 객체이므로
 ## BigDecimal 정밀도/스케일 트러블 슈팅
 
 * 해결 일자 : 26.01.22
-* 작성자 : @GY102912
+* 작성자 : [jian](https://github.com/GY102912)  
 * 관련 커밋 : #20
 
 ### 문제
