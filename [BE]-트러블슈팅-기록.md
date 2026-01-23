@@ -1,0 +1,99 @@
+## 📌 목차
+- [OAuth2 인증 요청 쿠키 역직렬화 실패](#oauth2-인증-요청-쿠키-역직렬화-실패)
+- [BigDecimal 정밀도/스케일 트러블 슈팅](#bigdecimal-정밀도스케일-트러블-슈팅)
+- [PostGIS 확장 + 검색 테이블 세팅](#postgis-확장--검색-테이블-세팅)
+
+---
+
+## OAuth2 인증 요청 쿠키 역직렬화 실패
+
+- 해결 일자 : 26.01.22  
+- 작성자 : 
+- 관련 커밋 : 
+
+### 문제
+`oauth2_auth_request` 쿠키를 Jackson으로 역직렬화할 때  
+`Serialization failed` (또는 `Deserialization failed`) 예외가 발생했습니다.
+
+Spring Security의 `OAuth2AuthorizationRequest`는  
+Java `Serializable`을 구현한 객체이므로  
+**Jackson 대신 Java 직렬화/역직렬화 방식**을 사용해야 합니다.
+
+### 적용된 변경
+`SerializationUtil`에서 Jackson `ObjectMapper`를 제거하고  
+`SerializationUtils.serialize()` / `SerializationUtils.deserialize()`  
+(Java 직렬화) 방식으로 교체했습니다.
+
+이를 통해 쿠키에 저장된 바이트 배열을 안정적으로 복원할 수 있습니다.
+
+### 주의
+기존 방식(Jackson 직렬화)으로 저장된 쿠키는 더 이상 읽을 수 없습니다.  
+→ 브라우저의 `oauth2_auth_request`, `redirect_uri` 쿠키 삭제 후 재시도 필요
+
+### 참고
+- `app-api/src/main/java/com/tasteam/global/utils/SerializationUtil.java`
+  - `SerializationUtils` 기반 직렬화/역직렬화 구현
+
+---
+
+## BigDecimal 정밀도/스케일 트러블 슈팅
+
+* 해결 일자 : 26.01.22
+* 관련 커밋 : #20
+
+### 문제
+
+긍정 리뷰 비율과 같은 도메인 값에 double 타입을 사용하면서 precision, scale을 함께 지정해 스키마를 정의하려 했고, 이로 인해
+scale has no meaning for SQL floating point types 오류가 발생했습니다.
+DOUBLE/FLOAT 계열은 고정 소수점 개념이 없어 scale을 적용할 수 없으며, 값의 허용 범위 또한 DB 차원에서 보장되지 않는 문제가 있었습니다.
+
+### 적용된 변경
+
+* 비율/점수처럼 **정확한 자릿수와 범위가 중요한 값**의 타입을 double → BigDecimal로 변경
+* DB 컬럼을 NUMERIC(precision, scale)로 정의하여 **도메인 허용 범위**를 스키마에서 강제
+
+### 주의
+
+* new BigDecimal(double) 생성자는 부동소수점 오차를 그대로 가져오므로 사용 금지
+  (BigDecimal.valueOf() 또는 문자열 생성자 사용)
+* 값 비교 시 equals()는 scale까지 비교하므로 사용 주의
+  (의미적 값 비교는 compareTo() 사용)
+
+### 참고
+
+* DB는 계산이 아닌 **도메인 불변식(허용 범위) 보장** 역할만 담당
+* 비율에서 퍼센트 변환은 애플리케이션 코드에서 처리
+
+---
+
+## PostGIS 확장 + 검색 테이블 세팅
+
+* 해결 일자 : 26.01.22
+* 관련 커밋 : #20
+
+### 문제
+- ERROR: type "geometry" does not exist
+- ERROR: relation "restaurant" does not exist
+
+검색 도메인에서는 PostGIS가 활성화된 PostgreSQL과 restaurant, member_serach_history 같은 테이블이 필요하지만, Docker Compose로 띄운 postgres:17에는 PostGIS가 기본 포함되어 있지 않고 데이터베이스가 비어 있습니다.
+
+### 해결 절차
+1. 로컬 PostgreSQL 컨테이너에 접속
+   
+bash
+   docker-compose -f docker-compose.local.yml exec db psql -U tasteam -d tasteam
+
+2. PostGIS 확장 활성화
+   
+sql
+   CREATE EXTENSION IF NOT EXISTS postgis;
+
+3. 테이블 생성
+   - app-api에서 사용하는 마이그레이션(Flyway/Liquibase 또는 SQL) 명령을 실행하거나, 수동 SQL(DDL)을 먼저 적용해서 restaurant, member_serach_history 등 테이블을 생성합니다.
+   - 예: ./gradlew -p app-api flywayMigrate (프로젝트에 flyway 설정이 있는 경우)
+4. 애플리케이션 재시작
+   - PostGIS와 테이블이 준비된 상태에서 spring.jpa.database-platform=org.hibernate.spatial.dialect.postgis.PostgisDialect를 사용하는 API를 기동합니다.
+
+### 참고
+- docker-compose.local.yml의 DB는 외부 포트 5432로 노출되므로, 직접 psql로 접속하거나 DBeaver 등 툴로 접속해도 무방합니다.
+- 이 과정을 README.md나 운영 문서에 기록해두면 새로운 개발자가 동일한 문제를 피할 수 있습니다.
