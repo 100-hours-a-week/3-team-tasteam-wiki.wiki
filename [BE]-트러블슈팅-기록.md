@@ -96,3 +96,35 @@ Docker Compose로 띄운 postgres:17에는 PostGIS가 기본 포함되어 있지
 ### 참고
 - docker-compose.local.yml의 DB는 외부 포트 5432로 노출되므로, 직접 psql로 접속하거나 DBeaver 등 툴로 접속해도 무방합니다.
 - 이 과정을 README.md나 운영 문서에 기록해두면 새로운 개발자가 동일한 문제를 피할 수 있습니다.
+
+---
+
+## Swagger UI 로그인 리다이렉트 트러블 슈팅
+
+* 해결 일자 : 26.01.24
+* 작성자 : jian
+* 관련 커밋 :
+
+### 문제
+
+API 서버를 **Docker로 실행**하면
+`/swagger-ui/index.html` 접근 시 **즉시 `/login`으로 302 리다이렉트**되며
+Swagger UI가 표시되지 않았습니다.
+동일한 코드로 **로컬 실행 시에는 정상 동작**했습니다.
+
+### 분석
+
+* `GET /swagger-ui/index.html` 요청 **자체가 302**
+
+  * Response Header: `Location: /login`
+* Swagger OAuth2 `SecurityScheme` **없음**
+* `/swagger-ui/**`, `/v3/api-docs/**` 는 `permitAll` 설정됨
+* Docker 환경에서만 아래 로그 발생
+
+  ```
+  Cache miss for REQUEST dispatch to '/login'
+  ```
+
+  → Spring Security **AuthenticationEntryPoint 실행 확인**
+
+---
