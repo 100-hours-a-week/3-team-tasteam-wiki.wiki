@@ -18,6 +18,7 @@
 > - [아키텍처 구조](#아키텍처-구조)
 > - [API 명세서](#api-명세서)
 > - [하위 위키 보기](#하위-위키-보기)
+> - [저장소(GitHub)](#저장소github)
 
 <br>
 
@@ -85,3 +86,11 @@
 - [Frontend Wiki 바로가기](#)
 - [Backend Wiki 바로가기](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/Backend-Wiki)
 - [[Cloud Wiki 바로가기|Cloud Wiki]]
+
+<br>
+
+## 저장소(GitHub)
+- [Frontend Repository](https://github.com/100-hours-a-week/3-team-Tasteam-fe)
+- [Backend Repository](https://github.com/100-hours-a-week/3-team-tasteam-be)
+- [Cloud Repository](https://github.com/100-hours-a-week/3-team-Tasteam-cloud)
+- [AI Repository](https://github.com/100-hours-a-week/3-team-tasteam-ai)
