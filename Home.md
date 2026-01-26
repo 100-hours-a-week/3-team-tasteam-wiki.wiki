@@ -1,7 +1,7 @@
 # 🍽️ Tasteam
 
 ### 프로젝트 기간: 2025.12.22 ~ <br>
-### [서비스 바로가기](your-link)
+### [서비스 바로가기](https://tasteam.kr)
 
 > ### “If it’s not documented, it doesn’t exist.”
 >
