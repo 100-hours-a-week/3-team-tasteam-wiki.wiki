@@ -470,7 +470,9 @@
 - 생명주기 : 생성 → 유지 → 수정
 - 삭제 정책 : 카테고리 삭제 시 관련 메뉴(`menus.category_id`)는 별도 정책에 따라 재배치 또는 삭제
 - 주요 조회 패턴 : restaurant_id 기준 카테고리 목록 정렬 조회, display_order 기준 정렬
-- 제약조건 : name 빈 문자열 불가
+- 제약조건 :
+    - name 빈 문자열 불가
+    - display_order는 0 이상 정수
 - 인덱스 : INDEX(restaurant_id, display_order)
 - 설계 근거 및 향후 확장성 :
     - 메뉴 구성의 변화를 빠르게 반영하기 위해 카테고리를 별도 테이블로 관리
@@ -496,11 +498,12 @@
 - 책임 : 식당별 메뉴 정보, 추천 플래그, 가격, 노출 순서 등을 관리
 - 생명주기 : 생성 → 유지 → 추천 상태/가격/이미지 수정
 - 삭제 정책 : 논리 삭제 대신 물리 삭제 (선택적), 메뉴 카테고리 변경 시 category_id 갱신
-- 주요 조회 패턴 : restaurant_id + category_id 기준 메뉴 목록 조회, display_order 정렬
+- 주요 조회 패턴 : restaurant_id 기준 카테고리(`menu_categories`) 조회 후 category_id 기준 메뉴 목록 조회, display_order 정렬
 - 제약조건 :
     - price는 0 이상 정수
     - name 빈 문자열 불가
-- 인덱스 : INDEX(restaurant_id, category_id, display_order)
+    - display_order는 0 이상 정수
+- 인덱스 : INDEX(category_id, display_order)
 - 설계 근거 및 향후 확장성 :
     - 추천 메뉴(`is_recommended`) 표시 여부, 가격 변경, 이미지 URL 추가로 UI 구성 로직을 단순화
     - display_order 기반 정렬용 필드를 통해 UI/앱 요청에서 DB만으로 노출 순서 결정
@@ -510,7 +513,6 @@
 | 컬럼명 | 데이터 타입 | NULL 허용 | Key (PK/FK/-) | UNIQUE | 기본값 / IDENTITY | ENUM / 제약 / 비고 |
 | --- | --- | --- | --- | --- | --- | --- |
 | id | BIGINT | N | PK | Y | IDENTITY |  |
-| restaurant_id | BIGINT | N | FK | N |  | 조회 성능 최적화용 |
 | category_id | BIGINT | N | FK | N |  | [menu_categories.id](http://menu_categories.id/) 참조 |
 | name | VARCHAR(150) | N | - | N |  | 메뉴명 |
 | description | VARCHAR(500) | Y | - | N |  | 메뉴 설명 |
@@ -536,6 +538,7 @@
 - 설계 근거 및 향후 확장성 :
     - 예약/알림 등 기능에서 정기 시간만으로는 설명할 수 없는 휴무/단축 영업 대응
     - reason 컬럼을 사용해 운영자 사유 기록, open_time/close_time null 시 전체 휴무 처리
+    - (권장) is_closed=true면 open/close는 NULL, is_closed=false면 open/close는 NOT NULL + open_time < close_time 제약을 둔다
 
 ### [테이블 정의]
 
@@ -567,6 +570,8 @@
 - 설계 근거 및 향후 확장성 :
     - PostGIS 지리 기반 데이터와 조합하여 운영 정책을 쉽게 전파
     - effective 기간으로 계절/프로모션별 시간표 동적 적용 가능
+    - (권장) is_closed=true면 open/close는 NULL, is_closed=false면 open/close는 NOT NULL + open_time < close_time 제약을 둔다
+    - (권장) effective_from/effective_to가 둘 다 존재하면 effective_from <= effective_to를 보장한다
 
 ### [테이블 정의]
 
