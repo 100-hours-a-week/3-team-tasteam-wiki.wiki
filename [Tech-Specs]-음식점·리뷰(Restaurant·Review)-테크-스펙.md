@@ -4,8 +4,8 @@
 | 문서 목적 | 음식점 조회(주변/상세) 및 리뷰 작성/조회/삭제 기능과, 리뷰 작성 이벤트 기반 알림 생성 정책의 요구사항·데이터 모델·API <br> 계약·처리 흐름을 정의하여 구현/리뷰/테스트 기준으로 활용한다. |
 | 작성 및 관리 | Backend Team |
 | 최초 작성일 | 2026.01.13 |
-| 최종 수정일 | 2026.01.15 |
-| 문서 버전 | v1.1 |
+| 최종 수정일 | 2026.01.28 |
+| 문서 버전 | v1.2 |
 
 <br>
 
@@ -131,6 +131,8 @@ flowchart LR
 - `restaurant_address`: 주소 상세
 - `food_category`, `restaurant_food_category`: 카테고리 사전 및 매핑
 - `image`, `restaurant_image`: 이미지 메타 및 음식점 이미지 매핑(대표 `sort_order`)
+- `menu_categories`, `menus`: 메뉴 카테고리/항목 정의 및 정렬 정보
+- `restaurant_weekly_schedules`, `restaurant_schedule_overrides`: 정기/예외 영업 시간 정책
 - `review`: 리뷰(작성자/그룹 컨텍스트 포함)
 - `keyword`, `review_keyword`: 키워드 사전 및 리뷰-키워드 매핑
 - `review_image`: 리뷰-이미지 매핑(대표 `sort_order`)
@@ -143,6 +145,10 @@ flowchart LR
 - `restaurant_food_category.food_category_id -> food_category.id` (N:1, 삭제정책 `RESTRICT(기본)`, 비고: 카테고리)
 - `restaurant_image.restaurant_id -> restaurant.id` (N:1, 삭제정책 `RESTRICT(기본)`, 비고: 음식점 이미지)
 - `restaurant_image.image_id -> image.id` (N:1, 삭제정책 `RESTRICT(기본)`, 비고: 이미지 메타)
+- `menu_categories.restaurant_id -> restaurant.id` (N:1, `RESTRICT`, 비고: 메뉴 그룹화)
+- `menus.category_id -> menu_categories.id` (N:1, `RESTRICT`, 비고: 메뉴 카테고리 참조)
+- `restaurant_weekly_schedules.restaurant_id -> restaurant.id` (N:1, `RESTRICT`, 비고: 정기 영업 시간)
+- `restaurant_schedule_overrides.restaurant_id -> restaurant.id` (N:1, `RESTRICT`, 비고: 예외 스케줄)
 - `review.restaurant_id -> restaurant.id` (N:1, 삭제정책 `RESTRICT(기본)`, 비고: 리뷰 대상)
 - `review_keyword.review_id -> review.id` (N:1, 삭제정책 `RESTRICT(기본)`, 비고: 키워드 매핑)
 - `review_keyword.keyword_id -> keyword.id` (N:1, 삭제정책 `RESTRICT(기본)`, 비고: 키워드 사전)
@@ -158,7 +164,11 @@ erDiagram
   image ||--o{ restaurant_image : "mapped"
   restaurant ||--o{ restaurant_food_category : "mapped"
   food_category ||--o{ restaurant_food_category : "mapped"
+  restaurant ||--o{ menu_categories : "grouped"
+  menu_categories ||--o{ menus : "has"
   restaurant ||--o{ review : "has"
+  restaurant ||--o{ restaurant_weekly_schedules : "maintains"
+  restaurant ||--o{ restaurant_schedule_overrides : "overrides"
   review ||--o{ review_keyword : "mapped"
   keyword ||--o{ review_keyword : "mapped"
   review ||--o{ review_image : "mapped"
@@ -272,14 +282,77 @@ erDiagram
 | `sort_order` | `INT` | N | `0` | 정렬 순서 | - |
 | `created_at` | `TIMESTAMP` | N | `CURRENT_TIMESTAMP` | 생성 시각 | - |
 
+#### `menu_categories`
+
+| 컬럼 | 타입 | Nullable | 기본값 | 설명 | 제약/고려사항 |
+|---|---|---|---|---|---|
+| `id` | `BIGINT` | N | `SEQUENCE` | 식별자 | `PK_MENU_CATEGORIES` |
+| `restaurant_id` | `BIGINT` | N | - | 레스토랑 ID | FK(`restaurant.id`) |
+| `name` | `VARCHAR(100)` | N | - | 카테고리명(메인, 음료 등) | 빈 문자열 불가 |
+| `display_order` | `INT` | N | `0` | 노출 순서 | 정렬 우선순위 |
+| `created_at` | `TIMESTAMP` | N | - | 생성 시각 | - |
+| `updated_at` | `TIMESTAMP` | N | `CURRENT_TIMESTAMP` | 수정 시각 | - |
+
+#### `menus`
+
+| 컬럼 | 타입 | Nullable | 기본값 | 설명 | 제약/고려사항 |
+|---|---|---|---|---|---|
+| `id` | `BIGINT` | N | `SEQUENCE` | 식별자 | `PK_MENUS` |
+| `category_id` | `BIGINT` | N | - | 카테고리 ID | FK(`menu_categories.id`) |
+| `name` | `VARCHAR(150)` | N | - | 메뉴명 | 빈 문자열 불가 |
+| `description` | `VARCHAR(500)` | Y | - | 메뉴 설명 | - |
+| `price` | `INT` | N | - | 표시 가격(원 단위) | 음수 불가 |
+| `image_url` | `VARCHAR(500)` | Y | - | 메뉴 이미지 URL | - |
+| `is_recommended` | `BOOLEAN` | N | `FALSE` | 추천 메뉴 여부 | - |
+| `display_order` | `INT` | N | `0` | 노출 순서 | UI 정렬 기준 |
+| `created_at` | `TIMESTAMP` | N | - | 생성 시각 | - |
+| `updated_at` | `TIMESTAMP` | N | `CURRENT_TIMESTAMP` | 수정 시각 | - |
+
+> NOTE: `menus`는 `restaurant_id`를 직접 보관하지 않는다. 메뉴의 소속 음식점은 `menus.category_id -> menu_categories.restaurant_id`로 유도한다(정합성 우선).
+
+#### `restaurant_weekly_schedules`
+
+| 컬럼 | 타입 | Nullable | 기본값 | 설명 | 제약/고려사항 |
+|---|---|---|---|---|---|
+| `id` | `BIGINT` | N | `SEQUENCE` | 식별자 | `PK_RESTAURANT_WEEKLY_SCHEDULES` |
+| `restaurant_id` | `BIGINT` | N | - | 레스토랑 ID | FK(`restaurant.id`) |
+| `day_of_week` | `SMALLINT` | N | - | 요일 | 1=월 ~ 7=일 |
+| `open_time` | `TIME` | Y | - | 오픈 시각 | NULL=휴무 |
+| `close_time` | `TIME` | Y | - | 종료 시각 | NULL=휴무 |
+| `is_closed` | `BOOLEAN` | N | - | 휴무 여부 | - |
+| `effective_from` | `DATE` | Y | - | 정책 시작 | - |
+| `effective_to` | `DATE` | Y | - | 정책 종료 | - |
+| `created_at` | `TIMESTAMP` | N | - | 생성 시각 | - |
+| `updated_at` | `TIMESTAMP` | N | `CURRENT_TIMESTAMP` | 수정 시각 | - |
+
+#### `restaurant_schedule_overrides`
+
+| 컬럼 | 타입 | Nullable | 기본값 | 설명 | 제약/고려사항 |
+|---|---|---|---|---|---|
+| `id` | `BIGINT` | N | `SEQUENCE` | 식별자 | `PK_RESTAURANT_SCHEDULE_OVERRIDES` |
+| `restaurant_id` | `BIGINT` | N | - | 레스토랑 ID | FK(`restaurant.id`) |
+| `date` | `DATE` | N | - | 대상 날짜 | - |
+| `open_time` | `TIME` | Y | - | 오픈 시각 | NULL=휴무 |
+| `close_time` | `TIME` | Y | - | 종료 시각 | NULL=휴무 |
+| `is_closed` | `BOOLEAN` | N | - | 휴무 여부 | - |
+| `reason` | `VARCHAR(255)` | Y | - | 예외 사유 | - |
+| `created_at` | `TIMESTAMP` | N | - | 생성 시각 | - |
+| `updated_at` | `TIMESTAMP` | N | - | 수정 시각 | - |
+
 **주요 인덱스(권장)**
 
 | 테이블 | 인덱스 명 | 컬럼 | 목적 |
 |---|---|---|---|
 | `restaurant` | `GIST_restaurant_location` | `location` | 반경 필터/거리 정렬 |
 | `restaurant_image` | `IDX_restaurant_image_restaurant_sort` | `restaurant_id, sort_order` | 대표 이미지 선택 |
+| `menu_categories` | `IDX_menu_categories_restaurant_display_order` | `restaurant_id, display_order` | 메뉴 카테고리 정렬 조회 |
+| `menus` | `IDX_menus_category_display_order` | `category_id, display_order` | 카테고리 내 메뉴 정렬 조회 |
+| `restaurant_schedule_overrides` | `UQ_restaurant_schedule_overrides_restaurant_date` | `restaurant_id, date` | 일자별 예외 스케줄 중복 방지/조회 |
+| `restaurant_weekly_schedules` | `IDX_restaurant_weekly_schedules_restaurant_dow_effective` | `restaurant_id, day_of_week, effective_from, effective_to` | 요일/기간 기반 정기 스케줄 조회 |
 | `review` | `IDX_review_restaurant_id_id` | `restaurant_id, id` | 음식점 리뷰 목록(커서) |
 | `review_keyword` | `UQ_review_keyword_review_keyword` | `review_id, keyword_id` | 중복 매핑 방지 |
+
+> NOTE: `updated_at`은 DB에서 자동 갱신되지 않을 수 있다. 업데이트 시점 기록은 애플리케이션에서 명시적으로 갱신(또는 DB 트리거 도입)한다.
 
 ## **[3-4] API 명세 (API Specifications)**
 
@@ -337,8 +410,8 @@ erDiagram
     - 예시(JSON)
       ```json
       {
-        "data": {
-          "id": 10,
+      "data": {
+        "id": 10,
           "name": "판교 버거킹",
           "address": "경기 성남시 분당구 대왕판교로 660",
           "location": { "latitude": 37.395, "longitude": 127.11 },
@@ -364,6 +437,7 @@ erDiagram
        - 둘 다 없으면 `distanceMeter=null`
     4. 주소/카테고리/이미지/AI 요약 조합
     5. 200 반환
+    - `businessHours` 배열은 `restaurant_weekly_schedules`의 정기 스케줄을 기본값으로 하고, `restaurant_schedule_overrides`의 예외 이력을 우선 적용하여 향후 1~2주 이내의 영업 시간 정보를 계산한다.
 - **트랜잭션 관리:** 없음(읽기)
 - **동시성/멱등성(필요시):** 조회 API는 멱등
 - **에러 코드(주요, API 명세서 기준):** `UNAUTHORIZED`(401), `RESTAURANT_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
