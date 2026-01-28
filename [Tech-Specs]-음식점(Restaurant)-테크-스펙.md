@@ -11,82 +11,6 @@
 
 ---
 
-### [3-3-1] 영업 시간(정기/예외) 설계
-
-음식점의 영업 시간은 “요일 단위의 정기 정책(weekly)”과 “특정 날짜의 예외 정책(override)”으로 분리한다.
-
-- 정기 영업 시간: `restaurant_weekly_schedules`
-  - `day_of_week(1=월 ~ 7=일)` 기준으로 오픈/마감 및 휴무 여부 관리
-  - `effective_from/effective_to`로 정책 유효 기간 관리(시즌별 시간표 교체 대응)
-- 예외 영업 시간: `restaurant_schedule_overrides`
-  - 특정 날짜(`date`)에 한해 정기 정책을 덮어쓴다(휴무, 단축 영업, 임시 연장 등)
-
-#### 우선순위 규칙(중요)
-
-1) 동일 날짜에 override가 존재하면 **override가 우선**이다.  
-2) override가 없으면, 해당 날짜의 요일에 대해 weekly 스케줄을 선택한다.  
-3) weekly 스케줄이 여러 건 매칭되면(기간 겹침 등) 아래 tie-breaker로 1건을 선택한다.
-   - `effective_from`이 더 최신인 레코드 우선(둘 다 NULL이면 동일)
-4) weekly 스케줄이 없으면 응답에서는 `source=NONE`으로 내려 “정보 없음”으로 표시한다.
-
-#### 응답에서 “주간 영업 시간”을 보여주는 방식
-
-UI/클라이언트는 보통 “이번 주/다가오는 7일” 형태로 표시한다.  
-따라서 상세 API에서는 **오늘(서버 기준, Asia/Seoul)부터 7일치**를 계산해 내려준다.
-
-- 응답 필드명(권장): `businessHoursWeek`
-- 길이: 7 (오늘 포함 7일)
-- 각 원소는 “날짜 기반”으로 제공(요일만 제공하면 override 표시가 어려움)
-
-`businessHoursWeek` 아이템(권장)
-
-- `date`: `YYYY-MM-DD`
-- `dayOfWeek`: `MON|TUE|WED|THU|FRI|SAT|SUN`
-- `isClosed`: boolean
-- `openTime`: `HH:mm` | null
-- `closeTime`: `HH:mm` | null
-- `source`: `OVERRIDE|WEEKLY|NONE`
-- `reason`: string | null (override의 휴무/변경 사유)
-
-#### 계산 로직(요약)
-
-1) `restaurantId`로 음식점 존재 확인(`deleted_at is null`)
-2) 기준 날짜 `today`를 Asia/Seoul로 계산
-3) `[today .. today+6]` 각각에 대해
-   - override 조회: `restaurant_schedule_overrides(restaurant_id, date)`
-     - 있으면 그 값을 사용(`source=OVERRIDE`)
-   - 없으면 weekly 조회: `restaurant_weekly_schedules`
-     - `restaurant_id`, `day_of_week`, `effective_from/to` 조건으로 1건 선택(`source=WEEKLY`)
-   - 둘 다 없으면 `source=NONE`(영업시간 미정)
-
-#### 조회 쿼리(권장, 개념)
-
-1) overrides는 범위로 한 번에 조회
-2) weekly는 요일 7개에 대해 “현재 유효한 정책”을 가져오도록 조회(또는 애플리케이션에서 필터)
-
-> NOTE: `updated_at`은 DB에서 자동 갱신되지 않을 수 있으므로, 스케줄 변경 시 애플리케이션에서 명시적으로 갱신한다(또는 DB 트리거 도입).
-
----
-
-### [3-3-2] 메뉴(카테고리/메뉴) 설계
-
-음식점 메뉴는 “카테고리(메인/음료 등) → 메뉴 항목”의 2단 구조로 관리한다.
-
-- 메뉴 카테고리: `menu_categories`
-  - 정렬: `display_order asc`
-- 메뉴 항목: `menus`
-  - 정렬: `display_order asc`, tie-breaker `id asc`
-  - 추천 메뉴: `is_recommended=true` (배지/상단 노출에 활용 가능)
-  - 소속 음식점: `menus.category_id -> menu_categories.restaurant_id`로 유도(정합성 우선)
-
-#### “음식점 메뉴 디스플레이” 규칙(권장)
-
-1) 카테고리 단위로 섹션을 구성한다. (예: “메인”, “음료”)
-2) 각 카테고리 내부에서 메뉴는 `display_order asc`로 정렬한다.
-3) `is_recommended=true`는 “추천” 배지로 표시한다.
-   - (옵션) 추천 메뉴는 카테고리 상단에 먼저 노출하고, 그 다음 일반 메뉴를 노출한다.
-4) `image_url`이 존재하면 썸네일을 노출한다(없으면 placeholder).
-
 # [1] 배경 (Background)
 
 ### [1-1] 프로젝트 목표 (Objective)
@@ -317,6 +241,88 @@ GET /api/v1/restaurants?latitude=37.395&longitude=127.11&radiusMeter=3000
     - `-180.0 ≤ longitude ≤ 180.0`
 
 ---
+
+### [3-3-1] 영업 시간(정기/예외) 설계
+
+음식점의 영업 시간은 “요일 단위의 정기 정책(weekly)”과 “특정 날짜의 예외 정책(override)”으로 분리한다.
+
+- 정기 영업 시간: `restaurant_weekly_schedules`
+  - `day_of_week(1=월 ~ 7=일)` 기준으로 오픈/마감 및 휴무 여부 관리
+  - `effective_from/effective_to`로 정책 유효 기간 관리(시즌별 시간표 교체 대응)
+- 예외 영업 시간: `restaurant_schedule_overrides`
+  - 특정 날짜(`date`)에 한해 정기 정책을 덮어쓴다(휴무, 단축 영업, 임시 연장 등)
+
+#### 우선순위 규칙(중요)
+
+1) 동일 날짜에 override가 존재하면 **override가 우선**이다.  
+2) override가 없으면, 해당 날짜의 요일에 대해 weekly 스케줄을 선택한다.  
+3) weekly 스케줄이 여러 건 매칭되면(기간 겹침 등) 아래 tie-breaker로 1건을 선택한다.
+   - `effective_from`이 더 최신인 레코드 우선(둘 다 NULL이면 동일)
+4) weekly 스케줄이 없으면 응답에서는 `source=NONE`으로 내려 “정보 없음”으로 표시한다.
+
+#### 응답에서 “주간 영업 시간”을 보여주는 방식
+
+UI/클라이언트는 보통 “이번 주/다가오는 7일” 형태로 표시한다.  
+따라서 상세 API에서는 **오늘(서버 기준, Asia/Seoul)부터 7일치**를 계산해 내려준다.
+
+- 응답 필드명(권장): `businessHoursWeek`
+- 길이: 7 (오늘 포함 7일)
+- 각 원소는 “날짜 기반”으로 제공(요일만 제공하면 override 표시가 어려움)
+
+`businessHoursWeek` 아이템(권장)
+
+- `dayOfWeek`: `MON|TUE|WED|THU|FRI|SAT|SUN` (클라이언트에서 요일 텍스트/표시를 위해 반드시 포함)
+- `isClosed`: boolean
+- `openTime`: `HH:mm` | null
+- `closeTime`: `HH:mm` | null
+- `source`: `OVERRIDE|WEEKLY|NONE` (필요 시)
+- `reason`: string | null (override의 휴무/변경 사유, 필요한 경우만)
+- `date`: `YYYY-MM-DD` (필요한 경우만, 부가 정보)
+- `isClosed`: boolean
+- `openTime`: `HH:mm` | null
+- `closeTime`: `HH:mm` | null
+- `source`: `OVERRIDE|WEEKLY|NONE`
+- `reason`: string | null (override의 휴무/변경 사유)
+
+#### 계산 로직(요약)
+
+1) `restaurantId`로 음식점 존재 확인(`deleted_at is null`)
+2) 기준 날짜 `today`를 Asia/Seoul로 계산
+3) `[today .. today+6]` 각각에 대해
+   - override 조회: `restaurant_schedule_overrides(restaurant_id, date)`
+     - 있으면 그 값을 사용(`source=OVERRIDE`)
+   - 없으면 weekly 조회: `restaurant_weekly_schedules`
+     - `restaurant_id`, `day_of_week`, `effective_from/to` 조건으로 1건 선택(`source=WEEKLY`)
+   - 둘 다 없으면 `source=NONE`(영업시간 미정)
+
+#### 조회 쿼리(권장, 개념)
+
+1) overrides는 범위로 한 번에 조회
+2) weekly는 요일 7개에 대해 “현재 유효한 정책”을 가져오도록 조회(또는 애플리케이션에서 필터)
+
+> NOTE: `updated_at`은 DB에서 자동 갱신되지 않을 수 있으므로, 스케줄 변경 시 애플리케이션에서 명시적으로 갱신한다(또는 DB 트리거 도입).
+
+---
+
+### [3-3-2] 메뉴(카테고리/메뉴) 설계
+
+음식점 메뉴는 “카테고리(메인/음료 등) → 메뉴 항목”의 2단 구조로 관리한다.
+
+- 메뉴 카테고리: `menu_categories`
+  - 정렬: `display_order asc`
+- 메뉴 항목: `menus`
+  - 정렬: `display_order asc`, tie-breaker `id asc`
+  - 추천 메뉴: `is_recommended=true` (배지/상단 노출에 활용 가능)
+  - 소속 음식점: `menus.category_id -> menu_categories.restaurant_id`로 유도(정합성 우선)
+
+#### “음식점 메뉴 디스플레이” 규칙(권장)
+
+1) 카테고리 단위로 섹션을 구성한다. (예: “메인”, “음료”)
+2) 각 카테고리 내부에서 메뉴는 `display_order asc`로 정렬한다.
+3) `is_recommended=true`는 “추천” 배지로 표시한다.
+   - (옵션) 추천 메뉴는 카테고리 상단에 먼저 노출하고, 그 다음 일반 메뉴를 노출한다.
+4) `image_url`이 존재하면 썸네일을 노출한다(없으면 placeholder).
+
 
 ### 음식 카테고리 필터
 
