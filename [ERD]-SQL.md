@@ -1,3 +1,5 @@
+```sql
+
 CREATE TABLE "member" (
 	"id"	BIGINT		NOT NULL,
 	"nickname"	VARCHAR(50)		NOT NULL,
@@ -573,3 +575,7 @@ CREATE TABLE "chat_message_file" (
 
 COMMENT ON COLUMN "chat_message_file"."id" IS 'SEQUENCE';
 COMMENT ON COLUMN "chat_message_file"."file_type" IS 'ENUM(''IMAGE'')';
+
+
+
+```
