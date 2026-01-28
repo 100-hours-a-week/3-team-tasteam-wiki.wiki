@@ -50,6 +50,8 @@ URL [Tasteam ERD (ERDCloud)](https://www.erdcloud.com/d/TXZ3CApePpKwEyacT)
 
 - [Tasteam 테이블 정의서 (Wiki)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BERD%5D-%ED%85%8C%EC%9D%B4%EB%B8%94-%EC%A0%95%EC%9D%98%EC%84%9C)
 
+### [SQL]
+- [SQL](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BERD%5D-SQL)
 
 
 <br>
