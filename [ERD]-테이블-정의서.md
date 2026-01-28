@@ -5,8 +5,8 @@
 문서 목적 | 본 문서는 Tasteam DB 테이블 구조 및 책임을 정의하여, <br> 데이터 일관성 확보와 백엔드 개발 및 운영 시 기준 자료로 활용하는 것을 목적으로 한다.
 작성 및 관리 | Backend Team
 최초 작성일 | 2026.01.06
-최종 수정일 | 2026.01.08
-문서 버전 | v1.2
+최종 수정일 | 2026.01.28
+문서 버전 | v1.3
 
 
 
@@ -101,20 +101,20 @@
 
 ---
 
-## member_recent_search
+## member_serach_history
 
-- 테이블명 : member_recent_search
-- 테이블 설명 : 회원의 최근 검색어 기록을 저장하는 테이블
-- 책임 : 검색 편의 기능(최근 검색어) 제공
-- 생명주기 : 추가 → 소프트 삭제
-- 삭제 정책 : 오래된 기록은 배치로 삭제 가능
-- 주요 조회 패턴 : member_id 기반 최근 검색어 조회 (created_at desc)
+- 테이블명 : member_serach_history
+- 테이블 설명 : 회원 검색어 이력을 빈도 중심으로 저장하여 검색 UX와 추천에 활용하는 테이블
+- 책임 : 검색어 재사용 횟수와 최근 사용 시점을 추적 및 분석
+- 생명주기 : 생성 → 유지 → 소프트 삭제
+- 삭제 정책 : deleted_at 기준으로 논리 삭제 후 장기간 미사용 데이터는 배치 정리
+- 주요 조회 패턴 : member_id + keyword 혹은 keyword 목록 조회, count 집계
 - 제약조건 : keyword 빈 문자열 불가
 - 인덱스 : PARTIAL INDEX (member_id, created_at DESC, deleted_at = NULL)
 - 설계 근거 및 향후 확장성 :
-    - 사용자가 검색 결과를 삭제하더라도 논리적 삭제한다. (데이터 활용 목적)
-    - 검색 UX 개선 및 개인화 추천에 활용 가능하다.
-    - 쓰기 작업이 많고 강한 정합성이 요구되지 않는 데이터이므로 데이터 분산 저장에 용이한 NoSQL 사용을 고려한다.
+    - 삭제 요청에 대해 물리 삭제 대신 deleted_at으로 처리하여 분석 용도로 활용한다.
+    - 동일 keyword에 대한 검색이 중복될 경우 count를 누적하여 빈도 중심 추천을 구성한다.
+    - 빈번한 쓰기/업데이트가 발생하므로 member_id 기반 인덱스를 최소화한다.
 
 ### [테이블 정의]
 
@@ -123,9 +123,10 @@
 | id | BIGINT | N | PK | Y | IDENTITY |  |
 | member_id | BIGINT | N | FK | N |  | [member.id](http://member.id/) 참조 |
 | keyword | VARCHAR(100) | N | - | N |  | 빈 문자열 불가 |
-| count | BIGINT | N | - | N |  |  |
-| created_at | TIMESTAMP | N | - | N | CURRENT_TIMESTAMP |  |
-| deleted_at | TIMESTAMP | Y | - | N |  |  |
+| count | BIGINT | N | - | N |  | 누적 검색 횟수 |
+| created_at | TIMESTAMP | N | - | N | CURRENT_TIMESTAMP | 최초 등록 시각 |
+| updated_at | TIMESTAMP | N | - | N | CURRENT_TIMESTAMP | 마지막 검색 갱신 시각 |
+| deleted_at | TIMESTAMP | Y | - | N |  | soft delete |
 
 ---
 
@@ -460,6 +461,127 @@
 | deleted_at | TIMESTAMP | Y | - | N |  |  |
 
 ---
+
+## menu_categories
+
+- 테이블명 : menu_categories
+- 테이블 설명 : 식당별 메뉴 카테고리(메인, 음료 등)를 관리하며 메뉴 그룹화를 제공
+- 책임 : 메뉴 카테고리별 노출 순서 및 정렬 기준을 관리
+- 생명주기 : 생성 → 유지 → 수정
+- 삭제 정책 : 카테고리 삭제 시 관련 메뉴(`menus.category_id`)는 별도 정책에 따라 재배치 또는 삭제
+- 주요 조회 패턴 : restaurant_id 기준 카테고리 목록 정렬 조회, display_order 기준 정렬
+- 제약조건 : name 빈 문자열 불가
+- 인덱스 : INDEX(restaurant_id, display_order)
+- 설계 근거 및 향후 확장성 :
+    - 메뉴 구성의 변화를 빠르게 반영하기 위해 카테고리를 별도 테이블로 관리
+    - display_order 값을 활용하여 UI 노출 순서를 조정할 수 있도록 함
+
+### [테이블 정의]
+
+| 컬럼명 | 데이터 타입 | NULL 허용 | Key (PK/FK/-) | UNIQUE | 기본값 / IDENTITY | ENUM / 제약 / 비고 |
+| --- | --- | --- | --- | --- | --- | --- |
+| id | BIGINT | N | PK | Y | IDENTITY |  |
+| restaurant_id | BIGINT | N | FK | N |  | [restaurant.id](http://restaurant.id/) 참조 |
+| name | VARCHAR(100) | N | - | N |  | 카테고리명 (메인, 음료 등) |
+| display_order | INT | N | - | N | 0 | 노출 순서 |
+| created_at | TIMESTAMP | N | - | N |  |  |
+| updated_at | TIMESTAMP | N | - | N | CURRENT_TIMESTAMP |  |
+
+---
+
+## menus
+
+- 테이블명 : menus
+- 테이블 설명 : 각 메뉴 항목의 가격, 설명, 이미지, 추천 여부 등 세부 정보를 저장하는 테이블
+- 책임 : 식당별 메뉴 정보, 추천 플래그, 가격, 노출 순서 등을 관리
+- 생명주기 : 생성 → 유지 → 추천 상태/가격/이미지 수정
+- 삭제 정책 : 논리 삭제 대신 물리 삭제 (선택적), 메뉴 카테고리 변경 시 category_id 갱신
+- 주요 조회 패턴 : restaurant_id + category_id 기준 메뉴 목록 조회, display_order 정렬
+- 제약조건 :
+    - price는 0 이상 정수
+    - name 빈 문자열 불가
+- 인덱스 : INDEX(restaurant_id, category_id, display_order)
+- 설계 근거 및 향후 확장성 :
+    - 추천 메뉴(`is_recommended`) 표시 여부, 가격 변경, 이미지 URL 추가로 UI 구성 로직을 단순화
+    - display_order 기반 정렬용 필드를 통해 UI/앱 요청에서 DB만으로 노출 순서 결정
+
+### [테이블 정의]
+
+| 컬럼명 | 데이터 타입 | NULL 허용 | Key (PK/FK/-) | UNIQUE | 기본값 / IDENTITY | ENUM / 제약 / 비고 |
+| --- | --- | --- | --- | --- | --- | --- |
+| id | BIGINT | N | PK | Y | IDENTITY |  |
+| restaurant_id | BIGINT | N | FK | N |  | 조회 성능 최적화용 |
+| category_id | BIGINT | N | FK | N |  | [menu_categories.id](http://menu_categories.id/) 참조 |
+| name | VARCHAR(150) | N | - | N |  | 메뉴명 |
+| description | VARCHAR(500) | Y | - | N |  | 메뉴 설명 |
+| price | INT | N | - | N |  | 표시 가격 (원 단위) |
+| image_url | VARCHAR(500) | Y | - | N |  | 메뉴 이미지 URL |
+| is_recommended | BOOLEAN | N | - | N | FALSE | 추천 메뉴 여부 |
+| display_order | INT | N | - | N | 0 | 노출 순서 |
+| created_at | TIMESTAMP | N | - | N |  |  |
+| updated_at | TIMESTAMP | N | - | N | CURRENT_TIMESTAMP |  |
+
+---
+
+## restaurant_schedule_overrides
+
+- 테이블명 : restaurant_schedule_overrides
+- 테이블 설명 : 특정 일자의 예외 영업 시간 또는 휴무 정보를 저장하는 테이블
+- 책임 : 정기 영업 시간 외의 임시 변동(휴무, 단축 영업) 이력 관리
+- 생명주기 : 생성 → 수정 → 삭제
+- 삭제 정책 : 해당 날짜 종료 후 배치로 정리하거나 정정 시 갱신
+- 주요 조회 패턴 : restaurant_id + date 기준 하루 단위 스케줄 조회
+- 제약조건 : date + restaurant_id 조합은 중복 불가
+- 인덱스 : UNIQUE INDEX(restaurant_id, date)
+- 설계 근거 및 향후 확장성 :
+    - 예약/알림 등 기능에서 정기 시간만으로는 설명할 수 없는 휴무/단축 영업 대응
+    - reason 컬럼을 사용해 운영자 사유 기록, open_time/close_time null 시 전체 휴무 처리
+
+### [테이블 정의]
+
+| 컬럼명 | 데이터 타입 | NULL 허용 | Key (PK/FK/-) | UNIQUE | 기본값 / IDENTITY | ENUM / 제약 / 비고 |
+| --- | --- | --- | --- | --- | --- | --- |
+| id | BIGINT | N | PK | Y | IDENTITY |  |
+| restaurant_id | BIGINT | N | FK | N |  | [restaurant.id](http://restaurant.id/) 참조 |
+| date | DATE | N | - | N |  |  |
+| open_time | TIME | Y | - | N |  |  |
+| close_time | TIME | Y | - | N |  |  |
+| is_closed | BOOLEAN | N | - | N |  | 휴무 여부 |
+| reason | VARCHAR(255) | Y | - | N |  | 휴무 사유 |
+| created_at | TIMESTAMP | N | - | N |  |  |
+| updated_at | TIMESTAMP | N | - | N |  |  |
+
+---
+
+## restaurant_weekly_schedules
+
+- 테이블명 : restaurant_weekly_schedules
+- 테이블 설명 : 요일별 정기 영업 시간과 유효 기간을 관리하는 테이블
+- 책임 : 요일 단위로 open_time/close_time, 휴무 여부, 정책 적용 기간을 저장
+- 생명주기 : 생성 → 수정 → 삭제
+- 삭제 정책 : 정책 변경 시 새로운 레코드로 교체하거나 물리 삭제
+- 주요 조회 패턴 : restaurant_id + day_of_week 기준 스케줄 조회, effective_from/to 기간 필터
+- 제약조건 :
+    - day_of_week는 1~7 (월~일)
+- 인덱스 : INDEX(restaurant_id, day_of_week, effective_from, effective_to)
+- 설계 근거 및 향후 확장성 :
+    - PostGIS 지리 기반 데이터와 조합하여 운영 정책을 쉽게 전파
+    - effective 기간으로 계절/프로모션별 시간표 동적 적용 가능
+
+### [테이블 정의]
+
+| 컬럼명 | 데이터 타입 | NULL 허용 | Key (PK/FK/-) | UNIQUE | 기본값 / IDENTITY | ENUM / 제약 / 비고 |
+| --- | --- | --- | --- | --- | --- | --- |
+| id | BIGINT | N | PK | Y | IDENTITY |  |
+| restaurant_id | BIGINT | N | FK | N |  | [restaurant.id](http://restaurant.id/) 참조 |
+| day_of_week | SMALLINT | N | - | N |  | 요일 (1=월 ~ 7=일) |
+| open_time | TIME | Y | - | N |  |  |
+| close_time | TIME | Y | - | N |  |  |
+| is_closed | BOOLEAN | N | - | N |  | 휴무 여부 |
+| effective_from | DATE | Y | - | N |  | 정책 시작/종료 시점 |
+| effective_to | DATE | Y | - | N |  |  |
+| created_at | TIMESTAMP | N | - | N |  |  |
+| updated_at | TIMESTAMP | N | - | N | CURRENT_TIMESTAMP |  |
 
 ## restaurant_food_category
 
@@ -1052,4 +1174,4 @@
 | v1.0 | 2026.01.06 | devon(우승화) - Backend | 문서 초안 작성 |
 | v1.1 | 2026.01.06 | devon(우승화) - Backend | 리뷰 및 리뷰 키워드 N:M 관계로 수정 |
 | v1.2 | 2026.01.08 | Backend Team | 수정된 ERD에 맞춰서 동기화 |
-
+| v1.3 | 2026.01.28 | Backend Team | 메뉴/스케줄 관련 테이블 정의 추가 및 member_serach_history 설명 갱신 |
