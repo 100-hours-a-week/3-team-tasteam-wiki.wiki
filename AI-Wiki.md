@@ -1,5 +1,7 @@
 ## AI Wiki
 
+설계 문서
+
 [[AI] 모델 API 설계](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BAI%5D-%EB%AA%A8%EB%8D%B8-API-%EC%84%A4%EA%B3%84)  
 
 [[AI] 모델 추론 성능 최적화](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BAI%5D-%EB%AA%A8%EB%8D%B8-%EC%B6%94%EB%A1%A0-%EC%84%B1%EB%8A%A5-%EC%B5%9C%EC%A0%81%ED%99%94)  
@@ -19,3 +21,5 @@
 [[AI] 모델 비교 분석 및 최종 선택 리포트](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BAI%5D-%EB%AA%A8%EB%8D%B8-%EB%B9%84%EA%B5%90-%EB%B6%84%EC%84%9D-%EB%B0%8F-%EC%B5%9C%EC%A2%85-%EC%84%A0%ED%83%9D-%EB%A6%AC%ED%8F%AC%ED%8A%B8)
 
 [[AI] 벡터 DB 사용 이유 및 해당 벡터 DB 선택 이유](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BAI%5D-%EB%B2%A1%ED%84%B0-DB-%EC%82%AC%EC%9A%A9-%EC%9D%B4%EC%9C%A0-%EB%B0%8F-%ED%95%B4%EB%8B%B9-%EB%B2%A1%ED%84%B0-DB-%EC%84%A0%ED%83%9D-%EC%9D%B4%EC%9C%A0)
+
+개발 문서
