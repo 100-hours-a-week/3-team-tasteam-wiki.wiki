@@ -30,11 +30,16 @@
 - [Terraform IaC](Terraform-IaC)
 
 ### [AI Wiki](AI-Wiki)
-- [모델 API 설계]([AI]-모델-API-설계)
+
+**설계**
 - [서비스 아키텍처 모듈화]([AI]-서비스-아키텍처-모듈화)
 - [최종 통합 설계 및 회고]([AI]-최종-통합-설계-및-회고)
 - [모델 비교/선택 리포트]([AI]-모델-비교-분석-및-최종-선택-리포트)
 - [벡터 DB 선정 이유]([AI]-벡터-DB-사용-이유-및-해당-벡터-DB-선택-이유)
+
+**개발**
+- [API 기반 파이프라인 동작 문서](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BAI%5D-API-%EA%B8%B0%EB%B0%98-%ED%8C%8C%EC%9D%B4%ED%94%84%EB%9D%BC%EC%9D%B8-%EB%8F%99%EC%9E%91-%EB%AC%B8%EC%84%9C)
+
 
 ---
 
