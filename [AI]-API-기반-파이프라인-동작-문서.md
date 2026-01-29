@@ -15,7 +15,7 @@
 | **2. Strength** | [2. Strength (강점 추출)](#2-strength-강점-추출) · [2.1 위치](#21-위치) · [2.2 흐름](#22-흐름) · [2.3 출력](#23-출력-api) · [2.4 공통](#24-공통) |
 | **3. Summary** | [3. Summary (요약)](#3-summary-요약) · [3.1 위치](#31-위치) · [3.2 입력·시드](#32-입력시드) · [3.3 흐름](#33-흐름) · [3.4 출력](#34-출력-api) |
 | **4. Sentiment** | [4. Sentiment (감성 분석)](#4-sentiment-감성-분석) · [4.1 위치](#41-위치) · [4.2 흐름](#42-흐름) · [4.3 출력](#43-출력-api) · [4.4 공통](#44-공통) |
-| **5. Vector** | [5. Vector (벡터 검색·업로드·리뷰)](#5-vector-벡터-검색업로드리뷰) · [5.1 위치](#51-위치) · [5.2 컬렉션·벡터](#52-컬렉션벡터-형식) · [5.3 검색 파이프라인](#53-검색-파이프라인) · [5.4 API 엔드포인트](#54-api-엔드포인트) · [5.5 업로드·포인트](#55-업로드포인트) |
+| **5. Vector** | [5. Vector (벡터 검색·업로드·리뷰)](#5-vector-벡터-검색업로드리뷰) · [5.1 위치](#51-위치) · [5.2 컬렉션·벡터](#52-컬렉션벡터-형식) · [5.3 검색 파이프라인](#53-검색-파이프라인) · [5.4 API 엔드포인트](#54-api-엔드포인트) · [5.5 업로드·포인트](#55-업로드포인트) · [5.6 원천데이터](#56-원천데이터-업로드-전-요구-형태) |
 | **6. 공통·의존성** | [6. 공통·의존성](#6-공통의존성) · [6.1 의존성](#61-의존성-dependencies) · [6.2 락·SKIP](#62-락skip) · [6.3 Config 요약](#63-config-요약) |
 | **7. API 매핑** | [7. API ↔ 파이프라인 매핑](#7-api--파이프라인-매핑) |
 | **8. API 입출력 JSON** | [8. API 입출력 JSON](#8-api-입출력-json) · [8.1 Strength](#81-strength) · [8.2 Summary](#82-summary) · [8.3 Sentiment](#83-sentiment) · [8.4 Vector](#84-vector) |
@@ -249,6 +249,41 @@
   - 컬렉션이 **named**이면 `vector={"dense":..., "sparse":...}`.  
   - **단일**이면 `vector=[...]` (dense만).  
 - `upload` 시 `restaurant_vectors` 컬렉션에 레스토랑 대표 벡터 생성 (비교군·유사 레스토랑 검색용).
+
+### 5.6 원천데이터 (업로드 전 요구 형태)
+
+벡터 업로드(`POST /api/v1/vector/upload`) 또는 upsert 전에, **원천데이터**가 아래 형태를 만족하면 됩니다. 파일 형식(JSON 배열, TSV, CSV, DB export 등)은 자유롭고, 최종적으로 API에 넘길 때만 아래 필드로 맞추면 됩니다.
+
+**리뷰(한 건당)**
+
+| 구분 | 필드 | 타입 | 설명 |
+|------|------|------|------|
+| 필수 | 리뷰 식별자 | id 등 | 한 건을 구분하는 고유값 (API에서는 `id`) |
+| 필수 | 레스토랑 식별자 | restaurant_id | 어느 가게 리뷰인지 (API에서는 `restaurant_id`) |
+| 필수 | 리뷰 텍스트 | content 등 | 리뷰 본문 (API에서는 `content`) |
+| 선택 | 작성일 | created_at | ISO 형식 권장 (API에서는 `created_at`) |
+| 선택 | 이미지 | images | 이미지 URL/객체 리스트 (API에서는 `images`) |
+
+**업로드 API에서 사용하지 않는 필드**  
+원천에 있어도 무시됨: `member_id`, `group_id`, `subgroup_id`, `is_recommended`, `updated_at`, `deleted_at` 등. 변환 시 제거하거나 그대로 두어도 됨.
+
+**레스토랑(선택)**
+
+| 구분 | 필드 | 타입 | 설명 |
+|------|------|------|------|
+| 권장 | 레스토랑 식별자 | id | API에서는 `id` |
+| 권장 | 이름 | name | API에서는 `name` (대표 벡터·표시용) |
+
+레스토랑 정보가 없어도 리뷰만으로 업로드는 가능합니다. 레스토랑 메타가 있으면 `restaurants` 배열에 넣어 함께 보내면 됩니다.
+
+**넣는 순서**
+
+1. 원천데이터에서 위 필드만 추출해 `{ "reviews": [ ... ], "restaurants": [ ... ] }` 형태로 만든다.  
+2. `POST /api/v1/vector/upload` (최초) 또는 `POST /api/v1/vector/reviews/upsert` (추가·수정)로 전달한다.
+
+**참고**  
+- `data/test_data_sample.json`: 리뷰 배열 JSON 예시 (필드 많음 → upload 시 `id`, `restaurant_id`, `content`, `created_at`, `images`만 사용).  
+- `kr3.tsv` + `POST /api/v1/test/generate`: TSV 원천을 배치 요청 형식으로 변환한 뒤, 그 결과에서 `reviews`/`restaurants`를 뽑아 upload 형식으로 재가공 가능.
 
 ---
 
@@ -758,7 +793,7 @@ API별 요청/응답에 사용되는 Pydantic 모델(DTO)과 필드를 정리합
 | | member_id, group_id, subgroup_id | int? | 회원·그룹 ID |
 | | content | str | 리뷰 내용 |
 | | is_recommended, created_at, updated_at, deleted_at | various | 메타 |
-| | images | List[ReviewImageModel] | 이미지 리스트 |
+| | images | List[ReviewImageModel]? | 이미지 리스트 |
 
 ---
 
