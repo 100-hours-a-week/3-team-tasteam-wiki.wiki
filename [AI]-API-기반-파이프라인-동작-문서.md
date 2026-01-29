@@ -504,8 +504,7 @@
     {"restaurant_id": 1, "reviews": [{"id": 1, "restaurant_id": 1, "content": "맛있어요! 서비스도 친절해요."}, {"id": 2, "restaurant_id": 1, "content": "맛있어요"}]},
     {"restaurant_id": 2, "reviews": [{"id": 10, "restaurant_id": 2, "content": "맛있어요"}]},
     {"restaurant_id": 3, "reviews": [{"id": 20, "restaurant_id": 3, "content": "맛있어요"}]}
-  ],
-  "max_tokens_per_batch": 4000
+  ]
 }
 
 // 응답
