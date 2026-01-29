@@ -728,7 +728,6 @@ API별 요청/응답에 사용되는 Pydantic 모델(DTO)과 필드를 정리합
 | **SentimentRestaurantBatchInput** | restaurant_id | int | 레스토랑 ID |
 | | reviews | List[SentimentReviewInput] | 리뷰 리스트 |
 | **SentimentAnalysisBatchRequest** | restaurants | List[SentimentRestaurantBatchInput] | 레스토랑별 리뷰 |
-| | max_tokens_per_batch | int? | 배치당 최대 토큰 (1000~8000) |
 | **SentimentAnalysisBatchResponse** | results | List[SentimentAnalysisResponse] | 레스토랑별 결과 |
 
 ### 9.5 Vector DTO
