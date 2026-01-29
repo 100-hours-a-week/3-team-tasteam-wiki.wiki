@@ -52,11 +52,11 @@
 ┌─────────────────┐            ┌─────────────────┐            ┌─────────────────┐
 │     Vector      │            │     Summary     │            │    Strength     │
 │ /search/similar │            │   /summarize    │            │ /extract/       │
-│ /search/review- │            │   /summarize/   │            │   strengths     │
-│   images        │            │   batch         │            │                 │
-│ /upload         │            │                 │            │  Kiwi bigram    │
-│ /reviews/upsert │            │  aspect_seeds   │            │  → service/     │
-│ /reviews/delete │            │  → hybrid검색   │            │  price 비율     │
+│ /upload         │            │   /summarize/   │            │   strengths     │
+│ /reviews/upsert │            │   batch         │            │                 │
+│ /reviews/delete │            │                 │            │  Kiwi bigram    │
+│                 │            │  aspect_seeds   │            │  → service/     │
+│                 │            │  → hybrid검색   │            │  price 비율     │
 └─────────────────┘            │  → LLM 요약     │            │  → lift, display│
          │                     └─────────────────┘            └─────────────────┘
          │                                │                                │
@@ -109,7 +109,7 @@
 
 ### 2.3 출력 (API)
 
-- `restaurant_id`, `strength_type`, `strengths`, `total_candidates`, `validated_count`  
+- `restaurant_id`, `strengths`, `total_candidates`, `validated_count`  
 - `category_lift`, `strength_display`, `processing_time_ms`  
 - **strengths**: `[{"category":"service","lift_percentage":20.0}, ...]`
 
@@ -132,8 +132,8 @@
 
 ### 3.2 입력·시드
 
-- **입력**: `restaurant_id`(필수), `limit`, `min_score` 사용. **`positive_query`, `negative_query`는 미사용** (스키마에만 존재, 기본값 있어도 파이프라인에서 사용하지 않음).
-- **하이브리드 검색 쿼리**: **기본 시드만** 사용. `positive_query`/`negative_query`를 넣지 않음.
+- **입력**: `restaurant_id`(필수), `limit`, `min_score` 사용.
+- **하이브리드 검색 쿼리**: **기본 시드만** 사용 (DEFAULT_SERVICE_SEEDS, DEFAULT_PRICE_SEEDS, DEFAULT_FOOD_SEEDS).
 - `DEFAULT_SERVICE_SEEDS`, `DEFAULT_PRICE_SEEDS`, `DEFAULT_FOOD_SEEDS` (aspect_seeds 상수)를 service/price/food별 쿼리로 사용.
 - `seed_list = [DEFAULT_SERVICE_SEEDS, DEFAULT_PRICE_SEEDS, DEFAULT_FOOD_SEEDS]`, `name_list = ["service","price","food"]`.
 - `ASPECT_SEEDS_FILE`·`load_aspect_seeds()` 미사용.
@@ -230,13 +230,12 @@
 |--------|------|------|
 | `query_similar_reviews` | Dense (또는 Dense만) 검색 | `using="dense"` (named일 때) |
 | `query_hybrid_search` | Dense + Sparse RRF | `FusionQuery(RRF)`, `Prefetch` dense/sparse. 단일 벡터면 Dense로 폴백 |
-| `query_similar_reviews_with_expansion` | 쿼리 확장 후 검색 | `_should_expand_query` 또는 `expand_query`로 확장 여부 결정, `query_similar_reviews` 호출 |
 
 ### 5.4 API 엔드포인트
 
 | Method | path | 설명 |
 |--------|------|------|
-| POST | `/api/v1/vector/search/similar` | 유사 리뷰 검색 (query_text, restaurant_id, limit, min_score, expand_query) |
+| POST | `/api/v1/vector/search/similar` | 유사 리뷰 검색 (query_text, restaurant_id, limit, min_score) |
 | GET | `/api/v1/vector/restaurants/{restaurant_id}/reviews` | 레스토랑별 리뷰 목록 |
 | POST | `/api/v1/vector/upload` | 리뷰·레스토랑 업로드, `restaurant_vectors` 자동 생성 |
 | POST | `/api/v1/vector/reviews/upsert` | 리뷰 upsert (upload와 동일 형식: {reviews, restaurants?, batch_size?}) |
@@ -261,11 +260,11 @@
 | 필수 | 리뷰 식별자 | id 등 | 한 건을 구분하는 고유값 (API에서는 `id`) |
 | 필수 | 레스토랑 식별자 | restaurant_id | 어느 가게 리뷰인지 (API에서는 `restaurant_id`) |
 | 필수 | 리뷰 텍스트 | content 등 | 리뷰 본문 (API에서는 `content`) |
-| 선택 | 작성일 | created_at | ISO 형식 권장 (API에서는 `created_at`) |
-| 선택 | 이미지 | images | 이미지 URL/객체 리스트 (API에서는 `images`) |
+| 선택 | 작성일 | created_at | ISO 형식 (메타, is_recommended·updated_at과 동일 취급) |
 
 **업로드 API에서 사용하지 않는 필드**  
-원천에 있어도 무시됨: `member_id`, `group_id`, `subgroup_id`, `is_recommended`, `updated_at`, `deleted_at` 등. 변환 시 제거하거나 그대로 두어도 됨.
+원천에 있어도 무시됨: `member_id`, `group_id`, `subgroup_id`, `is_recommended`, `created_at`, `updated_at`, `images` 등. 변환 시 제거하거나 그대로 두어도 됨.  
+`images`는 `member_id`처럼 **스키마에는 존재**하나, **현재 API 요청/응답에서는 직렬화되지 않음**.  
 
 **레스토랑(선택)**
 
@@ -282,7 +281,7 @@
 2. `POST /api/v1/vector/upload` (최초) 또는 `POST /api/v1/vector/reviews/upsert` (추가·수정)로 전달한다.
 
 **참고**  
-- `data/test_data_sample.json`: 리뷰 배열 JSON 예시 (필드 많음 → upload 시 `id`, `restaurant_id`, `content`, `created_at`, `images`만 사용).  
+- `data/test_data_sample.json`: 리뷰 배열 JSON 예시 (필드 많음 → upload 시 `id`, `restaurant_id`, `content`만 사용).  
 - `kr3.tsv` + `POST /api/v1/test/generate`: TSV 원천을 배치 요청 형식으로 변환한 뒤, 그 결과에서 `reviews`/`restaurants`를 뽑아 upload 형식으로 재가공 가능.
 
 ---
@@ -330,7 +329,7 @@
 | `POST /api/v1/llm/summarize/batch` | Summary (배치) | 동일, 레스토랑별 반복, 시드 1회 로드 |
 | `POST /api/v1/sentiment/analyze` | Sentiment | `SentimentAnalyzer.analyze` → `_classify_contents` (HF + LLM 재판정) |
 | `POST /api/v1/sentiment/analyze/batch` | Sentiment (배치) | `analyze_multiple_restaurants_async` → `analyze` |
-| `POST /api/v1/vector/search/similar` | Vector | `query_similar_reviews_with_expansion` → `query_similar_reviews` (Dense, named일 때 `using="dense"`) |
+| `POST /api/v1/vector/search/similar` | Vector | `query_similar_reviews` (Dense, named일 때 `using="dense"`) |
 | `GET /api/v1/vector/restaurants/{id}/reviews` | Vector | `get_restaurant_reviews` |
 | `POST /api/v1/vector/upload` | Vector | `prepare_points`, `upload_collection`, `upsert_restaurant_vector` |
 | `POST /api/v1/vector/reviews/upsert` | Vector | `upsert_reviews_from_data` (요청 형식: upload와 동일 `{reviews, restaurants?, batch_size?}`) |
@@ -349,20 +348,17 @@
 // 요청
 {
   "restaurant_id": 1,
-  "strength_type": "both",
   "category_filter": null,
   "region_filter": null,
   "price_band_filter": null,
   "top_k": 10,
   "max_candidates": 300,
-  "months_back": 6,
-  "min_support": 5
+  "months_back": 6
 }
 
 // 응답 (debug=false)
 {
   "restaurant_id": 1,
-  "strength_type": "both",
   "strengths": [
     {"category": "service", "lift_percentage": 18.5},
     {"category": "price", "lift_percentage": 12.2}
@@ -382,14 +378,14 @@
 
 | | 단일 `POST /summarize` | 배치 `POST /summarize/batch` |
 |--|--|--|
-| **요청** | **평탄 객체** `{ restaurant_id, limit, min_score }` (positive_query, negative_query 미사용) | **래핑 객체** `{ restaurants: [ { restaurant_id, limit? } ] }` |
+| **요청** | **평탄 객체** `{ restaurant_id, limit, min_score }` | **래핑 객체** `{ restaurants: [ { restaurant_id, limit? } ] }` |
 | **응답** | **루트가 요약 1개** (results 없음). `X-Debug: true`면 SummaryResponse, 아니면 SummaryDisplayResponse(필드 적음) | **`{ results: [ ... ] }`** 배열. 각 요소는 **SummaryDisplayResponse** 형식(단일 debug=false와 동일, positive_reviews 등 없음) |
 
 ---
 
 **단일 `POST /api/v1/llm/summarize`**
 
-- 요청: 평탄. `positive_query`, `negative_query` 미사용. 사용: `restaurant_id`, `limit`, `min_score`.
+- 요청: 평탄. 사용: `restaurant_id`, `limit`, `min_score`.
 
 ```json
 // 요청 (평탄 객체, 레스토랑 1개)
@@ -407,17 +403,17 @@
     "service": {
       "summary": "직원과 사장님이 친절하고 응대가 빠르다.",
       "bullets": ["친절한 서비스", "빠른 응대", "사장님 인사"],
-      "evidence": [{"review_id": "r1", "snippet": "직원분이 친절해요", "rank": 0}]
+      "evidence": [{"review_id": "r1", "snippet": "직원분이 친절해요", "rank": 0},...]
     },
     "price": {
       "summary": "가격 대비 만족도가 높은 편이다.",
       "bullets": ["합리적인 가격", "무한 리필", "가성비 좋음"],
-      "evidence": [{"review_id": "r2", "snippet": "가격 대비 괜찮아요", "rank": 1}]
+      "evidence": [{"review_id": "r2", "snippet": "가격 대비 괜찮아요", "rank": 1},...]
     },
     "food": {
       "summary": "음식 맛과 분위기를 칭찬하는 리뷰가 많다.",
       "bullets": ["맛있음", "분위기 좋음", "타르트 인기"],
-      "evidence": [{"review_id": "r3", "snippet": "타르트가 맛있어요", "rank": 0}]
+      "evidence": [{"review_id": "r3", "snippet": "타르트가 맛있어요", "rank": 0},...]
     }
   }
 }
@@ -429,7 +425,7 @@
 
 **배치 `POST /api/v1/llm/summarize/batch`**
 
-- 요청: `restaurants` 배열. 각 항목: `restaurant_id`, `limit`(선택). positive_query, negative_query 미사용.
+- 요청: `restaurants` 배열. 각 항목: `restaurant_id`, `limit`(선택).
 - 응답: **`results` 배열**. 각 요소는 **SummaryDisplayResponse** 형식(단일 debug=false와 동일).
 
 ```json
@@ -529,8 +525,7 @@
   "query_text": "분위기 좋고 데이트하기 좋은",
   "restaurant_id": 1,
   "limit": 5,
-  "min_score": 0.0,
-  "expand_query": null
+  "min_score": 0.0
 }
 
 // 응답
@@ -545,14 +540,14 @@
 
 **`GET /api/v1/vector/restaurants/{restaurant_id}/reviews`**
 
-```
+```json
 // 경로: /api/v1/vector/restaurants/1/reviews
 
 // 응답
 {
   "restaurant_id": "1",
   "reviews": [
-    {"id": 1, "restaurant_id": 1, "content": "맛있어요", "member_id": null, "group_id": null, "created_at": null, "updated_at": null, "deleted_at": null, "images": null}
+    {"id": 1, "restaurant_id": 1, "content": "맛있어요", "member_id": null, "group_id": null, "created_at": null, "updated_at": null }
   ],
   "total": 1
 }
@@ -561,10 +556,10 @@
 **`POST /api/v1/vector/upload`**
 
 ```json
-// 요청 (reviews: is_recommended, member_id, group_id, subgroup_id, updated_at, deleted_at 미사용 / restaurants: full_address, location, created_at, deleted_at 미사용)
+// 요청 (reviews: is_recommended, member_id, group_id, subgroup_id, updated_at 미사용. created_at은 메타로 선택 / restaurants: full_address, location, created_at 미사용)
 {
   "reviews": [
-    {"id": 1, "restaurant_id": 1, "content": "맛있어요", "created_at": "2025-01-01T12:00:00", "images": null}
+    {"id": 1, "restaurant_id": 1, "content": "맛있어요" }
   ],
   "restaurants": [
     {"id": 1, "name": "테스트 음식점"}
@@ -585,7 +580,7 @@
 // 요청
 {
   "reviews": [
-    {"id": 1, "restaurant_id": 1, "content": "맛있어요", "created_at": "2025-01-01T12:00:00", "images": null}
+    {"id": 1, "restaurant_id": 1, "content": "맛있어요" }
   ],
   "restaurants": [
     {"id": 1, "name": "테스트 음식점"}
@@ -665,18 +660,15 @@ API별 요청/응답에 사용되는 Pydantic 모델(DTO)과 필드를 정리합
 | DTO | 필드 | 타입 | 설명 |
 |-----|------|------|------|
 | **StrengthRequestV2** | restaurant_id | int | 타겟 레스토랑 ID |
-| | strength_type | str | "representative", "distinct", "both" (기본: "both") |
 | | category_filter | int? | 카테고리 필터 |
 | | region_filter | str? | 지역 필터 |
 | | price_band_filter | str? | 가격대 필터 |
 | | top_k | int | 반환 최대 개수 (1~50, 기본 10) |
 | | max_candidates | int | 근거 후보 최대 개수 (50~1000, 기본 300) |
 | | months_back | int | 최근 N개월 (1~24, 기본 6) |
-| | min_support | int | 최소 support_count (1~50, 기본 5) |
 | **StrengthDetail** | category | str | "service" \| "price" |
 | | lift_percentage | float | (단일−전체)/전체×100 |
 | **StrengthResponseV2** | restaurant_id | int | 레스토랑 ID |
-| | strength_type | str | 요청한 강점 타입 |
 | | strengths | List[StrengthDetail] | 강점 리스트 |
 | | total_candidates | int | 근거 후보 총 개수 |
 | | validated_count | int | 검증 통과 개수 |
@@ -689,8 +681,6 @@ API별 요청/응답에 사용되는 Pydantic 모델(DTO)과 필드를 정리합
 | DTO | 필드 | 타입 | 설명 |
 |-----|------|------|------|
 | **SummaryRequest** | restaurant_id | int | 레스토랑 ID |
-| | positive_query | str? | (미사용) 기본 시드만 사용 |
-| | negative_query | str? | (미사용) |
 | | limit | int | 카테고리당 검색 최대 개수 (1~100, 기본 10) |
 | | min_score | float | 최소 유사도 (0.0~1.0) |
 | **SummaryBatchRequest** | restaurants | List[Dict] | [{ restaurant_id, limit? }, ...] |
@@ -737,7 +727,6 @@ API별 요청/응답에 사용되는 Pydantic 모델(DTO)과 필드를 정리합
 | | restaurant_id | int? | 레스토랑 필터 |
 | | limit | int | 최대 개수 (1~100, 기본 3) |
 | | min_score | float | 최소 유사도 (0.0~1.0) |
-| | expand_query | bool? | 쿼리 확장 (None/True/False) |
 | **VectorSearchResult** | review | ReviewModel | 리뷰 payload |
 | | score | float | 유사도 점수 |
 | **VectorSearchResponse** | results | List[VectorSearchResult] | 검색 결과 |
@@ -745,8 +734,8 @@ API별 요청/응답에 사용되는 Pydantic 모델(DTO)과 필드를 정리합
 | **VectorUploadReviewInput** | id | int? | 리뷰 ID |
 | | restaurant_id | int | 레스토랑 ID |
 | | content | str | 리뷰 내용 |
-| | created_at | datetime? | 생성 시간 |
-| | images | List[ReviewImageModel]? | 이미지 리스트 |
+| | created_at | datetime? | 생성 시간 (메타) |
+| | images | List[ReviewImageModel]? | 이미지 리스트 (스키마만, API 요청/응답 미포함) |
 | **VectorUploadRestaurantInput** | id | int? | 레스토랑 ID |
 | | name | str | 레스토랑 이름 |
 | | reviews | List[VectorUploadReviewInput] | 중첩 리뷰 (선택) |
@@ -781,6 +770,10 @@ API별 요청/응답에 사용되는 Pydantic 모델(DTO)과 필드를 정리합
 
 | DTO | 필드 | 타입 | 설명 |
 |-----|------|------|------|
+| **ErrorResponse** | code | int | HTTP status code |
+| | message | str | 에러 메시지(요약) |
+| | details | Any? | 에러 상세(검증 오류 배열/추가 정보 등) |
+| | request_id | str | 요청 추적용 ID (`X-Request-Id`와 동일) |
 | **DebugInfo** | request_id | str? | 요청 ID |
 | | processing_time_ms | float? | 처리 시간 (ms) |
 | | tokens_used | int? | 사용 토큰 수 |
@@ -788,10 +781,33 @@ API별 요청/응답에 사용되는 Pydantic 모델(DTO)과 필드를 정리합
 | | warnings | List[str]? | 경고 메시지 |
 | **ReviewModel** | id | int? | 리뷰 ID |
 | | restaurant_id | int | 레스토랑 ID (필수) |
-| | member_id, group_id, subgroup_id | int? | 회원·그룹 ID |
+| | member_id, group_id, subgroup_id | int? | 회원·그룹 ID (스키마만, API 응답 미포함) |
 | | content | str | 리뷰 내용 |
-| | is_recommended, created_at, updated_at, deleted_at | various | 메타 |
-| | images | List[ReviewImageModel]? | 이미지 리스트 |
+| | is_recommended, created_at, updated_at | various | 메타 |
+| | images | List[ReviewImageModel]? | 이미지 리스트 (스키마만, API 요청/응답 미포함) |
+
+### 9.7 공통 에러 응답 포맷
+
+모든 API의 4xx/5xx 및 validation 오류는 아래 포맷으로 반환됩니다.
+
+```json
+{
+  "code": 422,
+  "message": "Validation error",
+  "details": [
+    {"loc": ["body", "field"], "msg": "...", "type": "..."}
+  ],
+  "request_id": "..."
+}
+```
+
+- **request_id**
+  - 요청 헤더에 `X-Request-Id`(또는 `X-Request-ID`)를 주면 해당 값 사용
+  - 없으면 서버가 UUID를 생성
+  - 응답 헤더 `X-Request-Id`에도 동일 값이 포함됨
+- **Validation 오류(422)**: `message="Validation error"`, `details=errors[]`
+- **HTTP 오류(4xx/5xx)**: `message`는 `detail` 문자열, `details`는 원본 `detail`
+- **Unhandled(500)**: `message="Internal server error"`, `details=null`
 
 ---
 
