@@ -11,7 +11,7 @@
 
 | 섹션 | 링크 |
 |------|------|
-| **1. 개요** | [1. 개요](#1-개요) · [1.1 API 구조](#11-api-구조) · [1.2 파이프라인 흐름 (개략)](#12-파이프라인-흐름-개략) |
+| **1. 개요** | [1. 개요](#1-개요) · [1.1 API 구조](#11-api-구조) · [1.1.1 API 문서 (Swagger)](#111-api-문서-swagger--openapi) · [1.2 파이프라인 흐름 (개략)](#12-파이프라인-흐름-개략) |
 | **2. Strength** | [2. Strength (강점 추출)](#2-strength-강점-추출) · [2.1 위치](#21-위치) · [2.2 흐름](#22-흐름) · [2.3 출력](#23-출력-api) · [2.4 공통](#24-공통) |
 | **3. Summary** | [3. Summary (요약)](#3-summary-요약) · [3.1 위치](#31-위치) · [3.2 입력·시드](#32-입력시드) · [3.3 흐름](#33-흐름) · [3.4 출력](#34-출력-api) |
 | **4. Sentiment** | [4. Sentiment (감성 분석)](#4-sentiment-감성-분석) · [4.1 위치](#41-위치) · [4.2 흐름](#42-흐름) · [4.3 출력](#43-출력-api) · [4.4 공통](#44-공통) |
@@ -32,11 +32,25 @@
 |--------|--------|------|
 | `/api/v1/llm` | `llm` | Summary, Strength |
 | `/api/v1/sentiment` | `sentiment` | 감성 분석 |
-| `/api/v1/vector` | `vector` | 벡터 검색·업로드·리뷰 CRUD |
-| `/api/v1/restaurants` | `restaurant` | (미사용) |
+| `/api/v1/vector` | `vector` | 벡터 검색·업로드 (search/similar, upload) |
 | `/api/v1/test` | `test` | 테스트용 |
 
-- **문서**: `/docs`, **헬스**: `/health`
+- **헬스**: `/health`
+- **레거시 제거**: `/api/v1/restaurants` 라우터 및 vector의 GET reviews, POST upsert, DELETE delete/batch 엔드포인트·관련 DTO는 제거됨. → [API_MODELS_CLEANUP.md](API_MODELS_CLEANUP.md)
+
+### 1.1.1 API 문서 (Swagger / OpenAPI)
+
+서버 실행 시 **모든 API**에 대한 인터랙티브 문서가 제공됩니다. (FastAPI 자동 생성)
+
+| 문서 | 경로 | 설명 |
+|------|------|------|
+| **Swagger UI** | `{BASE_URL}/docs` | 모든 엔드포인트 조회·실행 (Try it out) |
+| **ReDoc** | `{BASE_URL}/redoc` | 읽기용 API 레퍼런스 |
+| **OpenAPI 스키마** | `{BASE_URL}/openapi.json` | OpenAPI 3.0 JSON (자동화·코드생성용) |
+
+예: 로컬 서버가 `http://localhost:8000` 이면  
+- Swagger: **http://localhost:8000/docs**  
+- ReDoc: **http://localhost:8000/redoc**
 
 ### 1.2 파이프라인 흐름 (개략)
 
@@ -53,12 +67,12 @@
 │     Vector      │            │     Summary     │            │    Strength     │
 │ /search/similar │            │   /summarize    │            │ /extract/       │
 │ /upload         │            │   /summarize/   │            │   strengths     │
-│ /reviews/upsert │            │   batch         │            │                 │
-│ /reviews/delete │            │                 │            │  Kiwi bigram    │
-│                 │            │  aspect_seeds   │            │  → service/     │
-│                 │            │  → hybrid검색   │            │  price 비율     │
-└─────────────────┘            │  → LLM 요약     │            │  → lift, display│
-         │                     └─────────────────┘            └─────────────────┘
+│                 │            │   batch         │            │                 │
+│                 │            │  aspect_seeds   │            │  Kiwi bigram    │
+│                 │            │  → hybrid검색   │            │  → service/     │
+│                 │            │  → LLM 요약     │            │  price 비율     │
+└─────────────────┘            └─────────────────┘            │  → lift, display│
+         │                                │                    └─────────────────┘
          │                                │                                │
          │                     ┌──────────┴──────────┐                     │
          │                     │      Sentiment      │                     │
@@ -211,7 +225,7 @@
 ### 5.1 위치
 
 - `src/vector_search.py` — `VectorSearch`
-- `src/api/routers/vector.py` — `/search/similar`, `/upload`, `/restaurants/{id}/reviews`, `/reviews/upsert` (upload 형식: {reviews, restaurants?}), `/reviews/delete`, `/reviews/delete/batch`
+- `src/api/routers/vector.py` — `/search/similar`, `/upload` (업로드 형식: {reviews, restaurants?}). 제거된 엔드포인트는 [API_MODELS_CLEANUP.md](API_MODELS_CLEANUP.md) 참고.
 
 ### 5.2 컬렉션·벡터 형식
 
@@ -231,16 +245,14 @@
 | `query_similar_reviews` | Dense (또는 Dense만) 검색 | `using="dense"` (named일 때) |
 | `query_hybrid_search` | Dense + Sparse RRF | `FusionQuery(RRF)`, `Prefetch` dense/sparse. 단일 벡터면 Dense로 폴백 |
 
-### 5.4 API 엔드포인트
+### 5.4 API 엔드포인트 (현재)
 
 | Method | path | 설명 |
 |--------|------|------|
 | POST | `/api/v1/vector/search/similar` | 유사 리뷰 검색 (query_text, restaurant_id, limit, min_score) |
-| GET | `/api/v1/vector/restaurants/{restaurant_id}/reviews` | 레스토랑별 리뷰 목록 |
 | POST | `/api/v1/vector/upload` | 리뷰·레스토랑 업로드, `restaurant_vectors` 자동 생성 |
-| POST | `/api/v1/vector/reviews/upsert` | 리뷰 upsert (upload와 동일 형식: {reviews, restaurants?, batch_size?}) |
-| DELETE | `/api/v1/vector/reviews/delete` | 리뷰 1건 삭제 |
-| DELETE | `/api/v1/vector/reviews/delete/batch` | 리뷰 배치 삭제 |
+
+**제거된 엔드포인트** (레거시): `GET /restaurants/{id}/reviews`, `POST /reviews/upsert`, `DELETE /reviews/delete`, `DELETE /reviews/delete/batch` → [API_MODELS_CLEANUP.md](API_MODELS_CLEANUP.md)
 
 ### 5.5 업로드·포인트
 
@@ -278,7 +290,7 @@
 **넣는 순서**
 
 1. 원천데이터에서 위 필드만 추출해 `{ "reviews": [ ... ], "restaurants": [ ... ] }` 형태로 만든다.  
-2. `POST /api/v1/vector/upload` (최초) 또는 `POST /api/v1/vector/reviews/upsert` (추가·수정)로 전달한다.
+2. `POST /api/v1/vector/upload`로 전달한다. (리뷰·레스토랑 추가·갱신은 동일 upload로 upsert 가능.)
 
 **참고**  
 - `data/test_data_sample.json`: 리뷰 배열 JSON 예시 (필드 많음 → upload 시 `id`, `restaurant_id`, `content`만 사용).  
@@ -326,15 +338,13 @@
 |-----|------------|------------|
 | `POST /api/v1/llm/extract/strengths` | Strength | `StrengthExtractionPipeline.extract_strengths` → `strength_pipeline` (비율, lift, format_strength_display). `strengths`: `[{category, lift_percentage}]` |
 | `POST /api/v1/llm/summarize` | Summary | **기본 시드만** (`DEFAULT_*_SEEDS`) → `query_hybrid_search` → `summarize_aspects_new` |
-| `POST /api/v1/llm/summarize/batch` | Summary (배치) | 동일, 레스토랑별 반복, 시드 1회 로드 |
+| `POST /api/v1/llm/summarize/batch` | Summary (배치) | BATCH_SEARCH_ASYNC(aspect 병렬), BATCH_RESTAURANT_ASYNC(음식점 간 병렬). 시드 1회 로드. 상세: [BATCH_SUMMARY_MODE.md](BATCH_SUMMARY_MODE.md) |
 | `POST /api/v1/sentiment/analyze` | Sentiment | `SentimentAnalyzer.analyze` → `_classify_contents` (HF + LLM 재판정) |
 | `POST /api/v1/sentiment/analyze/batch` | Sentiment (배치) | `analyze_multiple_restaurants_async` → `analyze` |
 | `POST /api/v1/vector/search/similar` | Vector | `query_similar_reviews` (Dense, named일 때 `using="dense"`) |
-| `GET /api/v1/vector/restaurants/{id}/reviews` | Vector | `get_restaurant_reviews` |
 | `POST /api/v1/vector/upload` | Vector | `prepare_points`, `upload_collection`, `upsert_restaurant_vector` |
-| `POST /api/v1/vector/reviews/upsert` | Vector | `upsert_reviews_from_data` (요청 형식: upload와 동일 `{reviews, restaurants?, batch_size?}`) |
-| `DELETE /api/v1/vector/reviews/delete` | Vector | `delete_review` |
-| `DELETE /api/v1/vector/reviews/delete/batch` | Vector | `delete_reviews_batch` |
+
+제거된 API: `GET /vector/restaurants/{id}/reviews`, `POST /vector/reviews/upsert`, `DELETE /vector/reviews/delete`, `DELETE /vector/reviews/delete/batch` → [API_MODELS_CLEANUP.md](API_MODELS_CLEANUP.md)
 
 ---
 
@@ -345,15 +355,10 @@
 **`POST /api/v1/llm/extract/strengths`**
 
 ```json
-// 요청
+// 요청 (restaurant_id, top_k만 사용)
 {
   "restaurant_id": 1,
-  "category_filter": null,
-  "region_filter": null,
-  "price_band_filter": null,
-  "top_k": 10,
-  "max_candidates": 300,
-  "months_back": 6
+  "top_k": 10
 }
 
 // 응답 (debug=false)
@@ -418,23 +423,26 @@
   }
 }
 
-// 응답 (debug=true) — SummaryResponse. restaurant_id, overall_summary, categories, positive_reviews, negative_reviews, positive_count, negative_count, debug
+// 응답 (debug=true) — SummaryDisplayResponse에 debug 필드 추가. (positive_reviews, negative_reviews 등은 미사용·미노출)
 ```
 
 ---
 
 **배치 `POST /api/v1/llm/summarize/batch`**
 
-- 요청: `restaurants` 배열. 각 항목: `restaurant_id`, `limit`(선택).
+- 요청: `restaurants` 배열(각 항목: `restaurant_id`), **`limit`**(선택, 전체 공통, 기본 10), **`min_score`**(선택, 전체 공통, 기본 0.0).
 - 응답: **`results` 배열**. 각 요소는 **SummaryDisplayResponse** 형식(단일 debug=false와 동일).
+- **배치 (Config)**: `BATCH_SEARCH_ASYNC`=aspect(service/price/food) 서치 병렬, `BATCH_RESTAURANT_ASYNC`=음식점 간 병렬. 둘 다 false면 완전 순차. 동시성: `BATCH_SEARCH_CONCURRENCY`, `BATCH_LLM_CONCURRENCY`. 자세한 내용은 [BATCH_SUMMARY_MODE.md](BATCH_SUMMARY_MODE.md) 참고.
 
 ```json
-// 요청 (래핑: restaurants 배열)
+// 요청 (restaurants + limit/min_score는 전체 레스토랑에 일괄 적용)
 {
   "restaurants": [
-    {"restaurant_id": 1, "limit": 10},
-    {"restaurant_id": 2, "limit": 10}
-  ]
+    {"restaurant_id": 1},
+    {"restaurant_id": 2}
+  ],
+  "limit": 10,
+  "min_score": 0.0
 }
 
 // 응답 — { results: [ SummaryDisplayResponse, ... ] }. 단일(debug=false)과 동일한 필드; results로만 감쌈
@@ -538,21 +546,6 @@
 }
 ```
 
-**`GET /api/v1/vector/restaurants/{restaurant_id}/reviews`**
-
-```json
-// 경로: /api/v1/vector/restaurants/1/reviews
-
-// 응답
-{
-  "restaurant_id": "1",
-  "reviews": [
-    {"id": 1, "restaurant_id": 1, "content": "맛있어요", "member_id": null, "group_id": null, "created_at": null, "updated_at": null }
-  ],
-  "total": 1
-}
-```
-
 **`POST /api/v1/vector/upload`**
 
 ```json
@@ -574,63 +567,7 @@
 }
 ```
 
-**`POST /api/v1/vector/reviews/upsert`** (요청 형식: upload와 동일)
-
-```json
-// 요청
-{
-  "reviews": [
-    {"id": 1, "restaurant_id": 1, "content": "맛있어요" }
-  ],
-  "restaurants": [
-    {"id": 1, "name": "테스트 음식점"}
-  ],
-  "batch_size": 32
-}
-
-// 응답
-{
-  "results": [{"action": "inserted", "review_id": 1, "version": 2, "point_id": "..."}],
-  "total": 1,
-  "success_count": 1,
-  "error_count": 0
-}
-```
-
-**`DELETE /api/v1/vector/reviews/delete`**
-
-```json
-// 요청
-{
-  "restaurant_id": 1,
-  "review_id": 201
-}
-
-// 응답
-{
-  "action": "deleted",
-  "review_id": 201,
-  "point_id": "abc123..."
-}
-```
-
-**`DELETE /api/v1/vector/reviews/delete/batch`**
-
-```json
-// 요청
-{
-  "restaurant_id": 1,
-  "review_ids": [201, 202, 203]
-}
-
-// 응답
-{
-  "results": [{"review_id": 201, "action": "deleted", "point_id": "..."}, ...],
-  "total": 3,
-  "deleted_count": 3,
-  "not_found_count": 0
-}
-```
+**제거된 Vector 엔드포인트** (레거시): `GET /restaurants/{id}/reviews`, `POST /reviews/upsert`, `DELETE /reviews/delete`, `DELETE /reviews/delete/batch` — 입출력 예시는 [API_MODELS_CLEANUP.md](API_MODELS_CLEANUP.md) 참고.
 
 ---
 
@@ -644,28 +581,21 @@ API별 요청/응답에 사용되는 Pydantic 모델(DTO)과 필드를 정리합
 | API | Request DTO | Response DTO |
 |-----|-------------|--------------|
 | `POST /api/v1/llm/extract/strengths` | `StrengthRequestV2` | `StrengthResponseV2` (또는 Dict, 에러/스킵 시) |
-| `POST /api/v1/llm/summarize` | `SummaryRequest` | `SummaryDisplayResponse` (debug=false) / `SummaryResponse` (debug=true) |
+| `POST /api/v1/llm/summarize` | `SummaryRequest` | `SummaryDisplayResponse` (debug 필드 선택) |
 | `POST /api/v1/llm/summarize/batch` | `SummaryBatchRequest` | `SummaryBatchResponse` |
 | `POST /api/v1/sentiment/analyze` | `SentimentAnalysisRequest` | `SentimentAnalysisDisplayResponse` (debug=false) / `SentimentAnalysisResponse` (debug=true) |
 | `POST /api/v1/sentiment/analyze/batch` | `SentimentAnalysisBatchRequest` | `SentimentAnalysisBatchResponse` |
 | `POST /api/v1/vector/search/similar` | `VectorSearchRequest` | `VectorSearchResponse` |
-| `GET /api/v1/vector/restaurants/{id}/reviews` | (path: `restaurant_id`) | `RestaurantReviewsResponse` |
 | `POST /api/v1/vector/upload` | `VectorUploadRequest` | `VectorUploadResponse` |
-| `POST /api/v1/vector/reviews/upsert` | `UpsertReviewsRequest` | `UpsertReviewsBatchResponse` |
-| `DELETE /api/v1/vector/reviews/delete` | `DeleteReviewRequest` | `DeleteReviewResponse` |
-| `DELETE /api/v1/vector/reviews/delete/batch` | `DeleteReviewsBatchRequest` | `DeleteReviewsBatchResponse` |
+
+제거된 API·DTO: GET reviews, POST upsert, DELETE delete/batch 및 해당 Request/Response DTO → [API_MODELS_CLEANUP.md](API_MODELS_CLEANUP.md)
 
 ### 9.2 Strength DTO
 
 | DTO | 필드 | 타입 | 설명 |
 |-----|------|------|------|
 | **StrengthRequestV2** | restaurant_id | int | 타겟 레스토랑 ID |
-| | category_filter | int? | 카테고리 필터 |
-| | region_filter | str? | 지역 필터 |
-| | price_band_filter | str? | 가격대 필터 |
 | | top_k | int | 반환 최대 개수 (1~50, 기본 10) |
-| | max_candidates | int | 근거 후보 최대 개수 (50~1000, 기본 300) |
-| | months_back | int | 최근 N개월 (1~24, 기본 6) |
 | **StrengthDetail** | category | str | "service" \| "price" |
 | | lift_percentage | float | (단일−전체)/전체×100 |
 | **StrengthResponseV2** | restaurant_id | int | 레스토랑 ID |
@@ -683,18 +613,16 @@ API별 요청/응답에 사용되는 Pydantic 모델(DTO)과 필드를 정리합
 | **SummaryRequest** | restaurant_id | int | 레스토랑 ID |
 | | limit | int | 카테고리당 검색 최대 개수 (1~100, 기본 10) |
 | | min_score | float | 최소 유사도 (0.0~1.0) |
-| **SummaryBatchRequest** | restaurants | List[Dict] | [{ restaurant_id, limit? }, ...] |
+| **SummaryBatchRequest** | restaurants | List[Dict] | [{ restaurant_id }, ...] |
+| | limit | int | 카테고리당 검색 최대 개수, 전체 공통 (1~100, 기본 10) |
+| | min_score | float | 최소 유사도, 전체 공통 (0.0~1.0) |
 | **CategorySummary** | summary | str | 카테고리 요약 |
 | | bullets | List[str] | 핵심 포인트 |
 | | evidence | List[Dict] | [{ review_id, snippet, rank }] |
 | **SummaryDisplayResponse** | restaurant_id | int | 레스토랑 ID |
 | | overall_summary | str | 전체 요약 |
 | | categories | Dict[str, CategorySummary]? | service/price/food 요약 |
-| **SummaryResponse** | (SummaryDisplayResponse 필드) + | | |
-| | positive_reviews | List[ReviewModel] | (debug=true) |
-| | negative_reviews | List[ReviewModel] | (debug=true) |
-| | positive_count, negative_count | int | (debug=true) |
-| | debug | DebugInfo? | (debug=true) |
+| | debug | DebugInfo? | X-Debug: true 시에만 |
 | **SummaryBatchResponse** | results | List[SummaryDisplayResponse] | 레스토랑별 요약 |
 
 ### 9.4 Sentiment DTO
@@ -735,7 +663,6 @@ API별 요청/응답에 사용되는 Pydantic 모델(DTO)과 필드를 정리합
 | | restaurant_id | int | 레스토랑 ID |
 | | content | str | 리뷰 내용 |
 | | created_at | datetime? | 생성 시간 (메타) |
-| | images | List[ReviewImageModel]? | 이미지 리스트 (스키마만, API 요청/응답 미포함) |
 | **VectorUploadRestaurantInput** | id | int? | 레스토랑 ID |
 | | name | str | 레스토랑 이름 |
 | | reviews | List[VectorUploadReviewInput] | 중첩 리뷰 (선택) |
@@ -744,27 +671,8 @@ API별 요청/응답에 사용되는 Pydantic 모델(DTO)과 필드를 정리합
 | **VectorUploadResponse** | message | str | 메시지 |
 | | points_count | int | 업로드된 포인트 수 |
 | | collection_name | str | 컬렉션 이름 |
-| **UpsertReviewsRequest** | reviews | List[VectorUploadReviewInput] | 리뷰 리스트 |
-| | restaurants | List[VectorUploadRestaurantInput]? | 레스토랑 리스트 |
-| | batch_size | int? | 배치 크기 (1~100, 기본 32) |
-| **UpsertReviewsBatchResponse** | results | List[Dict] | [{ action, review_id, version?, point_id? }] |
-| | total | int | 처리된 수 |
-| | success_count | int | 성공 수 |
-| | error_count | int | 실패 수 |
-| **DeleteReviewRequest** | restaurant_id | int | 레스토랑 ID |
-| | review_id | int | 리뷰 ID |
-| **DeleteReviewResponse** | action | str | "deleted" \| "not_found" |
-| | review_id | int | 리뷰 ID |
-| | point_id | str | Point ID |
-| **DeleteReviewsBatchRequest** | restaurant_id | int | 레스토랑 ID |
-| | review_ids | List[int] | 리뷰 ID 리스트 |
-| **DeleteReviewsBatchResponse** | results | List[Dict] | [{ review_id, action, point_id? }] |
-| | total | int | 처리된 수 |
-| | deleted_count | int | 삭제된 수 |
-| | not_found_count | int | 미발견 수 |
-| **RestaurantReviewsResponse** | restaurant_id | int | 레스토랑 ID (경로 파라미터는 str 전달, 응답 시 int로 직렬화) |
-| | reviews | List[ReviewModel] | 리뷰 리스트 |
-| | total | int | 총 리뷰 수 |
+
+제거된 Vector DTO: UpsertReviewsRequest, UpsertReviewsBatchResponse, DeleteReviewRequest, DeleteReviewResponse, DeleteReviewsBatchRequest, DeleteReviewsBatchResponse, RestaurantReviewsResponse → [API_MODELS_CLEANUP.md](API_MODELS_CLEANUP.md)
 
 ### 9.6 공통 DTO
 
@@ -784,7 +692,6 @@ API별 요청/응답에 사용되는 Pydantic 모델(DTO)과 필드를 정리합
 | | member_id, group_id, subgroup_id | int? | 회원·그룹 ID (스키마만, API 응답 미포함) |
 | | content | str | 리뷰 내용 |
 | | is_recommended, created_at, updated_at | various | 메타 |
-| | images | List[ReviewImageModel]? | 이미지 리스트 (스키마만, API 요청/응답 미포함) |
 
 ### 9.7 공통 에러 응답 포맷
 
@@ -813,7 +720,8 @@ API별 요청/응답에 사용되는 Pydantic 모델(DTO)과 필드를 정리합
 
 ## 10. 참고
 
-- **Strength**: 현재 API는 Kiwi+lift 경로만 사용. `strengths`: `{category, lift_percentage}`.  
+- **Strength**: 현재 API는 Kiwi+lift 경로만 사용. 요청은 `restaurant_id`, `top_k`만. `strengths`: `{category, lift_percentage}`.  
 - **Summary**: **기본 시드만 사용** (`DEFAULT_*_SEEDS` 직접, `load_aspect_seeds`·파일 미사용) + `query_hybrid_search` (Dense+Sparse RRF) → `summarize_aspects_new`.  
-- **Vector**: named 컬렉션에서 Dense 단독 검색 시 `using="dense"` 필요. 단일 벡터 컬렉션은 `using` 없음.  
-- **Sentiment**: `SentimentAnalyzer` (HF 1차 + LLM 2차 재판정).
+- **Vector**: named 컬렉션에서 Dense 단독 검색 시 `using="dense"` 필요. 단일 벡터 컬렉션은 `using` 없음. `query_by_restaurant_vector`는 미사용으로 제거됨.  
+- **Sentiment**: `SentimentAnalyzer` (HF 1차 + LLM 2차 재판정).  
+- **제거된 DTO·필드·코드**: ReviewImageModel, RestaurantModel, FoodCategoryModel, RestaurantFoodCategoryModel, StrengthVectorUploadRequest, SummaryAspect. ReviewModel/VectorUploadReviewInput의 `images` 필드, StrengthRequestV2의 `category_filter`·`region_filter`·`price_band_filter`·`max_candidates`·`months_back` 제거. 상세: [API_MODELS_CLEANUP.md](API_MODELS_CLEANUP.md).
