@@ -36,7 +36,6 @@
 | `/api/v1/test` | `test` | 테스트용 |
 
 - **헬스**: `/health`
-- **레거시 제거**: `/api/v1/restaurants` 라우터 및 vector의 GET reviews, POST upsert, DELETE delete/batch 엔드포인트·관련 DTO는 제거됨. → [API_MODELS_CLEANUP.md](API_MODELS_CLEANUP.md)
 
 ### 1.1.1 API 문서 (Swagger / OpenAPI)
 
@@ -717,5 +716,5 @@ API별 요청/응답에 사용되는 Pydantic 모델(DTO)과 필드를 정리합
 
 - **Strength**: 현재 API는 Kiwi+lift 경로만 사용. 요청은 `restaurant_id`, `top_k`만. `strengths`: `{category, lift_percentage}`.  
 - **Summary**: **기본 시드만 사용** (`DEFAULT_*_SEEDS` 직접, `load_aspect_seeds`·파일 미사용) + `query_hybrid_search` (Dense+Sparse RRF) → `summarize_aspects_new`.  
-- **Vector**: named 컬렉션에서 Dense 단독 검색 시 `using="dense"` 필요. 단일 벡터 컬렉션은 `using` 없음. `query_by_restaurant_vector`는 미사용으로 제거됨.  
+- **Vector**: named 컬렉션에서 Dense 단독 검색 시 `using="dense"` 필요. 단일 벡터 컬렉션은 `using` 없음. 
 - **Sentiment**: `SentimentAnalyzer` (HF 1차 + LLM 2차 재판정).  
