@@ -578,7 +578,7 @@ API별 요청/응답에 사용되는 Pydantic 모델(DTO)과 필드를 정리합
 
 | API | Request DTO | Response DTO |
 |-----|-------------|--------------|
-| `POST /api/v1/llm/extract/strengths` | `StrengthRequestV2` | `StrengthResponseV2` (또는 Dict, 에러/스킵 시) |
+| `POST /api/v1/llm/extract/strengths` | `StrengthRequest` | `StrengthResponse` (또는 Dict, 에러/스킵 시) |
 | `POST /api/v1/llm/summarize` | `SummaryRequest` | `SummaryDisplayResponse` (debug 필드 선택) |
 | `POST /api/v1/llm/summarize/batch` | `SummaryBatchRequest` | `SummaryBatchResponse` |
 | `POST /api/v1/sentiment/analyze` | `SentimentAnalysisRequest` | `SentimentAnalysisDisplayResponse` (debug=false) / `SentimentAnalysisResponse` (debug=true) |
@@ -592,11 +592,11 @@ API별 요청/응답에 사용되는 Pydantic 모델(DTO)과 필드를 정리합
 
 | DTO | 필드 | 타입 | 설명 |
 |-----|------|------|------|
-| **StrengthRequestV2** | restaurant_id | int | 타겟 레스토랑 ID |
+| **StrengthRequest** | restaurant_id | int | 타겟 레스토랑 ID |
 | | top_k | int | 반환 최대 개수 (1~50, 기본 10) |
 | **StrengthDetail** | category | str | "service" \| "price" |
 | | lift_percentage | float | (단일−전체)/전체×100 |
-| **StrengthResponseV2** | restaurant_id | int | 레스토랑 ID |
+| **StrengthResponse** | restaurant_id | int | 레스토랑 ID |
 | | strengths | List[StrengthDetail] | 강점 리스트 |
 | | total_candidates | int | 근거 후보 총 개수 |
 | | validated_count | int | 검증 통과 개수 |
@@ -719,4 +719,4 @@ API별 요청/응답에 사용되는 Pydantic 모델(DTO)과 필드를 정리합
 - **Summary**: **기본 시드만 사용** (`DEFAULT_*_SEEDS` 직접, `load_aspect_seeds`·파일 미사용) + `query_hybrid_search` (Dense+Sparse RRF) → `summarize_aspects_new`.  
 - **Vector**: named 컬렉션에서 Dense 단독 검색 시 `using="dense"` 필요. 단일 벡터 컬렉션은 `using` 없음. `query_by_restaurant_vector`는 미사용으로 제거됨.  
 - **Sentiment**: `SentimentAnalyzer` (HF 1차 + LLM 2차 재판정).  
-- **제거된 DTO·필드·코드**: ReviewImageModel, RestaurantModel, FoodCategoryModel, RestaurantFoodCategoryModel, StrengthVectorUploadRequest, SummaryAspect. ReviewModel/VectorUploadReviewInput의 `images` 필드, StrengthRequestV2의 `category_filter` 등 미사용 필드 제거. **메타 필드 제거**: ReviewModel·VectorUploadReviewInput에서 `member_id`, `group_id`, `subgroup_id`, `is_recommended`, `created_at`, `updated_at` 제거. 상세: [API_MODELS_CLEANUP.md](API_MODELS_CLEANUP.md).
+- **제거된 DTO·필드·코드**: ReviewImageModel, RestaurantModel, FoodCategoryModel, RestaurantFoodCategoryModel, StrengthVectorUploadRequest, SummaryAspect. ReviewModel/VectorUploadReviewInput의 `images` 필드, StrengthRequest의 `category_filter` 등 미사용 필드 제거. **메타 필드 제거**: ReviewModel·VectorUploadReviewInput에서 `member_id`, `group_id`, `subgroup_id`, `is_recommended`, `created_at`, `updated_at` 제거. 상세: [API_MODELS_CLEANUP.md](API_MODELS_CLEANUP.md).
