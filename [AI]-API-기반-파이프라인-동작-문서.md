@@ -719,4 +719,3 @@ API별 요청/응답에 사용되는 Pydantic 모델(DTO)과 필드를 정리합
 - **Summary**: **기본 시드만 사용** (`DEFAULT_*_SEEDS` 직접, `load_aspect_seeds`·파일 미사용) + `query_hybrid_search` (Dense+Sparse RRF) → `summarize_aspects_new`.  
 - **Vector**: named 컬렉션에서 Dense 단독 검색 시 `using="dense"` 필요. 단일 벡터 컬렉션은 `using` 없음. `query_by_restaurant_vector`는 미사용으로 제거됨.  
 - **Sentiment**: `SentimentAnalyzer` (HF 1차 + LLM 2차 재판정).  
-- **제거된 DTO·필드·코드**: ReviewImageModel, RestaurantModel, FoodCategoryModel, RestaurantFoodCategoryModel, StrengthVectorUploadRequest, SummaryAspect. ReviewModel/VectorUploadReviewInput의 `images` 필드, StrengthRequest의 `category_filter` 등 미사용 필드 제거. **메타 필드 제거**: ReviewModel·VectorUploadReviewInput에서 `member_id`, `group_id`, `subgroup_id`, `is_recommended`, `created_at`, `updated_at` 제거. 상세: [API_MODELS_CLEANUP.md](API_MODELS_CLEANUP.md).
