@@ -269,14 +269,12 @@
 
 | 구분 | 필드 | 타입 | 설명 |
 |------|------|------|------|
-| 필수 | 리뷰 식별자 | id 등 | 한 건을 구분하는 고유값 (API에서는 `id`) |
+| 필수 | 리뷰 식별자 | id 등 | 한 건을 구분하는 고유값 (API에서는 `id`, 선택) |
 | 필수 | 레스토랑 식별자 | restaurant_id | 어느 가게 리뷰인지 (API에서는 `restaurant_id`) |
 | 필수 | 리뷰 텍스트 | content 등 | 리뷰 본문 (API에서는 `content`) |
-| 선택 | 작성일 | created_at | ISO 형식 (메타, is_recommended·updated_at과 동일 취급) |
 
-**업로드 API에서 사용하지 않는 필드**  
-원천에 있어도 무시됨: `member_id`, `group_id`, `subgroup_id`, `is_recommended`, `created_at`, `updated_at`, `images` 등. 변환 시 제거하거나 그대로 두어도 됨.  
-`images`는 `member_id`처럼 **스키마에는 존재**하나, **현재 API 요청/응답에서는 직렬화되지 않음**.  
+**API 스키마**  
+업로드·검색 요청/응답에는 `id`(선택), `restaurant_id`, `content`만 사용. 원천에 그 외 필드가 있어도 API로 넘길 때는 위 세 필드만 보내면 됨.  
 
 **레스토랑(선택)**
 
@@ -285,7 +283,7 @@
 | 권장 | 레스토랑 식별자 | id | API에서는 `id` |
 | 권장 | 이름 | name | API에서는 `name` (대표 벡터·표시용) |
 
-레스토랑 정보가 없어도 리뷰만으로 업로드는 가능합니다. 레스토랑 메타가 있으면 `restaurants` 배열에 넣어 함께 보내면 됩니다.
+레스토랑 정보가 없어도 리뷰만으로 업로드는 가능합니다. 레스토랑 정보가 있으면 `restaurants` 배열에 넣어 함께 보내면 됩니다.
 
 **넣는 순서**
 
@@ -549,7 +547,7 @@
 **`POST /api/v1/vector/upload`**
 
 ```json
-// 요청 (reviews: is_recommended, member_id, group_id, subgroup_id, updated_at 미사용. created_at은 메타로 선택 / restaurants: full_address, location, created_at 미사용)
+// 요청 (reviews: id 선택, restaurant_id, content / restaurants: id 선택, name, reviews)
 {
   "reviews": [
     {"id": 1, "restaurant_id": 1, "content": "맛있어요" }
@@ -659,11 +657,10 @@ API별 요청/응답에 사용되는 Pydantic 모델(DTO)과 필드를 정리합
 | | score | float | 유사도 점수 |
 | **VectorSearchResponse** | results | List[VectorSearchResult] | 검색 결과 |
 | | total | int | 총 개수 |
-| **VectorUploadReviewInput** | id | int? | 리뷰 ID |
+| **VectorUploadReviewInput** | id | int? | 리뷰 ID (선택) |
 | | restaurant_id | int | 레스토랑 ID |
 | | content | str | 리뷰 내용 |
-| | created_at | datetime? | 생성 시간 (메타) |
-| **VectorUploadRestaurantInput** | id | int? | 레스토랑 ID |
+| **VectorUploadRestaurantInput** | id | int? | 레스토랑 ID (선택) |
 | | name | str | 레스토랑 이름 |
 | | reviews | List[VectorUploadReviewInput] | 중첩 리뷰 (선택) |
 | **VectorUploadRequest** | reviews | List[VectorUploadReviewInput] | 리뷰 리스트 |
@@ -687,11 +684,9 @@ API별 요청/응답에 사용되는 Pydantic 모델(DTO)과 필드를 정리합
 | | tokens_used | int? | 사용 토큰 수 |
 | | model_version | str? | 모델 버전 |
 | | warnings | List[str]? | 경고 메시지 |
-| **ReviewModel** | id | int? | 리뷰 ID |
-| | restaurant_id | int | 레스토랑 ID (필수) |
-| | member_id, group_id, subgroup_id | int? | 회원·그룹 ID (스키마만, API 응답 미포함) |
+| **ReviewModel** | id | int? | 리뷰 ID (선택) |
+| | restaurant_id | int | 레스토랑 ID |
 | | content | str | 리뷰 내용 |
-| | is_recommended, created_at, updated_at | various | 메타 |
 
 ### 9.7 공통 에러 응답 포맷
 
@@ -724,4 +719,4 @@ API별 요청/응답에 사용되는 Pydantic 모델(DTO)과 필드를 정리합
 - **Summary**: **기본 시드만 사용** (`DEFAULT_*_SEEDS` 직접, `load_aspect_seeds`·파일 미사용) + `query_hybrid_search` (Dense+Sparse RRF) → `summarize_aspects_new`.  
 - **Vector**: named 컬렉션에서 Dense 단독 검색 시 `using="dense"` 필요. 단일 벡터 컬렉션은 `using` 없음. `query_by_restaurant_vector`는 미사용으로 제거됨.  
 - **Sentiment**: `SentimentAnalyzer` (HF 1차 + LLM 2차 재판정).  
-- **제거된 DTO·필드·코드**: ReviewImageModel, RestaurantModel, FoodCategoryModel, RestaurantFoodCategoryModel, StrengthVectorUploadRequest, SummaryAspect. ReviewModel/VectorUploadReviewInput의 `images` 필드, StrengthRequestV2의 `category_filter`·`region_filter`·`price_band_filter`·`max_candidates`·`months_back` 제거. 상세: [API_MODELS_CLEANUP.md](API_MODELS_CLEANUP.md).
+- **제거된 DTO·필드·코드**: ReviewImageModel, RestaurantModel, FoodCategoryModel, RestaurantFoodCategoryModel, StrengthVectorUploadRequest, SummaryAspect. ReviewModel/VectorUploadReviewInput의 `images` 필드, StrengthRequestV2의 `category_filter` 등 미사용 필드 제거. **메타 필드 제거**: ReviewModel·VectorUploadReviewInput에서 `member_id`, `group_id`, `subgroup_id`, `is_recommended`, `created_at`, `updated_at` 제거. 상세: [API_MODELS_CLEANUP.md](API_MODELS_CLEANUP.md).
