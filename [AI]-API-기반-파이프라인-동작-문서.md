@@ -224,7 +224,7 @@
 ### 5.1 위치
 
 - `src/vector_search.py` — `VectorSearch`
-- `src/api/routers/vector.py` — `/search/similar`, `/upload` (업로드 형식: {reviews, restaurants?}). 제거된 엔드포인트는 [API_MODELS_CLEANUP.md](API_MODELS_CLEANUP.md) 참고.
+- `src/api/routers/vector.py` — `/search/similar`, `/upload` (업로드 형식: {reviews, restaurants?}).
 
 ### 5.2 컬렉션·벡터 형식
 
@@ -250,8 +250,6 @@
 |--------|------|------|
 | POST | `/api/v1/vector/search/similar` | 유사 리뷰 검색 (query_text, restaurant_id, limit, min_score) |
 | POST | `/api/v1/vector/upload` | 리뷰·레스토랑 업로드, `restaurant_vectors` 자동 생성 |
-
-**제거된 엔드포인트** (레거시): `GET /restaurants/{id}/reviews`, `POST /reviews/upsert`, `DELETE /reviews/delete`, `DELETE /reviews/delete/batch` → [API_MODELS_CLEANUP.md](API_MODELS_CLEANUP.md)
 
 ### 5.5 업로드·포인트
 
@@ -340,8 +338,6 @@
 | `POST /api/v1/sentiment/analyze/batch` | Sentiment (배치) | `analyze_multiple_restaurants_async` → `analyze` |
 | `POST /api/v1/vector/search/similar` | Vector | `query_similar_reviews` (Dense, named일 때 `using="dense"`) |
 | `POST /api/v1/vector/upload` | Vector | `prepare_points`, `upload_collection`, `upsert_restaurant_vector` |
-
-제거된 API: `GET /vector/restaurants/{id}/reviews`, `POST /vector/reviews/upsert`, `DELETE /vector/reviews/delete`, `DELETE /vector/reviews/delete/batch` → [API_MODELS_CLEANUP.md](API_MODELS_CLEANUP.md)
 
 ---
 
@@ -564,8 +560,6 @@
 }
 ```
 
-**제거된 Vector 엔드포인트** (레거시): `GET /restaurants/{id}/reviews`, `POST /reviews/upsert`, `DELETE /reviews/delete`, `DELETE /reviews/delete/batch` — 입출력 예시는 [API_MODELS_CLEANUP.md](API_MODELS_CLEANUP.md) 참고.
-
 ---
 
 ## 9. API 요청/응답 DTO
@@ -584,8 +578,6 @@ API별 요청/응답에 사용되는 Pydantic 모델(DTO)과 필드를 정리합
 | `POST /api/v1/sentiment/analyze/batch` | `SentimentAnalysisBatchRequest` | `SentimentAnalysisBatchResponse` |
 | `POST /api/v1/vector/search/similar` | `VectorSearchRequest` | `VectorSearchResponse` |
 | `POST /api/v1/vector/upload` | `VectorUploadRequest` | `VectorUploadResponse` |
-
-제거된 API·DTO: GET reviews, POST upsert, DELETE delete/batch 및 해당 Request/Response DTO → [API_MODELS_CLEANUP.md](API_MODELS_CLEANUP.md)
 
 ### 9.2 Strength DTO
 
@@ -667,8 +659,6 @@ API별 요청/응답에 사용되는 Pydantic 모델(DTO)과 필드를 정리합
 | **VectorUploadResponse** | message | str | 메시지 |
 | | points_count | int | 업로드된 포인트 수 |
 | | collection_name | str | 컬렉션 이름 |
-
-제거된 Vector DTO: UpsertReviewsRequest, UpsertReviewsBatchResponse, DeleteReviewRequest, DeleteReviewResponse, DeleteReviewsBatchRequest, DeleteReviewsBatchResponse, RestaurantReviewsResponse → [API_MODELS_CLEANUP.md](API_MODELS_CLEANUP.md)
 
 ### 9.6 공통 DTO
 
