@@ -19,7 +19,7 @@
 | **6. 공통·의존성** | [6. 공통·의존성](#6-공통의존성) · [6.1 의존성](#61-의존성-dependencies) · [6.2 락·SKIP](#62-락skip) · [6.3 Config 요약](#63-config-요약) |
 | **7. API 매핑** | [7. API ↔ 파이프라인 매핑](#7-api--파이프라인-매핑) |
 | **8. API 입출력 JSON** | [8. API 입출력 JSON](#8-api-입출력-json) · [8.1 Strength](#81-strength) · [8.2 Summary](#82-summary) · [8.3 Sentiment](#83-sentiment) · [8.4 Vector](#84-vector) |
-| **9. API DTO** | [9. API 요청/응답 DTO](#9-api-요청응답-dto) · [9.1 API → DTO 매핑](#91-api--dto-매핑) · [9.2 Strength DTO](#92-strength-dto) · [9.3 Summary DTO](#93-summary-dto) · [9.4 Sentiment DTO](#94-sentiment-dto) · [9.5 Vector DTO](#95-vector-dto) · [9.6 공통 DTO](#96-공통-dto) |
+| **9. API DTO** | [9. API 요청/응답 DTO](#9-api-요청응답-dto) · [9.1 API → DTO 매핑](#91-api--dto-매핑) · [9.2 Strength DTO](#92-strength-dto) · [9.3 Summary DTO](#93-summary-dto) · [9.4 Sentiment DTO](#94-sentiment-dto) · [9.5 Vector DTO](#95-vector-dto) · [9.6 공통 DTO](#96-공통-dto) · [9.7 공통 에러 응답](#97-공통-에러-응답-포맷) · [9.8 선택 필드 역할](#98-선택-필드-역할) |
 | **10. 참고** | [10. 참고](#10-참고) |
 
 ---
@@ -224,7 +224,7 @@
 ### 5.1 위치
 
 - `src/vector_search.py` — `VectorSearch`
-- `src/api/routers/vector.py` — `/search/similar`, `/upload` (업로드 형식: {reviews, restaurants?}).
+- `src/api/routers/vector.py` — `/search/similar`, `/upload` (업로드 형식: {reviews, restaurants?})
 
 ### 5.2 컬렉션·벡터 형식
 
@@ -700,11 +700,39 @@ API별 요청/응답에 사용되는 Pydantic 모델(DTO)과 필드를 정리합
 - **HTTP 오류(4xx/5xx)**: `message`는 `detail` 문자열, `details`는 원본 `detail`
 - **Unhandled(500)**: `message="Internal server error"`, `details=null`
 
+### 9.8 선택 필드 역할
+
+선택(optional) 필드는 **없어도 요청/응답이 성립**하지만, **있으면 그 값이 동작에 반영**됩니다.
+
+**요청(Request) 쪽**
+
+| DTO | 필드 | 역할 |
+|-----|------|------|
+| **ReviewModel** | id | 리뷰 식별. 검색 응답·업로드 시 "이 리뷰"를 가리킬 때 사용. 없으면 서버가 내부 ID로 구분. |
+| **SentimentReviewInput** | id | **LLM 재판정 시 매핑용.** 1차 분류 후 negative만 LLM 재판정할 때, LLM 출력 `[{"id": ..., "sentiment": ...}]`와 매칭. 없으면 인덱스로 매핑. |
+| **VectorSearchRequest** | restaurant_id | **검색 범위 제한.** 값을 넣으면 해당 레스토랑 리뷰만 검색, None이면 전체 검색. |
+| **VectorUploadReviewInput** | id | 업로드 시 리뷰 식별·upsert 시 "어느 포인트를 갱신할지" 구분. 없으면 서버가 ID 생성. |
+| **VectorUploadRestaurantInput** | id | 레스토랑 식별·대표 벡터 매핑용. 없으면 이름만으로 처리. |
+| **VectorUploadRequest** | restaurants | **레스토랑 메타 전달.** 리뷰만 올릴 수도 있고, 넣으면 레스토랑 대표 벡터·이름 매핑에 사용. |
+| **ErrorResponse** | details | 422 등 검증/에러 시 상세(필드별 오류 등). 없으면 null. |
+
+**응답(Response) 쪽**
+
+| DTO | 필드 | 역할 |
+|-----|------|------|
+| **DebugInfo** (전부 선택) | request_id, processing_time_ms, tokens_used, model_version, warnings | **디버그/운영용.** `X-Debug: true` 또는 `debug=true`일 때만 응답에 포함. 요청 추적·지연·토큰·경고 확인용. |
+| **SentimentAnalysisResponse** | debug | 감성 분석 응답에 디버그 블록 추가. |
+| **SummaryDisplayResponse** | categories | 카테고리별 요약(service/price/food). 파이프라인 결과가 없으면 None. |
+| **SummaryDisplayResponse** | debug | 요약 응답에 디버그 블록 추가. |
+| **StrengthResponse** | category_lift | service/price별 lift 퍼센트. 통계·LLM 설명용. 없으면 None. |
+| **StrengthResponse** | strength_display | 표시용 문장("이 음식점의 서비스 만족도는 평균의 1.19배…"). 없으면 None. |
+| **StrengthResponse** | debug | 강점 응답에 디버그 블록 추가. |
+
 ---
 
 ## 10. 참고
 
 - **Strength**: 현재 API는 Kiwi+lift 경로만 사용. 요청은 `restaurant_id`, `top_k`만. `strengths`: `{category, lift_percentage}`.  
 - **Summary**: **기본 시드만 사용** (`DEFAULT_*_SEEDS` 직접, `load_aspect_seeds`·파일 미사용) + `query_hybrid_search` (Dense+Sparse RRF) → `summarize_aspects_new`.  
-- **Vector**: named 컬렉션에서 Dense 단독 검색 시 `using="dense"` 필요. 단일 벡터 컬렉션은 `using` 없음. 
-- **Sentiment**: `SentimentAnalyzer` (HF 1차 + LLM 2차 재판정).  
+- **Vector**: named 컬렉션에서 Dense 단독 검색 시 `using="dense"` 필요. 단일 벡터 컬렉션은 `using` 없음.  
+- **Sentiment**: `SentimentAnalyzer` (HF 1차 + LLM 2차 재판정).
