@@ -28,6 +28,7 @@
 **구축**
 - [단일 인스턴스 배포](단일-인스턴스-배포)
 - [Terraform IaC](Terraform-IaC)
+- [Service Level Objective](Service-Level-Objective)
 
 ### [AI Wiki](AI-Wiki)
 
