@@ -3,7 +3,7 @@
 * [BigDecimal 정밀도/스케일 트러블 슈팅](#bigdecimal-정밀도스케일-트러블-슈팅)
 * [PostGIS 확장 + 검색 테이블 세팅](#postgis-확장--검색-테이블-세팅)
 * [Swagger UI 로그인 리다이렉트 트러블 슈팅](#Swagger-UI-로그인-리다이렉트-트러블-슈팅)
-* [SQL Init 데이터 유실 트러블 슈팅](#SQL Init 데이터 유실 트러블 슈팅)
+* [SQL Init 데이터 유실 트러블 슈팅](#SQL-Init-데이터-유실-트러블-슈팅)
 
 ---
 
