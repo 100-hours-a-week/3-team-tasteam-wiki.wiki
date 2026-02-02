@@ -3,6 +3,7 @@
 * [BigDecimal 정밀도/스케일 트러블 슈팅](#bigdecimal-정밀도스케일-트러블-슈팅)
 * [PostGIS 확장 + 검색 테이블 세팅](#postgis-확장--검색-테이블-세팅)
 * [Swagger UI 로그인 리다이렉트 트러블 슈팅](#Swagger-UI-로그인-리다이렉트-트러블-슈팅)
+* [SQL Init 데이터 유실 트러블 슈팅](#SQL Init 데이터 유실 트러블 슈팅)
 
 ---
 
@@ -130,3 +131,64 @@ Swagger UI가 표시되지 않았습니다.
   → Spring Security **AuthenticationEntryPoint 실행 확인**
 
 ---
+
+## SQL Init 데이터 유실 트러블 슈팅
+
+* 해결 일자 : 26.01.30
+* 작성자 : jian
+* 관련 커밋 : 
+
+### 문제
+
+`spring.sql.init.mode=always` 설정에도 불구하고
+`data.sql` / `data-local.sql`에 정의된 초기 데이터가 애플리케이션 재시작 후 DB에 남아있지 않는 문제가 발생했습니다.
+
+---
+
+### 원인
+
+`application.local.yml`에 다음 설정이 유지되고 있었습니다.
+
+```yaml
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: create
+```
+
+Spring Boot의 기본 실행 순서상:
+
+1. SQL initializer (`data.sql`) 실행
+2. Hibernate `ddl-auto=create` 수행
+
+   * 기존 테이블 DROP
+   * 테이블 재생성
+
+이 순서로 인해 **방금 삽입한 seed 데이터가 Hibernate에 의해 즉시 삭제**되고 있었습니다.
+
+즉,
+
+> SQL init은 실행되고 있었지만,
+> Hibernate가 뒤에서 스키마를 다시 만들며 데이터를 덮어쓰는 구조였습니다.
+
+---
+
+### 적용된 변경
+
+```yaml
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: create
+    defer-datasource-initialization: true
+
+  sql:
+    init:
+      mode: always
+```
+
+* `spring.jpa.defer-datasource-initialization: true` 옵션을 추가
+* Hibernate의 스키마 생성이 **먼저 실행**
+* 그 이후 `data.sql`이 실행되도록 순서를 조정
+
+→ 초기 데이터가 정상적으로 DB에 유지됨
