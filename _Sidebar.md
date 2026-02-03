@@ -30,6 +30,9 @@
 - [Terraform IaC](Terraform-IaC)
 - [Service Level Objective](Service-Level-Objective)
 
+**장애 대응**
+- [HikariCP 커넥션 풀 고갈 장애](hikaricp-connection-pool-exhaustion)
+
 ### [AI Wiki](AI-Wiki)
 
 **설계**
