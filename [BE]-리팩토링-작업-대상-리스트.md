@@ -13,7 +13,7 @@
 
 # 리팩토링 개선 후보 목록
 
-아래 목록은 현재 코드베이스를 빠르게 스캔하면서 발견한 개선 후보입니다. 실제 작업 전에 담당 기능의 테스트/운영 영향도를 확인한 뒤 우선순위를 확정하세요.
+아래 목록은 현재 코드베이스를 빠르게 스캔하면서 발견한 개선 후보입니다.
 
 ## 후보 목록
 
@@ -47,7 +47,7 @@
 
 ### 1. RestaurantService 비대화
 
-```[코드]
+```java
 @Transactional(readOnly = true)
 public RestaurantDetailResponse getRestaurantDetail(long restaurantId) {
 	Restaurant restaurant = restaurantRepository.findByIdAndDeletedAtIsNull(restaurantId)
@@ -82,7 +82,7 @@ public RestaurantDetailResponse getRestaurantDetail(long restaurantId) {
 
 ### 2. SubgroupService 비대화
 
-```[코드]
+```java
 @Transactional(readOnly = true)
 public CursorPageResponse<SubgroupListItem> searchGroupSubgroups(Long groupId, String keyword, String cursor,
 	Integer size) {
@@ -108,7 +108,7 @@ public CursorPageResponse<SubgroupListItem> searchGroupSubgroups(Long groupId, S
 
 ### 3. GroupService 비대화
 
-```[코드]
+```java
 @Transactional
 public GroupCreateResponse createGroup(GroupCreateRequest request) {
 	if (groupRepository.existsByNameAndDeletedAtIsNull(request.name())) {
@@ -148,7 +148,7 @@ public GroupCreateResponse createGroup(GroupCreateRequest request) {
 
 ### 4. 이미지 연결 로직 중복
 
-```[코드]
+```java
 if (request.imageIds() != null && !request.imageIds().isEmpty()) {
 	for (int index = 0; index < request.imageIds().size(); index++) {
 		UUID fileUuid = request.imageIds().get(index);
@@ -169,7 +169,7 @@ if (request.imageIds() != null && !request.imageIds().isEmpty()) {
 
 ### 5. 테스트용 API 노출
 
-```[코드]
+```java
 @RestController
 @RequestMapping("/api/v1/test")
 @RequiredArgsConstructor
@@ -182,7 +182,7 @@ public class WebhookTestController implements WebhookTestControllerDocs {
 
 ### 6. FileService 단일 책임 위반
 
-```[코드]
+```java
 public PresignedUploadResponse createPresignedUploads(PresignedUploadRequest request) {
 	List<PresignedUploadItem> uploads = new ArrayList<>();
 
@@ -210,7 +210,7 @@ public PresignedUploadResponse createPresignedUploads(PresignedUploadRequest req
 
 ### 7. ReviewService 비대화
 
-```[코드]
+```java
 @Component
 @RequiredArgsConstructor
 public class ReviewService {
@@ -222,7 +222,7 @@ public class ReviewService {
 
 ### 8. MainService 조립 로직 중복
 
-```[코드]
+```java
 List<MainRestaurantDistanceProjection> hotRestaurants = fetchHotSection(location);
 List<MainRestaurantDistanceProjection> newRestaurants = fetchNewSection(location);
 List<MainRestaurantDistanceProjection> aiRestaurants = fetchAiRecommendSection(location);
@@ -236,7 +236,7 @@ Map<Long, String> summaryByRestaurant = fetchSummaries(allIds);
 
 ### 9. S3StorageClient 복잡도
 
-```[코드]
+```java
 String policyBase64 = createPolicy(request, expiry, credential, amzDate, sessionToken);
 byte[] signatureKey = getSignatureKey(credentials.getAWSSecretKey(), dateStamp, region, "s3");
 String signature = bytesToHex(hmacSha256(signatureKey, policyBase64));
@@ -252,7 +252,7 @@ fields.put("x-amz-credential", credential);
 
 ### 10. 커서 페이징 패턴 중복
 
-```[코드]
+```java
 int resolvedSize = resolveSize(size);
 SubgroupNameCursor cursorKey = cursorCodec.decodeOrNull(cursor, SubgroupNameCursor.class);
 
@@ -268,7 +268,7 @@ List<SubgroupListItem> items = subgroupRepository.findSubgroupsByGroup(
 
 ### 11. RestaurantImage 레거시 엔티티
 
-```[코드]
+```java
 @Deprecated
 @Entity
 @Table(name = "restaurant_image")
@@ -282,7 +282,7 @@ public class RestaurantImage extends BaseCreatedAtEntity {
 
 ### 12. Swagger docs 중복 구조
 
-```[코드]
+```java
 @Tag(name = "Group", description = "그룹 관리 API")
 public interface GroupControllerDocs {
 	@Operation(summary = "그룹 생성", description = "새 그룹을 생성합니다.")
