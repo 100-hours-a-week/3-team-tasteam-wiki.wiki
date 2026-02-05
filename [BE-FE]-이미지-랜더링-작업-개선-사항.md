@@ -1,5 +1,3 @@
-
-
 ## 1) 전송(Delivery) 최적화
 
 ### 1.1 최신 포맷 사용 (권장 순서)
@@ -188,15 +186,7 @@
 - WebP 우선 (AVIF 디코딩 비용 고려)
 - 화면 밖 이미지 DOM 제거(가상화)
 
-**추가 고려**
-
-- GPU/메모리 제한
-- Chromium 버전 편차
-- `content-visibility` 등 최신 속성 지원 여부
-
 ---
-
-## 9) 실무 적용 체크리스트
 
 - LCP 이미지는 preload + `fetchpriority=high`
 - LCP 이미지는 `loading="lazy"` 금지
@@ -205,11 +195,3 @@
 - WebView는 해상도 상한 필수
 - GIF는 MP4/WebM으로 대체
 
----
-
-## 10) 검증/정정 사항 요약
-
-- **Brotli는 이미지 최적화에 거의 영향 없음** (텍스트 자산 전용)
-- **JPEG XL 지원 범위 제한** → 보조 포맷으로만 고려
-- **AVIF는 압축 효율은 최고지만 디코딩 비용은 더 큼**
-- **LCP 이미지에 Lazy Loading 적용 금지**
