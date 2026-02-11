@@ -192,3 +192,18 @@ spring:
 * 그 이후 `data.sql`이 실행되도록 순서를 조정
 
 → 초기 데이터가 정상적으로 DB에 유지됨
+
+---
+
+## 개발계 리뷰 AI 분석 미실행
+```
+{
+  "@timestamp": "2026-02-11T02:05:14.541404357Z",
+  "@version": "1",
+  "message": "Summary/Sentiment analysis skipped by policy. restaurantId=8010, reviewCount=14",
+  "logger_name": "com.tasteam.domain.restaurant.service.analysis.RestaurantReviewAnalysisService",
+  "thread_name": "ai-analysis-1",
+  "level": "DEBUG",
+  "level_value": 10000
+}
+```
