@@ -59,11 +59,7 @@ Feb 10 08:45:10 sshd[138850]: Invalid user admin from 156.236.75.178 port 55706
 ... (638회 반복)
 ```
 
-**2. Caddy Rate Limit 폭주**
-
-Cloudflare를 통한 요청이 `admin_limit` rate limit을 초당 수십 회 초과하며 대량 로그를 생성했습니다.
-
-**3. c7i-flex 인스턴스 특성**
+**2. c7i-flex 인스턴스 특성**
 
 c7i-flex는 burstable 네트워크 대역폭을 사용합니다. 지속적인 네트워크 부하 (SSH 공격 + 웹 트래픽)로 네트워크 크레딧이 소진되면 대역폭 쓰로틀링이 발생하며, 이 상태에서 DHCP 갱신 패킷까지 영향을 받을 수 있습니다.
 
