@@ -34,6 +34,7 @@
 ## 근본 원인 분석 (Root Cause Analysis)
 
 ### 직접 원인: DHCP 갱신 실패
+<img width="875" height="202" alt="DHCP_갱신_실패" src="https://github.com/user-attachments/assets/c0af7e5c-4fe1-4edd-abb5-ea284351c1d7" />
 
 ```
 Feb 10 08:55:33 systemd-networkd[386]: enp39s0: Could not set DHCPv4 address: Connection timed out
@@ -49,6 +50,8 @@ EC2 인스턴스는 DHCP를 통해 VPC로부터 IP를 할당받습니다. DHCP �
 **1. SSH 브루트포스 공격 (638회)**
 
 홍콩 소재 IP `156.236.75.178`에서 존재하지 않는 `admin` 계정으로 SSH 접속을 반복 시도했습니다. 약 3~4초 간격으로 지속적으로 연결을 시도하여 sshd 프로세스가 반복 생성되었습니다.
+
+<img width="716" height="75" alt="SSH_브루트포스_공격_638회" src="https://github.com/user-attachments/assets/5ee58757-18d8-4329-a43a-d84b77668c6d" />
 
 ```
 Feb 10 08:45:07 sshd[138845]: Invalid user admin from 156.236.75.178 port 49628
