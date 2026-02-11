@@ -198,12 +198,24 @@ spring:
 ## 개발계 리뷰 AI 분석 미실행
 ```
 {
-  "@timestamp": "2026-02-11T02:05:14.541404357Z",
+  "@timestamp": "2026-02-11T02:12:07.429527032Z",
   "@version": "1",
-  "message": "Summary/Sentiment analysis skipped by policy. restaurantId=8010, reviewCount=14",
+  "message": "AI summarize timeout. requestId=6d52e9ff-8e35-4f94-9d1e-2f3c8f9b75dd, message=I/O error on POST request for \"http://localhost:8001/api/v1/llm/summarize\": finishConnect(..) failed with error(-111): Connection refused: localhost/127.0.0.1:8001",
+  "logger_name": "com.tasteam.infra.ai.AiClient",
+  "thread_name": "ai-analysis-1",
+  "level": "ERROR",
+  "level_value": 40000
+}
+```
+```
+{
+  "@timestamp": "2026-02-11T02:12:07.430020097Z",
+  "@version": "1",
+  "message": "Summary/Sentiment AI analysis failed. restaurantId=8010",
   "logger_name": "com.tasteam.domain.restaurant.service.analysis.RestaurantReviewAnalysisService",
   "thread_name": "ai-analysis-1",
-  "level": "DEBUG",
-  "level_value": 10000
+  "level": "WARN",
+  "level_value": 30000,
+  "stack_trace": "com.tasteam.infra.ai.exception.AiServerException: AI server timeout\n\tat com.tasteam.infra.ai.exception.AiServerException.timeout(AiServerException.java:25)\n\tat com.tasteam.infra.ai.AiClient.execute(AiClient.java:183)\n\tat com.tasteam.infra.ai.AiClient.summarize(AiClient.java:69)\n\tat com.tasteam.domain.restaurant.service.analysis.RestaurantReviewAnalysisService.executeSummaryAndSentiment(RestaurantReviewAnalysisService.java:138)\n\tat com.tasteam.domain.restaurant.service.analysis.RestaurantReviewAnalysisService.onReviewCreated(RestaurantReviewAnalysisService.java:55)\n\tat com.tasteam.domain.restaurant.service.analysis.ReviewCreatedAiAnalysisEventListener.onReviewCreated(ReviewCreatedAiAnalysisEventListener.java:21)\n\tat java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)\n\tat java.base/java.lang.reflect.Method.invoke(Method.java:580)\n\tat org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(AopUtils.java:360)\n\tat org.springframework.aop.framework.ReflectiveMethodInvocation.invokeJoinpoint(ReflectiveMethodInvocation.java:196)\n\tat org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:163)\n\tat org.springframework.aop.interceptor.AsyncExecutionInterceptor.lambda$invoke$0(AsyncExecutionInterceptor.java:114)\n\tat java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)\n\tat java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)\n\tat java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)\n\tat java.base/java.lang.Thread.run(Thread.java:1583)\n"
 }
 ```
