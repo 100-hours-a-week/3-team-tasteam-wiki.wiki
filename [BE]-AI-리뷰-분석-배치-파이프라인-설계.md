@@ -51,7 +51,7 @@
 
 * 트래픽이 크지 않음
 * 리뷰 증가 빈도가 낮음
-* 실시간 분석 요구가 높지 않음 (1시간 지연 허용)
+* 실시간 분석 요구가 높지 않음
 
 따라서:
 
@@ -83,7 +83,7 @@
 ```
 [리뷰/음식점 변경]
         ↓
-(1) 1시간 주기 벡터 업로드 스케줄러
+(1) 24시간 주기 벡터 업로드 스케줄러
         ↓
 (2) VECTOR_UPLOAD Job 생성
         ↓
@@ -108,13 +108,11 @@
 | ---------------- | ----------- |
 | vector_synced_at | 벡터 DB 반영 시각 |
 | vector_epoch     | 벡터 상태 논리 버전 |
-| last_changed_at  | 변경 감지용(선택)  |
 
 **의사결정 근거**
 
-* 글로벌 datasetVersion 모델은 과도함
-* 레스토랑 단위 증분 처리 구조에 적합하도록 vector_epoch 채택
-* 분석 무효화(B 전략)를 위해 최소 단위 버전 필요
+* 이미 업로드된 데이터 재업로드 방지를 위해 벡터 DB 반영 시각 필요
+* 이전 벡터 DB 상태에서의 분석 무효화를 위해 벡터 상태 논리 버전 필요
 
 ---
 
@@ -126,9 +124,7 @@
 
 **의사결정 근거**
 
-* 글로벌 커서 테이블 대신 엔티티 자체가 커서 역할 수행
 * 이미 업로드된 데이터 재업로드 방지
-* 병렬성 및 확장성 확보
 
 ---
 
@@ -188,25 +184,6 @@ updated_at         TIMESTAMP
 
 ### 4.4.2 JSONB 사용 범위
 
-**JSONB 사용 대상**
-
-* overall_summary
-* categories 구조
-* 비교 결과 리스트
-* 설명 문장 배열
-* 향후 모델 출력 확장 필드
-
-**정규 컬럼 유지 대상**
-
-* count 집계 값
-* ratio 값
-* 정렬/필터링 가능성 있는 값
-* 통계에 사용될 가능성이 있는 값
-
----
-
-### 4.4.3 의사결정 근거
-
 1) 감정 분석은 정형 데이터
 
 * 집계 수치
@@ -253,7 +230,7 @@ updated_at         TIMESTAMP
 ### 4.4.4 조회 정책
 
 * snapshot.vector_epoch == restaurant.vector_epoch → 최신 결과
-* 불일치 시 이전 결과 + “최신 분석중” 표시
+* 불일치 시 이전 결과 + “분석중” 표시
 
 ---
 
@@ -261,28 +238,29 @@ updated_at         TIMESTAMP
 
 ### 5.1 실행 주기
 
-* 1시간마다 실행
+* 24시간마다 실행
 
 **의사결정 근거**
 
-* 서비스 규모 작음
-* 1시간 지연 허용
-* threshold 조건은 과설계
+* 서비스 규모 작음(데이터 갱신 느림)
+* 실시간 반영이 아니더라도 “매일 새로워지는 추천”이라는 UX 목표 충족 가능
 
 ---
 
 ### 5.2 업로드 대상 판단
 
 ```
-review.updated_at > review.vector_synced_at
-OR
-restaurant.updated_at > restaurant.vector_synced_at
+review.vector_synced_at IS NULL
+    OR review.updated_at > review.vector_synced_at
+```
+```
+restaurant.vector_synced_at IS NULL
+    OR restaurant.updated_at > restaurant.vector_synced_at
 ```
 
 **의사결정 근거**
 
 * unsynced 데이터 1개라도 있으면 업로드
-* 누락 리스크 제거
 * 단순성 유지
 
 ---
@@ -291,7 +269,7 @@ restaurant.updated_at > restaurant.vector_synced_at
 
 * restaurant.vector_epoch++
 * restaurant.vector_synced_at 갱신
-* 해당 리뷰 vector_synced_at 갱신
+* review.vector_synced_at 갱신
 * ANALYSIS_BATCH Job 생성
 
 ---
@@ -309,7 +287,7 @@ restaurant.updated_at > restaurant.vector_synced_at
 
 ---
 
-### 6.3 B 전략 (무효화)
+### 6.3 무효화 전략
 
 * 실행 중 벡터 업로드 발생 시 작업 interrupt하지 않음
 * 저장 직전 epoch 비교
