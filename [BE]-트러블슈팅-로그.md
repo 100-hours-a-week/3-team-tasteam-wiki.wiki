@@ -4,4 +4,4 @@
 - [제목](링크)
 - [제목](링크)
 - [Testcontainers 테스트 속도 개선](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-Testcontainers-%ED%85%8C%EC%8A%A4%ED%8A%B8-%EC%86%8D%EB%8F%84-%EA%B0%9C%EC%84%A0)
-- [제목](링크)
+- [검색 API 커넥션 풀 고갈 문제 개선]([Troubleshooting] 검색 API 커넥션 풀 고갈 문제 개선)
