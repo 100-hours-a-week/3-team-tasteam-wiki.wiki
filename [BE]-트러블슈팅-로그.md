@@ -8,3 +8,5 @@
 - [Hibernate SEQUENCE 시퀀스 이름 불일치 문제](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-Hibernate-SEQUENCE-%EC%8B%9C%ED%80%80%EC%8A%A4-%EC%9D%B4%EB%A6%84-%EB%B6%88%EC%9D%BC%EC%B9%98-%EB%AC%B8%EC%A0%9C)
 
 - [[Troubleshooting] Controller Docs Interface 구현 시 @Valid 제약 조건 충돌](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-Controller-Docs-Interface-%EA%B5%AC%ED%98%84-%EC%8B%9C-%40Valid-%EC%A0%9C%EC%95%BD-%EC%A1%B0%EA%B1%B4-%EC%B6%A9%EB%8F%8C)
+
+- [[Troubleshooting] Hibernate SEQUENCE 시퀀스 이름 불일치 문제](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-Hibernate-SEQUENCE-%EC%8B%9C%ED%80%80%EC%8A%A4-%EC%9D%B4%EB%A6%84-%EB%B6%88%EC%9D%BC%EC%B9%98-%EB%AC%B8%EC%A0%9C)
