@@ -40,3 +40,5 @@
 - [[Troubleshooting] S3StorageClient - AWSCredentialsProvider 빈 누락](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-S3StorageClient---AWSCredentialsProvider-%EB%B9%88-%EB%88%84%EB%9D%BD)
 
 - [[Troubleshooting] 검색 API 커넥션 풀 고갈 (REQUIRES_NEW로 2배 커넥션 점유)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EA%B2%80%EC%83%89-API-%EC%BB%A4%EB%84%A5%EC%85%98-%ED%92%80-%EA%B3%A0%EA%B0%88-%28REQUIRES_NEW%EB%A1%9C-2%EB%B0%B0-%EC%BB%A4%EB%84%A5%EC%85%98-%EC%A0%90%EC%9C%A0%29)
+
+- [[Troubleshooting] SearchService - 검색 히스토리 중복 레코드 문제](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-SearchService---%EA%B2%80%EC%83%89-%ED%9E%88%EC%8A%A4%ED%86%A0%EB%A6%AC-%EC%A4%91%EB%B3%B5-%EB%A0%88%EC%BD%94%EB%93%9C-%EB%AC%B8%EC%A0%9C)
