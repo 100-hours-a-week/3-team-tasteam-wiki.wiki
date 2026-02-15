@@ -28,3 +28,5 @@
 - [[Troubleshooting] 검색 쿼리 실행계획 비교 (서브쿼리 vs 조인) - 2026-02-07](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EA%B2%80%EC%83%89-%EC%BF%BC%EB%A6%AC-%EC%8B%A4%ED%96%89%EA%B3%84%ED%9A%8D-%EB%B9%84%EA%B5%90-%28%EC%84%9C%EB%B8%8C%EC%BF%BC%EB%A6%AC-vs-%EC%A1%B0%EC%9D%B8%29---2026-02-07)
 
 - [[Troubleshooting] SearchQueryRepositoryTest 트러블슈팅 로그 - 2026-02-08](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-SearchQueryRepositoryTest-%ED%8A%B8%EB%9F%AC%EB%B8%94%EC%8A%88%ED%8C%85-%EB%A1%9C%EA%B7%B8---2026-02-08)
+
+- [[Troubleshooting] Testcontainers 테스트 속도 개선](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-Testcontainers-%ED%85%8C%EC%8A%A4%ED%8A%B8-%EC%86%8D%EB%8F%84-%EA%B0%9C%EC%84%A0)
