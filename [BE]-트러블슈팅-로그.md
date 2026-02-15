@@ -30,3 +30,5 @@
 - [[Troubleshooting] SearchQueryRepositoryTest 트러블슈팅 로그 - 2026-02-08](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-SearchQueryRepositoryTest-%ED%8A%B8%EB%9F%AC%EB%B8%94%EC%8A%88%ED%8C%85-%EB%A1%9C%EA%B7%B8---2026-02-08)
 
 - [[Troubleshooting] Testcontainers 테스트 속도 개선](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-Testcontainers-%ED%85%8C%EC%8A%A4%ED%8A%B8-%EC%86%8D%EB%8F%84-%EA%B0%9C%EC%84%A0)
+
+- [[Troubleshooting] SecurityConfig CGLIB + DevTools 클래스로더 충돌](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-SecurityConfig-CGLIB-%2B-DevTools-%ED%81%B4%EB%9E%98%EC%8A%A4%EB%A1%9C%EB%8D%94-%EC%B6%A9%EB%8F%8C)
