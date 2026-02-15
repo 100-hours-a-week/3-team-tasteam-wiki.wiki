@@ -24,3 +24,5 @@
 - [[Troubleshooting] 검색 쿼리 1단계-2단계 비교 (TRGM + 유사도) - 2026-02-07](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EA%B2%80%EC%83%89-%EC%BF%BC%EB%A6%AC-1%EB%8B%A8%EA%B3%84-2%EB%8B%A8%EA%B3%84-%EB%B9%84%EA%B5%90-%28TRGM-%2B-%EC%9C%A0%EC%82%AC%EB%8F%84%29---2026-02-07)
 
 - [[Troubleshooting] 검색 쿼리 전략 보고서 - 2026-02-08](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EA%B2%80%EC%83%89-%EC%BF%BC%EB%A6%AC-%EC%A0%84%EB%9E%B5-%EB%B3%B4%EA%B3%A0%EC%84%9C---2026-02-08)
+
+- [[Troubleshooting] 검색 쿼리 실행계획 비교 (서브쿼리 vs 조인) - 2026-02-07](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EA%B2%80%EC%83%89-%EC%BF%BC%EB%A6%AC-%EC%8B%A4%ED%96%89%EA%B3%84%ED%9A%8D-%EB%B9%84%EA%B5%90-%28%EC%84%9C%EB%B8%8C%EC%BF%BC%EB%A6%AC-vs-%EC%A1%B0%EC%9D%B8%29---2026-02-07)
