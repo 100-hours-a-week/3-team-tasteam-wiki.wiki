@@ -7,3 +7,5 @@
 - [검색 API 커넥션 풀 고갈 문제 개선](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EA%B2%80%EC%83%89-API-%EC%BB%A4%EB%84%A5%EC%85%98-%ED%92%80-%EA%B3%A0%EA%B0%88-%EB%AC%B8%EC%A0%9C-%EA%B0%9C%EC%84%A0)
 - [Hibernate SEQUENCE 시퀀스 이름 불일치 문제](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-Hibernate-SEQUENCE-%EC%8B%9C%ED%80%80%EC%8A%A4-%EC%9D%B4%EB%A6%84-%EB%B6%88%EC%9D%BC%EC%B9%98-%EB%AC%B8%EC%A0%9C)
 - [[Controller Docs Interface 구현 시 @Valid 제약 조건 충돌]]
+
+- [[[Troubleshooting] Controller Docs Interface 구현 시 @Valid 제약 조건 충돌]]
