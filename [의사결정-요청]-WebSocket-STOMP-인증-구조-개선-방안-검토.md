@@ -21,6 +21,8 @@ STOMP `CONNECT` 단계에서 ChannelInterceptor를 통해 JWT 인증 후 `Princi
 
 현재 구조를 기준으로 아래 2가지 방안을 고민 중입니다.
 
+---
+
 ### 2-1. MessageHeader를 mutable로 유지 (단기 해결책)
 
 ### 개요
@@ -80,6 +82,8 @@ HandshakeHandler에서 `Principal`을 확정하여 이후 모든 STOMP 메시지
 ---
 
 ## 3. PL 피드백 요청 사항
+
+---
 
 1. 단기 일정 상 방안 A 적용 후 추후 리팩토링 전략이 괜찮을지,
     
