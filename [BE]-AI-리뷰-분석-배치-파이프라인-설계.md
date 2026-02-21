@@ -56,8 +56,6 @@
 2. 벡터 갱신 음식점 대상 감정/요약 분석
 3. 음식점 비교 분석 (1주일 주기)
 
----
-
 ## 2.2 전체 처리 흐름
 
 ```mermaid
@@ -86,8 +84,6 @@ flowchart TD
 * `restaurant_id` 포함
 * 동일 restaurant_id RUNNING 1개만 허용
 
----
-
 ## 3.2 Job 종류
 
 | job_type              | 설명       | 주기      |
@@ -100,8 +96,6 @@ flowchart TD
 ---
 
 # 4. 데이터 모델
-
----
 
 ## 4.1 Restaurant
 
@@ -117,8 +111,6 @@ flowchart TD
 * 실패 시 증가 없음
 * 벡터 갱신된 음식점만 감정/요약 수행
 
----
-
 ## 4.2 Review
 
 | 필드               | 타입        | 설명       |
@@ -126,8 +118,6 @@ flowchart TD
 | id               | BIGINT    | PK       |
 | restaurant_id    | BIGINT    | FK       |
 | vector_synced_at | TIMESTAMP | 벡터 반영 시각 |
-
----
 
 ## 4.3 AI Job 테이블
 
@@ -150,8 +140,6 @@ flowchart TD
 
 분석 작업별 별도 행으로 저장한다.
 
----
-
 ## 5.1 리뷰 감정 분석 테이블
 
 ```sql
@@ -173,8 +161,6 @@ neutral_ratio      NUMERIC(5,2)
 analyzed_at        TIMESTAMP
 ```
 
----
-
 ## 5.2 리뷰 요약 테이블
 
 ```sql
@@ -188,8 +174,6 @@ summary_json       JSONB
 
 analyzed_at        TIMESTAMP
 ```
-
----
 
 ## 5.3 음식점 비교 테이블
 
@@ -242,8 +226,6 @@ restaurant.vector_epoch 변경된 경우
 
 * base_epoch 기록
 * 저장 직전 epoch 재검증
-
----
 
 ## 7.2 비교 분석
 
