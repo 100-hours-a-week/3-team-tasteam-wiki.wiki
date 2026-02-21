@@ -3,16 +3,18 @@
 - [1. 문서 목적](#1-문서-목적)
 - [2. 설계 철학](#2-설계-철학)
 - [3. 전체 처리 흐름](#3-전체-처리-흐름)
-  - [3.1 벡터 업로드 흐름 (24시간)](#31-벡터-업로드-흐름-24시간)
-  - [3.2 리뷰 감정/요약 분석 흐름](#32-리뷰-감정요약-분석-흐름)
-  - [3.3 음식점 비교 분석 흐름 (1주일)](#33-음식점-비교-분석-흐름-1주일)
+  - [3.1 Job 실행 단위 정의](#31-job-실행-단위-정의)
+  - [3.2 벡터 업로드 흐름 (24시간)](#32-벡터-업로드-흐름-24시간)
+  - [3.3 리뷰 감정/요약 분석 흐름](#33-리뷰-감정요약-분석-흐름)
+  - [3.4 음식점 비교 분석 흐름 (1주일)](#34-음식점-비교-분석-흐름-1주일)
 - [4. 데이터 모델](#4-데이터-모델)
   - [4.1 Restaurant](#41-restaurant)
   - [4.2 Review](#42-review)
-  - [4.3 AI Job 테이블](#43-ai-job-테이블)
-  - [4.4 리뷰 감정 분석 테이블](#44-리뷰-감정-분석-테이블)
-  - [4.5 리뷰 요약 테이블](#45-리뷰-요약-테이블)
-  - [4.6 음식점 비교 분석 테이블](#46-음식점-비교-분석-테이블)
+  - [4.3 BatchExecution 테이블](#43-batchexecution-테이블)
+  - [4.4 AI Job 테이블](#44-ai-job-테이블)
+  - [4.5 리뷰 감정 분석 테이블](#45-리뷰-감정-분석-테이블)
+  - [4.6 리뷰 요약 테이블](#46-리뷰-요약-테이블)
+  - [4.7 음식점 비교 분석 테이블](#47-음식점-비교-분석-테이블)
 - [5. 벡터 업로드 설계](#5-벡터-업로드-설계)
   - [5.1 실행 주기](#51-실행-주기)
   - [5.2 업로드 대상 판단](#52-업로드-대상-판단)
@@ -73,25 +75,101 @@ flowchart TD
     I[1주일 스케줄러] --> J[RESTAURANT_COMPARISON_JOB 생성]
     J --> K[음식점 비교 분석 실행]
 ```
-
 ---
 
-# 3. 실행 모델
+# 3. 전체 처리 흐름
 
-## 3.1 Job 단위
+## 3.1 Job 실행 단위 정의
 
-* 모든 Job은 레스토랑 단위
-* `restaurant_id` 포함
-* 동일 restaurant_id RUNNING 1개만 허용
+### Job 단위
 
-## 3.2 Job 종류
+* 모든 Job은 레스토랑 단위로 생성된다.
+* 모든 Job은 `restaurant_id`를 포함한다.
+* 동일 `restaurant_id`에 대해 RUNNING 상태 Job은 1개만 허용된다.
 
-| job_type              | 설명       | 주기      |
-| --------------------- | -------- | ------- |
-| VECTOR_UPLOAD         | 벡터 업로드   | 24시간    |
-| REVIEW_SENTIMENT      | 리뷰 감정 분석 | 벡터 갱신 시 |
-| REVIEW_SUMMARY        | 리뷰 요약    | 벡터 갱신 시 |
-| RESTAURANT_COMPARISON | 음식점 비교   | 1주일     |
+### Job 종류
+
+| job_type              | 설명        | 주기      |
+| --------------------- | --------- | ------- |
+| VECTOR_UPLOAD         | 벡터 업로드    | 24시간    |
+| REVIEW_SENTIMENT      | 리뷰 감정 분석  | 벡터 갱신 시 |
+| REVIEW_SUMMARY        | 리뷰 요약 분석  | 벡터 갱신 시 |
+| RESTAURANT_COMPARISON | 음식점 비교 분석 | 1주일     |
+
+## 3.2 벡터 업로드 흐름 (24시간)
+
+VECTOR_DAILY는 데이터 동기화 계층이다.
+벡터 업로드는 24시간 주기로 실행되며, 성공한 음식점만 다음 분석 단계로 전달된다.
+
+```mermaid
+flowchart TD
+    A[24시간 스케줄러] --> B[BatchExecution(VECTOR_DAILY) 생성]
+    B --> C[VECTOR_UPLOAD_JOB 생성]
+    C --> D[벡터 업로드 실행]
+    D --> E{업로드 성공?}
+    E -- Yes --> F[vector_epoch 증가]
+    E -- No --> G[FAILED 기록]
+    F --> H[Batch 종료 집계]
+    G --> H
+    H --> I[ANALYSIS_DAILY 트리거]
+```
+
+### 설계 원칙
+
+* VECTOR_DAILY는 분석을 직접 수행하지 않는다.
+* 업로드 성공한 restaurant만 ANALYSIS 대상으로 전달된다.
+* 실패한 restaurant는 ANALYSIS 대상에 포함되지 않는다.
+* VECTOR_DAILY 완료 후 ANALYSIS_DAILY BatchExecution이 생성된다.
+
+## 3.3 리뷰 감정/요약 분석 흐름
+
+ANALYSIS_DAILY는 VECTOR_DAILY의 성공 결과를 기반으로 생성된다.
+감정 분석과 요약 분석은 서로 독립된 Job으로 실행된다.
+
+```mermaid
+flowchart TD
+    A[VECTOR_DAILY 완료] --> B[성공 restaurant 목록 수집]
+    B --> C[BatchExecution(ANALYSIS_DAILY) 생성]
+    C --> D[REVIEW_SENTIMENT_JOB 생성]
+    C --> E[REVIEW_SUMMARY_JOB 생성]
+    D --> F[감정 분석 실행]
+    E --> G[요약 분석 실행]
+    F --> H[Batch 집계]
+    G --> H
+```
+
+### 생성 기준
+
+* 대상: VECTOR_DAILY에서 업로드 성공한 `restaurant_id`
+* 각 restaurant에 대해:
+
+  * REVIEW_SENTIMENT_JOB 1개
+  * REVIEW_SUMMARY_JOB 1개
+
+### 구조적 특징
+
+* VECTOR_DAILY와 ANALYSIS_DAILY는 서로 다른 BatchExecution이다.
+* 서로 다른 워커에서 실행 가능하다.
+* 배치 간 책임이 명확히 분리된다.
+* 실행 시간과 장애가 상호 영향을 주지 않는다.
+
+# 3.4 음식점 비교 분석 흐름 (1주일)
+
+음식점 비교 분석은 1주일 주기로 실행되는 독립 배치이다.
+벡터 업로드 및 감정/요약 분석과는 완전히 분리된 실행 단위를 가진다.
+
+비교 분석은 모든 활성 음식점에 대해 수행된다.
+
+```mermaid id="u5h1el"
+flowchart TD
+    A[1주일 스케줄러] --> B[BatchExecution(COMPARISON_WEEKLY) 생성]
+    B --> C[음식점 목록 조회]
+    C --> D[비교 대상 쌍 생성]
+    D --> E[RESTAURANT_COMPARISON_JOB 생성]
+    E --> F[비교 분석 실행]
+    F --> G[결과 저장]
+    G --> H[Batch 집계]
+```
 
 ---
 
@@ -119,7 +197,47 @@ flowchart TD
 | restaurant_id    | BIGINT    | FK       |
 | vector_synced_at | TIMESTAMP | 벡터 반영 시각 |
 
-## 4.3 AI Job 테이블
+# 4.3 BatchExecution 테이블
+
+## 4.3.1 목적
+
+BatchExecution은 하나의 배치 실행 세션을 정의한다.
+
+* 배치 시작/종료 시각 기록
+* 실행 단위 통계 집계
+* 리포트 생성 기준 제공
+* Job 실행 그룹화
+
+BatchExecution은 상위 실행 단위이며, 실제 처리 단위는 AI Job이다.
+
+## 4.3.2 스키마
+
+```sql
+batch_execution
+-----------------------------------------
+id                  BIGINT PK
+batch_type          VARCHAR(50)
+status              VARCHAR(32)
+started_at          TIMESTAMP NOT NULL
+finished_at         TIMESTAMP
+total_jobs          INT
+success_count       INT
+failed_count        INT
+stale_count         INT
+created_at          TIMESTAMP
+updated_at          TIMESTAMP
+```
+
+## 4.3.3 batch_type 정의
+
+| batch_type        | 설명       | 주기       |
+| ----------------- | -------- | -------- |
+| VECTOR_DAILY      | 벡터 업로드   | 24시간     |
+| ANALYSIS_DAILY    | 감정/요약 분석 | 벡터 성공 대상 |
+| COMPARISON_WEEKLY | 음식점 비교   | 1주일      |
+
+
+## 4.4 AI Job 테이블
 
 | 필드            | 설명                                             |
 | ------------- | ---------------------------------------------- |
@@ -263,9 +381,16 @@ flowchart TD
 
 # 10. 실패 처리
 
-* 즉시 재시도 없음
-* 다음 배치에서 재처리
-* 동일 epoch 2회 실패 시 표시
+BatchExecution 종료 시 다음 정보를 기반으로 리포트를 생성한다.
+
+* batch_type
+* 실행 시간 (finished_at - started_at)
+* total_jobs
+* success_count
+* failed_count
+* stale_count
+
+VECTOR_DAILY와 ANALYSIS_DAILY는 각각 별도 리포트를 생성한다.
 
 ---
 
