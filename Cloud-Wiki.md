@@ -10,13 +10,23 @@
 [[무중단 마이그레이션]]
 
 # 구축
+
+## v1
+
 [[단일 인스턴스 배포]]
 
 [[Terraform IaC]]
 
 [[Service Level Objective]]
 
+## v2
+
+
 # 장애 대응
+
+## v1
 [[HikariCP 커넥션 풀 고갈 장애|hikaricp-connection-pool-exhaustion]]
 
 [[외부 보안 공격에 따른 네트워크 서비스(DHCP) 중단 및 인스턴스 접근 불가 장애 분석]]
+
+## v2
