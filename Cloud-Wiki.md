@@ -20,6 +20,10 @@
 [[Service Level Objective]]
 
 ## v2
+[[아키텍처 구성도]]
+
+[[배포 (Docker, ECR, CodeDeploy, CI/CD)]]
+
 [[DB 무중단 마이그레이션]]
 
 # 장애 대응
