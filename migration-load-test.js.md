@@ -1,3 +1,4 @@
+```
 // migration-load-test.js
 // 마이그레이션 중 부하 테스트: 검색 70% + 리뷰 작성 30%
 // 사용법: k6 run migration-load-test.js
@@ -133,3 +134,5 @@ export default function () {
   // 요청 간 0.5~1.5초 랜덤 대기 (실제 유저 패턴 모사)
   sleep(0.5 + Math.random());
 }
+
+```
