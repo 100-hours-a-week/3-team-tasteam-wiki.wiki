@@ -29,6 +29,7 @@
 **구축**
 - [단일 인스턴스 배포](단일-인스턴스-배포)
 - [Terraform IaC](Terraform-IaC)
+- [v2 VPC/인스턴스/SG 배치 정리](v2-Docker-Terraform-VPC-인스턴스-SG-배치-정리)
 - [Service Level Objective](Service-Level-Objective)
 
 **장애 대응**
