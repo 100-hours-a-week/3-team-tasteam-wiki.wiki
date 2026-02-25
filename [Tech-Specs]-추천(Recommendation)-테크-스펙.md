@@ -145,14 +145,14 @@ erDiagram
 
   restaurant_feature {
     bigserial id PK
-    bigint restaurant_id FK UK
-    jsonb categories "카테고리 목록"
+    bigint restaurant_id UK "FK to restaurant"
+    varchar categories "카테고리 목록 JSON"
     varchar price_tier "LOW/MID/HIGH/PREMIUM"
     varchar region_gu "구"
     varchar region_dong "동"
     varchar geohash "geohash 레벨 6"
-    jsonb positive_segments "긍정 구간 키워드"
-    jsonb comparison_tags "LLM 비교 태그"
+    varchar positive_segments "긍정 구간 키워드 JSON"
+    varchar comparison_tags "LLM 비교 태그 JSON"
     timestamptz tags_generated_at "LLM 태그 생성 시각"
     timestamptz created_at
     timestamptz updated_at
