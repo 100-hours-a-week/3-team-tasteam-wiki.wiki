@@ -4,8 +4,8 @@
 | 문서 목적 | 사용자 행동 이벤트 수집·저장·전송 시스템의 설계를 기록하여 구현·리뷰·운영 기준으로 사용한다 |
 | 작성 및 관리 | 3-team Tasteam BE |
 | 최초 작성일 | 2026.02.25 |
-| 최종 수정일 | 2026.02.25 |
-| 문서 버전 | v1.0 |
+| 최종 수정일 | 2026.02.26 |
+| 문서 버전 | v1.1 |
 
 # 분석(Analytics) - BE 테크스펙
 
@@ -87,6 +87,101 @@ flowchart LR
 
   STORE -->|"아웃박스 poll"| SINK
   SINK --> PH
+```
+
+### 상세 파이프라인 구조도 (FE → BE → Outbox → 외부 Sink)
+
+```mermaid
+flowchart TD
+    %% ─────────────────────────────────────────
+    %% FE 클라이언트 이벤트 파이프라인
+    %% ─────────────────────────────────────────
+    subgraph FE["프론트엔드 (PWA · ActivityDispatcher)"]
+        UA([사용자 행동]) --> TRACK["track(eventName, properties)\n─ allowlist 검증\n─ 필수 속성 검증\n─ 민감 속성 sanitize"]
+        TRACK -->|reject| FE_DROP["이벤트 무시\n(로그만 출력)"]
+        TRACK -->|pass| FE_QUEUE[("localStorage 큐\nactivity:queue:v1\nActivityQueue")]
+        FE_QUEUE -->|"maxBatch 도달\n주기적 flush interval\n페이지 숨김 · 언로드\n(keepalive: true)"| FE_FLUSH["flush()"]
+    end
+
+    FE_FLUSH -->|"POST /api/v1/analytics/events\nAuthorization: Bearer\nX-Anonymous-Id\nbody: { anonymousId, events[] }"| BE_CTRL
+
+    FE_FLUSH -->|"HTTP 429 · 5xx · offline(0)"| FE_RETRY["requeueFront(batch)\n지수 백오프 재시도\n3 s → 6 s → 12 s … max 60 s + jitter"]
+    FE_FLUSH -->|"HTTP 4xx (429 제외)"| FE_BATCH_DROP["배치 폐기\n(재시도 불가)"]
+    FE_FLUSH -->|CLIENT_TRANSPORT_BLOCKED| FE_DISABLE["큐 전체 비우기\n수집 완전 비활성화"]
+    FE_RETRY --> FE_QUEUE
+
+    %% ─────────────────────────────────────────
+    %% BE 수집 계층 (Ingest)
+    %% ─────────────────────────────────────────
+    subgraph BE_INGEST["BE 수집 계층"]
+        BE_CTRL["ClientActivityIngestController\nPOST /api/v1/analytics/events"] --> BE_SVC["ClientActivityIngestService"]
+        BE_SVC --> ALLOW{"Allowlist 검증\n14개 이벤트명\n(AnalyticsIngestProperties)"}
+        ALLOW -->|reject| ALLOW_DROP["해당 이벤트 무시"]
+        ALLOW -->|pass| RATE{"Rate Limit\n120 req/min per key\nCaffeine 슬라이딩 윈도우\nmember:{id} / anonymous:{id}"}
+        RATE -->|초과| RATE_ERR["HTTP 429\nANALYTICS_RATE_LIMIT_EXCEEDED"]
+        RATE -->|pass| STORE_SVC
+    end
+
+    subgraph BE_PERSIST["BE 저장 계층"]
+        STORE_SVC["UserActivityEventStoreService\n.store(event)"] --> JDBC["UserActivityEventJdbcRepository\nINSERT … ON CONFLICT event_id DO NOTHING"]
+        JDBC --> DB_EVT[("user_activity_event\nPostgreSQL · JSONB\n멱등 저장 · event_id UNIQUE")]
+    end
+
+    %% ─────────────────────────────────────────
+    %% Hook 체인
+    %% ─────────────────────────────────────────
+    DB_EVT -->|"저장 성공\nUserActivityStoredHook 체인"| H1 & H2
+
+    H1["Source Outbox Hook\nUserActivitySourceOutboxService\n.enqueue(event)"] --> SRC_TBL
+    H2["Dispatch Outbox Hook\nUserActivityDispatchOutboxService\n.enqueue(event, POSTHOG)"] --> DSP_TBL
+
+    SRC_TBL[("user_activity_source_outbox\nstatus = PENDING\nevent_id UNIQUE")]
+    DSP_TBL[("user_activity_dispatch_outbox\nstatus = PENDING\n(event_id, dispatch_target) UNIQUE")]
+
+    %% ─────────────────────────────────────────
+    %% Source Outbox → Message Queue
+    %% ─────────────────────────────────────────
+    subgraph SRC_REPLAY["Source Outbox Replay  (UserActivityReplayService)"]
+        SRC_SCHED(["스케줄 태스크"]) --> SRC_CAND["findReplayCandidates(limit)\nstatus IN (PENDING, FAILED)\nnext_retry_at IS NULL OR ≤ NOW()"]
+        SRC_CAND --> SRC_PUB["UserActivityMessageQueuePublisher\n.sink(event)"]
+        SRC_PUB -->|성공| SRC_OK["markPublished(eventId)\nstatus = PUBLISHED"]
+        SRC_PUB -->|실패| SRC_FAIL["markFailed(eventId, ex)\nretry_count ++\nnext_retry_at = NOW() + 2^min(retry,6) × 10 s\nmax ≈ 640 s"]
+    end
+
+    SRC_TBL --> SRC_SCHED
+    SRC_FAIL -->|"retry_count > 6\nDLQ 상당"| SRC_DLQ[["DLQ 상당\nstatus = FAILED\nretry_count > 6\nUserActivitySourceOutboxSummary\n모니터링 알람"]]
+    SRC_FAIL -.->|"다음 폴링 주기에 재처리"| SRC_CAND
+    SRC_OK --> MQ[("Message Queue\nKafka — evt.activity.v1")]
+
+    %% ─────────────────────────────────────────
+    %% Dispatch Outbox → PostHog
+    %% ─────────────────────────────────────────
+    subgraph DSP_DISPATCH["Dispatch Outbox Dispatcher  (주기 1 분 · 배치 100 개)"]
+        DSP_SCHED(["스케줄 태스크"]) --> CB{"Circuit Breaker\nUserActivityDispatchCircuitBreaker"}
+        CB -->|"OPEN\n연속 5 회 실패 → 1 분 차단"| CB_SKIP["전송 전량 스킵\ncircuitOpen = true"]
+        CB -->|CLOSED| DSP_CAND["findDispatchCandidates(POSTHOG, limit)\nstatus IN (PENDING, FAILED)\nnext_retry_at IS NULL OR ≤ NOW()"]
+        DSP_CAND --> DSP_SINK["UserActivityDispatchSink\n.dispatch(event)\n→ PostHog HTTP API"]
+        DSP_SINK -->|성공| DSP_OK["markDispatched(id)\nstatus = DISPATCHED\ncircuitBreaker.recordSuccess()"]
+        DSP_SINK -->|실패| DSP_FAIL["markFailed(id, ex)\nretry_count ++\ncircuitBreaker.recordFailure()\nnext_retry_at = NOW() + LEAST(600 s, 10 s × 2^min(retry,10))"]
+    end
+
+    DSP_TBL --> DSP_SCHED
+    DSP_FAIL -->|"retry_count > 10\nOR Circuit OPEN\nDLQ 상당"| DSP_DLQ[["DLQ 상당\nstatus = FAILED\nCircuit OPEN 시 자동 복구 대기\n또는 수동 재처리"]]
+    DSP_FAIL -.->|"다음 폴링 주기에 재처리"| DSP_CAND
+    DSP_OK --> POSTHOG["PostHog API\nhttps://app.posthog.com/capture/"]
+
+    %% ─────────────────────────────────────────
+    %% 서버 도메인 이벤트 경로
+    %% ─────────────────────────────────────────
+    subgraph DOMAIN["서버 도메인 이벤트 경로"]
+        DE1([ReviewCreatedEvent]) & DE2([GroupMemberJoinedEvent])
+        DE1 & DE2 --> LISTENER["ActivityDomainEventListener\n@TransactionalEventListener\nphase = AFTER_COMMIT"]
+        LISTENER --> ORCH["ActivityEventOrchestrator"]
+        ORCH --> MAPPER_REG["ActivityEventMapperRegistry\n도메인 이벤트 → ActivityEvent 변환"]
+        MAPPER_REG --> ASINK["ActivitySink 체인\n(Source Outbox Sink · Dispatch Outbox Sink)"]
+    end
+
+    ASINK --> STORE_SVC
 ```
 
 <br>
@@ -366,6 +461,7 @@ erDiagram
 | `ui.favorite.updated` | 즐겨찾기 변경 | `restaurantId`, `selectedTargetCount`, `fromPageKey` |
 | `ui.event.clicked` | 이벤트/배너 클릭 | `eventId`, `fromPageKey` |
 | `ui.tab.changed` | 하단 탭 변경 | `fromTab`, `toTab`, `fromPageKey` |
+| `ui.restaurant.shared` | 레스토랑 공유 | `restaurantId`, `fromPageKey`, `shareMethod` |
 
 ### 서버 이벤트 (source: SERVER)
 
@@ -471,6 +567,14 @@ erDiagram
 | `fromTab` | string | 이전 탭 식별자 |
 | `toTab` | string | 이동한 탭 식별자 |
 | `fromPageKey` | string | 탭 변경 시 현재 페이지 키 |
+
+#### `ui.restaurant.shared`
+
+| 속성 | 타입 | 설명 |
+|---|---|---|
+| `restaurantId` | number | 공유된 레스토랑 ID |
+| `fromPageKey` | string | 공유 발생 출처 페이지 키 (`restaurant-detail`) |
+| `shareMethod` | `'native'` \| `'clipboard'` | 공유 수단 — `native`: Web Share API, `clipboard`: 링크 복사 |
 
 <br>
 
@@ -599,3 +703,4 @@ erDiagram
 | 버전 | 일자 | 작성자 | 변경 내역 | 비고 |
 |---|---|---|---|---|
 | `v1.0` | `2026.02.25` | Tasteam BE | 문서 초안 작성 | - |
+| `v1.1` | `2026.02.26` | Tasteam BE/FE | 상세 파이프라인 Mermaid 다이어그램 추가, `ui.restaurant.shared` 이벤트 카탈로그 반영 | - |
