@@ -66,6 +66,18 @@ Redis SG는 위 두 marker SG만 참조한다.
 - `~/.ssh/{env}-tasteam-{purpose}.pem`
 - Redis 예시: `~/.ssh/prod-tasteam-redis.pem`
 
+## 런타임 디렉토리 / Docker Compose 배치
+
+- 운영 경로(권장): `/opt/tasteam/redis`
+  - `docker-compose.yml`, `.env`, 운영 스크립트(필요 시)를 이 경로에서 관리
+- Alloy 설정 파일 경로(권장): `/opt/tasteam/redis/alloy/alloy-redis.alloy`
+- 영속 데이터 경로(권장): `/opt/tasteam/redis/data`
+  - 컨테이너 `/data`에 바인드 마운트하여 재시작/재배포 후에도 데이터 유지
+
+참고:
+- Spring 운영 패턴과 맞추기 위해 Redis도 `/opt` 기준으로 통일
+- 계정 홈 디렉토리(`/home/ubuntu`) 의존을 줄여 운영 표준화/인수인계에 유리
+
 ## SSM Parameter Store 연동 (자동)
 
 Redis EC2 생성 후 아래 파라미터를 Terraform에서 자동 관리하도록 구성
@@ -96,14 +108,93 @@ ssh -i ~/.ssh/prod-tasteam-redis.pem ubuntu@<redis_private_ip>
 - 점프호스트에서 2단계 SSH를 하려면 PEM 전달 방식(복사/에이전트포워딩 등) 운영 규칙을 정해야 함
 - 더 단순한 운영을 원하면 추후 `SSM Session Manager` 전환 검토 가능
 
+## Redis Compose 실행 경로 (권장)
+
+```bash
+sudo mkdir -p /opt/tasteam/redis/data
+sudo chown -R 999:999 /opt/tasteam/redis/data
+
+cd /opt/tasteam/redis
+docker compose up -d
+```
+
+Alloy 환경 변수(`.env`) 예시:
+
+```bash
+LOKI_HOST=<shared-monitoring-private-ip>
+PROMETHEUS_HOST=<shared-monitoring-private-ip>
+ENVIRONMENT=prod
+HOSTNAME=prod-redis
+```
+
+## systemd 등록 / 운영 절차 (권장)
+
+목적:
+- EC2 재부팅 후 Redis를 자동으로 다시 올리기 위해 `docker compose up -d`를 `systemd` 서비스로 관리
+
+레포 템플릿 파일:
+- `v2-docker/redis/systemd/tasteam-redis.service`
+
+### 1) 사전 준비
+
+```bash
+# docker-compose.yml이 /opt/tasteam/redis 에 있어야 함
+ls -l /opt/tasteam/redis/docker-compose.yml
+
+# ubuntu 계정이 docker 명령을 사용할 수 있도록 (권장)
+sudo usermod -aG docker ubuntu
+```
+
+### 2) systemd 유닛 등록
+
+```bash
+sudo cp /opt/tasteam/redis/systemd/tasteam-redis.service /etc/systemd/system/tasteam-redis.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now tasteam-redis.service
+```
+
+참고:
+- 서버에 `systemd` 디렉토리까지 업로드하지 않았다면 `tee`로 직접 생성해도 됨
+- 유닛 파일은 `docker-compose.yml` 기준으로 작성되어 있음
+
+### 3) 상태 확인
+
+```bash
+sudo systemctl status tasteam-redis.service
+docker ps
+docker exec redis redis-cli ping
+```
+
+정상 기준:
+- `systemctl status`에 `active (exited)` 표시 (`Type=oneshot` 이므로 정상)
+- `docker ps`에 `redis` 컨테이너가 `Up` 상태
+- `redis-cli ping` 결과 `PONG`
+
+### 4) 운영 명령 (systemd 기준)
+
+```bash
+sudo systemctl start tasteam-redis.service
+sudo systemctl stop tasteam-redis.service
+sudo systemctl restart tasteam-redis.service
+sudo systemctl status tasteam-redis.service
+journalctl -u tasteam-redis.service -f
+```
+
+운영 규칙(권장):
+- `systemd` 등록 후에는 가능하면 수동 `docker compose up/down` 대신 `systemctl`로 관리
+- 수동 실행과 `systemd`를 섞어 쓰면 컨테이너 이름/compose 프로젝트 충돌이 발생할 수 있음
+
 ## 이번 변경 파일 (Terraform)
 
 - `v2-docker/terraform/environments/prod/main.tf`
 - `v2-docker/terraform/environments/prod/outputs.tf`
+- `v2-docker/redis/docker-compose.yml`
+- `v2-docker/redis/alloy/alloy-redis.alloy`
+- `v2-docker/redis/systemd/tasteam-redis.service`
 
 ## 후속 작업 (별도)
 
-- Redis 설치/실행 방식 확정 (Docker compose / systemd / native)
+- Redis 운영 자동화 개선 (예: unit 파일 배포 자동화, CodeDeploy 연동)
 - Redis persistence 설정 (`appendonly`, snapshot 정책) 결정
 - 백업/복구 전략 문서화
 - 모니터링(메트릭/로그/알람) 연결
