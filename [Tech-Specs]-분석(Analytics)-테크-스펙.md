@@ -5,7 +5,7 @@
 | 작성 및 관리 | 3-team Tasteam BE |
 | 최초 작성일 | 2026.02.25 |
 | 최종 수정일 | 2026.02.26 |
-| 문서 버전 | v1.1 |
+| 문서 버전 | v1.2 |
 
 # 분석(Analytics) - BE 테크스펙
 
@@ -115,7 +115,7 @@ flowchart TD
     %% ─────────────────────────────────────────
     subgraph BE_INGEST["BE 수집 계층"]
         BE_CTRL["ClientActivityIngestController\nPOST /api/v1/analytics/events"] --> BE_SVC["ClientActivityIngestService"]
-        BE_SVC --> ALLOW{"Allowlist 검증\n14개 이벤트명\n(AnalyticsIngestProperties)"}
+        BE_SVC --> ALLOW{"Allowlist 검증\n13개 이벤트명\n(AnalyticsIngestProperties)"}
         ALLOW -->|reject| ALLOW_DROP["해당 이벤트 무시"]
         ALLOW -->|pass| RATE{"Rate Limit\n120 req/min per key\nCaffeine 슬라이딩 윈도우\nmember:{id} / anonymous:{id}"}
         RATE -->|초과| RATE_ERR["HTTP 429\nANALYTICS_RATE_LIMIT_EXCEEDED"]
@@ -252,7 +252,7 @@ erDiagram
     varchar event_id
     varchar sink_type "POSTHOG 등 (max 30)"
     jsonb payload
-    varchar status "PENDING / SENT / FAILED"
+    varchar status "PENDING / DISPATCHED / FAILED"
     int retry_count
     timestamptz next_retry_at
     varchar last_error "max 1000"
@@ -322,7 +322,7 @@ erDiagram
 | `event_id` | `VARCHAR(64)` | N | - | 이벤트 식별자 | UNIQUE with sink_type |
 | `sink_type` | `VARCHAR(30)` | N | - | `POSTHOG` 등 대상 식별자 | NOT NULL |
 | `payload` | `JSONB` | N | - | 전송 페이로드 | NOT NULL |
-| `status` | `VARCHAR(20)` | N | `PENDING` | `PENDING` / `SENT` / `FAILED` | NOT NULL |
+| `status` | `VARCHAR(20)` | N | `PENDING` | `PENDING` / `DISPATCHED` / `FAILED` | NOT NULL |
 | `retry_count` | `INTEGER` | N | `0` | 재시도 횟수 | NOT NULL |
 | `next_retry_at` | `TIMESTAMPTZ` | Y | NULL | 다음 재시도 예정 시각 | nullable |
 | `last_error` | `VARCHAR(1000)` | Y | NULL | 마지막 오류 메시지 | nullable |
@@ -698,9 +698,142 @@ erDiagram
 
 ---
 
+# **[9] 설계 문서 vs 실제 구현 차이 (Implementation Gap Notes)**
+
+설계 문서와 실제 코드를 비교하여 차이가 있는 항목을 기록한다. 구현 우선 확정된 내용은 문서에 반영 완료, 미결 항목은 별도 표시.
+
+---
+
+## **[9-1] Analytics 테크스펙 ↔ 실제 구현 차이**
+
+### ① Dispatch Outbox 상태값 불일치 → 문서 반영 완료
+
+| 항목 | 테크스펙 (구 기술) | 실제 코드 (`UserActivityDispatchOutboxStatus`) |
+|---|---|---|
+| 전송 완료 상태 | `SENT` | `DISPATCHED` |
+
+`user_activity_dispatch_outbox.status` 컬럼 및 ERD의 상태값이 `SENT`로 기재되어 있었으나 구현체는 `DISPATCHED` 사용. 본 문서 v1.2에서 수정 완료.
+
+---
+
+### ② Dispatch Hook 별도 트랜잭션 분리 (미기술)
+
+`UserActivityEventStoreService.store()`가 이벤트를 저장한 뒤 `UserActivityStoredHook.afterStored()`를 호출하지만, PostHog용 훅(`UserActivityDispatchOutboxEnqueueHook`)은 **`@Transactional(propagation = REQUIRES_NEW)`** 로 선언되어 저장 트랜잭션과 별도 트랜잭션에서 실행된다.
+
+**실질적 영향:**
+
+- dispatch outbox 등록이 실패해도 원본 이벤트 저장 트랜잭션은 롤백되지 않는다.
+- 반대로, 저장 이후 hook 호출 전에 프로세스가 비정상 종료되면 dispatch outbox에 등록되지 않은 이벤트가 발생할 수 있다.
+
+---
+
+### ③ Hook 예외 무시 처리 (미기술)
+
+`UserActivityEventStoreService.dispatchStoredHooks()`에서 각 hook의 예외는 catch 후 로그 출력만 하고 **전파하지 않는다.** dispatch outbox 등록 자체가 실패해도 API 응답에는 영향을 주지 않는다.
+
+---
+
+### ④ Dispatch Scheduler 조건부 활성화 (미기술)
+
+`UserActivityDispatchScheduler`와 `UserActivityDispatchOutboxEnqueueHook` 모두 **`@ConditionalOnProperty(prefix = "tasteam.analytics.posthog", name = "enabled", havingValue = "true")`** 조건이 걸려 있다. `tasteam.analytics.posthog.enabled=true` 미설정 시:
+
+- dispatch outbox 레코드가 생성되지 않고
+- 스케줄러도 동작하지 않는다.
+
+로컬/개발 환경의 기본값은 `enabled=false`이므로 PostHog 전송 파이프라인 전체가 비활성 상태다.
+
+---
+
+### ⑤ DLQ 미구현 — "DLQ 상당" 레이블의 실제 동작
+
+파이프라인 다이어그램에 `DLQ 상당`으로 표기된 케이스의 실제 코드 동작:
+
+| 구분 | 다이어그램 표현 | 실제 코드 |
+|---|---|---|
+| Source Outbox | `retry_count > 6` → DLQ 상당 | 별도 상태 전환 없음. 지수 백오프 지연이 최대값(≈640 s)에 고정된 채 `status=FAILED`로 계속 폴링됨 |
+| Dispatch Outbox | `retry_count > 10` → DLQ 상당 | 동일. `next_retry_at = NOW() + 600 s` 고정 후 재시도 무한 반복 |
+
+실질적 DLQ(격리 상태 전환 또는 별도 테이블)는 미구현. 운영 중 고재시도 레코드를 수동 식별하려면 `retry_count`로 조회해야 한다.
+
+---
+
+## **[9-2] 비동기 아키텍처 테크스펙 ↔ Analytics 실제 구현 차이**
+
+Analytics 도메인의 outbox 구현은 범용 비동기 테크스펙을 참고했으나, 용도에 맞게 구조를 달리 설계했다. 차이점 전체를 기록한다.
+
+### ① Outbox 테이블 구조 — 범용 단일 테이블 vs 도메인 전용 이중 테이블
+
+| 항목 | 비동기 스펙 | Analytics 구현 |
+|---|---|---|
+| 테이블 수 | `outbox_event` 단일 테이블 | `user_activity_source_outbox` + `user_activity_dispatch_outbox` 2개 |
+| 목적 분리 | 없음 (범용) | source outbox = MQ 발행 보장 / dispatch outbox = PostHog 전송 보장 |
+
+### ② Outbox 상태값 명칭 불일치
+
+| 비동기 스펙 | Analytics Source Outbox | Analytics Dispatch Outbox |
+|---|---|---|
+| `NEW` | `PENDING` | `PENDING` |
+| `SENT` | `PUBLISHED` | `DISPATCHED` |
+| `FAILED` | `FAILED` | `FAILED` |
+
+### ③ Outbox 컬럼 차이
+
+| 컬럼 | 비동기 스펙 | Analytics 구현 |
+|---|---|---|
+| PK | `event_id UUID PRIMARY KEY` | `id BIGSERIAL PK` + `event_id UNIQUE` |
+| 재시도 횟수 | `publish_attempts` | `retry_count` |
+| 재시도 예약 시각 | 없음 | `next_retry_at TIMESTAMPTZ` (추가) |
+| 수정 시각 | 없음 | `updated_at TIMESTAMPTZ` (추가) |
+| `aggregate_type` | 있음 | 없음 |
+| `aggregate_id` | 있음 | 없음 |
+| `schema_version` | 있음 | 없음 (이벤트 자체에 `event_version` 보유) |
+
+### ④ Inbox 패턴 미구현
+
+비동기 스펙은 consumer 측 중복 방지를 위한 `consumed_event` 테이블(Inbox Pattern)을 정의하고 있으나, Analytics 구현에는 해당 테이블이 없다.
+
+Analytics의 멱등성 보장은 `user_activity_event.event_id UNIQUE` + `INSERT … ON CONFLICT DO NOTHING` 조합으로만 처리한다.
+
+### ⑤ 재시도 정책 — 고정 3단계 vs 연속 지수 백오프
+
+| 항목 | 비동기 스펙 | Analytics Dispatch Outbox | Analytics Source Outbox |
+|---|---|---|---|
+| 재시도 횟수 | 3회 고정 | 지수 백오프 (exponent cap = 10) | 지수 백오프 (exponent cap = 6) |
+| 재시도 간격 | 5 s → 30 s → 5 m | `base 10 s × 2^min(n,10)`, max 600 s | `2^min(n,6) × 10 s`, max 640 s |
+| DLQ 전환 조건 | 4회째 즉시 DLQ | 없음 (FAILED 상태에서 계속 재시도) | 없음 |
+
+### ⑥ Outbox 스캔 주기
+
+| 항목 | 비동기 스펙 | Analytics 구현 |
+|---|---|---|
+| 스캔 주기 | 1초 | `fixedDelay = PT1M` (1분) |
+| 의미 | fixedRate(고정 주기) 가정 | **fixedDelay** — 이전 실행 완료 후 1분 대기 (실행 시간에 따라 실제 간격 가변) |
+| 배치 크기 | 100건 | 100건 (동일) |
+
+### ⑦ Source Outbox Kafka 연동 미완
+
+비동기 스펙은 `evt.activity.v1` 토픽 기반의 완전한 Kafka 파이프라인을 전제로 작성됐다. 현재 Analytics 구현 상태:
+
+- `user_activity_source_outbox` 테이블과 `UserActivityReplayService`는 구현 완료.
+- 실제 Kafka 발행(`UserActivityMessageQueuePublisher`)은 `tasteam.message-queue.enabled` 프로퍼티가 `true`일 때만 동작하며, 기본값 미설정 시 비활성.
+- 재시도 토픽(`evt.activity.v1.retry-*`)과 DLQ 토픽(`evt.activity.v1.dlq`) 구독/발행 로직 미구현.
+
+### ⑧ eventId 포맷 규약 불일치
+
+| 항목 | 비동기 스펙 | Analytics 클라이언트 이벤트 |
+|---|---|---|
+| 형식 | UUIDv7 필수 (regex 검증 명시) | 클라이언트가 생성하는 UUID (API 예시는 v4 기준, 서버 측 형식 강제 없음) |
+
+서버 도메인 이벤트(`ReviewCreatedEvent` 등)의 eventId는 별도 확인 필요.
+
+<br>
+
+---
+
 # **[8] 변경이력**
 
 | 버전 | 일자 | 작성자 | 변경 내역 | 비고 |
 |---|---|---|---|---|
 | `v1.0` | `2026.02.25` | Tasteam BE | 문서 초안 작성 | - |
 | `v1.1` | `2026.02.26` | Tasteam BE/FE | 상세 파이프라인 Mermaid 다이어그램 추가, `ui.restaurant.shared` 이벤트 카탈로그 반영 | - |
+| `v1.2` | `2026.02.26` | Tasteam BE | dispatch outbox 상태값 `SENT` → `DISPATCHED` 수정, Mermaid allowlist 개수 오류 수정(14→13), `[9]` 설계-구현 정합성 노트 추가 | - |
