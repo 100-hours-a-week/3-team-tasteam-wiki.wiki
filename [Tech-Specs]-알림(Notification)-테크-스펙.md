@@ -1,11 +1,11 @@
 | 항목 | 내용 |
 |---|---|
 | 문서 제목 | 알림(Notification) 테크 스펙 |
-| 문서 목적 | 알림 생성/조회/읽음 처리/선호도/푸시 대상(FCM 토큰) 관리 기능의 요구사항·데이터 모델·API 계약·처리 흐름·운영 <br> 기준을 정의하여 구현/리뷰/테스트 기준으로 활용한다. |
+| 문서 목적 | 알림 생성/조회/읽음 처리/선호도/푸시 대상(FCM 토큰) 관리 기능의 요구사항·데이터 모델·API 계약·처리 흐름·운영 기준을 정의하여 구현/리뷰/테스트 기준으로 활용한다. |
 | 작성 및 관리 | Backend Team |
 | 최초 작성일 | 2026.01.13 |
-| 최종 수정일 | 2026.01.15 |
-| 문서 버전 | v1.5 |
+| 최종 수정일 | 2026.02.26 |
+| 문서 버전 | v2.0 |
 
 <br>
 
@@ -17,44 +17,72 @@
 
 ## **[1-1] 프로젝트 목표 (Objective)**
 
-사용자에게 중요한 이벤트를 “지연/누락 없이” 전달하고, 앱 내에서 조회·읽음 처리·선호도 설정이 가능한 알림 시스템을 제공한다.
+사용자에게 중요한 이벤트를 "지연/누락 없이" 전달하고, 앱 내에서 조회·읽음 처리·선호도 설정이 가능한 알림 시스템을 제공한다.
 
-- **핵심 결과 (Key Result) 1:** 알림 목록 조회 성능 p95 ≤ `200ms`, p99 ≤ `400ms`(기본 `size=10`, 최대 `100`)
-- **핵심 결과 (Key Result) 2:** 알림 읽음 처리(개별/전체) 성공률 ≥ `99.99%`(5xx ≤ `0.01%`) + 중복 요청 `100%` 멱등 보장
-- **핵심 결과 (Key Result) 3:** 푸시 발송(FCM) 성공률 ≥ `99.5%` + retry 후 최종 실패율 ≤ `0.3%`(영구 실패 토큰 제외 기준)
-- **핵심 결과 (Key Result) 4:** 실시간성: 트리거 발생 → 인앱 알림 생성 p95 ≤ `1s`, 푸시 수신 p95 ≤ `5s`(채널별 SLA 정의)
-- **핵심 결과 (Key Result) 5:** 관측성: `notification_delivery` 기준 `100%` 이벤트 로깅 + 에러 급증 알람 ≤ `1분` 내 탐지
-- **핵심 결과 (Key Result) 6:** 토큰/채널 위생: 무효 토큰 정리율 ≥ `99%` + 토큰 중복률 ≤ `0.5%`(device_id + platform unique)
-- **핵심 결과 (Key Result) 7:** 데이터 품질: unread-count와 목록의 미읽음 상태(`readAt`) 불일치율 ≤ `0.1%`
+- **핵심 결과 (Key Result) 1:** 알림 목록 조회 성능 p95 ≤ `200ms`, p99 ≤ `400ms` (기본 `size=10`, 최대 `100`)
+- **핵심 결과 (Key Result) 2:** 실시간성 — 트리거 발생 → 인앱 알림 생성 p95 ≤ `1s`, 푸시 수신 p95 ≤ `5s` (채널별 SLA 정의)
+- **핵심 결과 (Key Result) 3:** **[신규]** 알림 발행 유실률 < `0.01%` (Outbox 기반 발행 보장)
+- **핵심 결과 (Key Result) 4:** **[신규]** 채널별 발송 성공률 ≥ `99.5%` (PUSH), 이메일 벤더 SLA 기준
 
 <br>
 
 ## **[1-2] 문제 정의 (Problem)**
 
-- 알림은 “조회/읽음 처리”가 빈번하므로 인덱스/페이징/동시성 정책이 없으면 UX가 급격히 악화된다.
-- 알림 읽음은 동시 요청(멀티 디바이스/재시도)에서 정합성이 깨지기 쉽다.
-- 푸시는 토큰 만료/무효가 필연적으로 발생하므로, 토큰 관리/정리/관측이 필요하다.
+- **기존 방식의 문제:** `@Async + @EventListener` (인메모리 비동기) — 프로세스 재시작 시 알림 유실, 발행 보장 없음, 채널별 재시도·실패 추적 불가능
+- **신규 방식:** Redis Stream + Outbox 패턴 — 발행 보장 + 채널별 재시도 + 실패 격리
 
 <br>
 
-## **[1-3] 가설 (Hypothesis)**
+## **[1-3] 목표가 아닌 것 (Non-goals)**
 
-알림을 “DB가 단일 진실”로 두고, 읽음 처리의 멱등성과 선호도/토큰 관리 정책을 명문화하면 운영 안정성과 UX가 개선된다.
-
-<br>
+- SMS 구현 (벤더 미확정, TBD)
+- Exactly-once 전달 보장 (At-least-once + 멱등 처리로 대체)
+- 마케팅/광고성 알림 (수신 동의/법적 고지)
+- 알림 템플릿 다국어/i18n 개인화
 
 <br>
 
 ---
 
-# **[2] 목표가 아닌 것 (Non-goals)**
+# **[2] 알림 채널 및 이벤트 매핑**
 
-**이번 작업에서 다루지 않는 내용:**
+## **[2-1] 알림 채널 (4가지)**
 
-- 알림 발송 파이프라인의 “생성 트리거 전체”(리뷰/채팅/시스템 이벤트에서 어떤 알림을 언제 생성하는지 상세 정의)
-- 알림 템플릿(다국어/i18n, 개인화 템플릿, 변수 치환 규칙)
-- 마케팅/광고성 알림(수신 동의/법적 고지)
-- 푸시 발송 재시도/지연 큐/배치(outbox, DLQ 등)의 상세 구현(필요 시 Open Questions로 관리)
+| 채널 | 구현 수준 | 발송 주체 |
+|---|---|---|
+| `WEB` | 완전 구현 | `notification` 테이블 INSERT |
+| `PUSH` | 완전 구현 | FCM (`FcmPushService`) |
+| `EMAIL` | 인터페이스 + 템플릿 설계 | `EmailSender` 구현체 (벤더 TBD) |
+| `SMS` | 미구현 (TBD) | - |
+
+## **[2-2] 알림 유형 (3가지)**
+
+- `CHAT`: 채팅 관련 알림 (새 메시지, 멘션 등)
+- `SYSTEM`: 시스템 이벤트 (그룹 가입, 보안 경고 등)
+- `NOTICE`: 공지/운영 알림 (관리자 공지, 시스템 공지 등)
+
+## **[2-3] 이벤트-채널-이메일 템플릿 매핑**
+
+| 이벤트 | 알림 유형 | WEB | PUSH | EMAIL 템플릿 | deepLink |
+|---|---|:---:|:---:|---|---|
+| `GroupMemberJoinedEvent` | SYSTEM | O | O | - | `/groups/{groupId}` |
+| `GroupRequestSubmittedEvent` | SYSTEM | O | O | - | `/groups/{groupId}/requests` |
+| `GroupRequestReviewedEvent` (승인) | SYSTEM | O | O | `group-request-approved.html` | `/groups/{groupId}` |
+| `GroupRequestReviewedEvent` (반려) | SYSTEM | O | O | `group-request-rejected.html` | `/groups` |
+| 보안 경고 | SYSTEM | O | O | `security-alert.html` | `/settings/security` |
+| 시스템 공지 | NOTICE | O | O | `system-notice.html` | `/notices/{noticeId}` |
+| 새 채팅 메시지 | CHAT | O | O | - | `/chat/rooms/{chatRoomId}` |
+
+## **[2-4] 채널 선호도 기본값**
+
+| 채널 | 기본값 |
+|---|---|
+| `WEB` | true |
+| `PUSH` | true |
+| `EMAIL` | false |
+| `SMS` | false |
+
+> 저장된 row가 없을 때는 위 기본값을 코드에서 적용한다. `WEB=off`이면 `notification` INSERT 생략.
 
 <br>
 
@@ -62,378 +90,478 @@
 
 # **[3] 설계 및 기술 자료 (Architecture and Technical Documentation)**
 
-- 인증: `Authorization: Bearer {accessToken}`
-- API Prefix: `/api/v1`
-- 단일 진실(Source of Truth): `notification`(인앱 알림, WEB)
-- 역할 경계
-  - Notification 도메인: 알림 저장/조회/읽음/선호도/푸시 대상(토큰) 관리
-  - Source 도메인(예: 채팅/리뷰): 이벤트 발생 시 수신자 결정 + `notification` 생성(정책은 각 도메인 테크스펙에 고정)
+## **[3-1] 아키텍처 개요**
 
-## **알림 종류/채널(요약)**
+```
+도메인 이벤트 발생 (GroupMemberJoinedEvent 등)
+  └→ NotificationDomainEventListener (@TransactionalEventListener AFTER_COMMIT)
+       └→ NotificationRequestedEvent 생성
+            └→ NotificationEventPublisher.publish()
+                 └→ [tasteam.message-queue.enabled=true]
+                      NotificationOutboxService.enqueue() [REQUIRES_NEW]
+                           └→ notification_outbox (PENDING)
 
-### 알림 채널(Channel)
+Outbox 스캐너 (fixedDelay=30s)
+  └→ PENDING/FAILED 레코드 폴링
+       └→ MessageQueueProducer.publish()
+            └→ Redis Stream: evt.notification.v1
 
-- `WEB`: 앱/웹 인앱 알림(알림함/배지) — **DB(`notification`)가 단일 진실**
-- `PUSH`: 모바일 Push(FCM). iOS는 FCM이 내부적으로 APNs로 전달
-- `EMAIL`: 이메일 알림(벤더 확정 필요)
-- `SMS`: 문자 알림(벤더 확정 필요)
+Redis Stream Consumer Group (cg.notification.processor.v1)
+  └→ NotificationMessageQueueConsumer.handleRecord()
+       └→ NotificationDispatcher.dispatch(NotificationRequestedPayload)
+            ├→ 멱등성 확인 (consumed_notification_event INSERT)
+            │   └─ 중복이면 ACK 후 skip
+            ├→ 수신자 선호도 조회 (MemberNotificationPreference)
+            ├→ WEB: NotificationService.createNotification() → DB INSERT
+            ├→ PUSH: FcmPushService.sendToMember() [Circuit Breaker]
+            └→ EMAIL: EmailSender.send(templateKey, variables) [Circuit Breaker]
 
-### 알림 유형(NotificationType)
+Consumer 3회 실패
+  └→ DLQ 스트림: evt.notification.v1.dlq (재전달 후 수동 재처리)
+```
 
-- `CHAT`: 채팅 관련 알림(예: 새 메시지, 멘션 등)
-- `SYSTEM`: 시스템 이벤트(예: 정책 변경, 보안 알림, 점검)
-- `NOTICE`: 공지/운영 알림(예: 운영 공지, 공지사항)
-
-### “알림 카탈로그”(이벤트 → 타입/채널/딥링크) 초안
-
-| 이벤트 | 알림 타입 | WEB | PUSH | EMAIL | SMS | deepLink |
-|---|---|---:|---:|---:|---:|---|
-| 새 채팅 메시지 | `CHAT` | on | on | off | off | `/chat/rooms/{chatRoomId}` |
-| 새 리뷰 작성(하위그룹) | `NOTICE` | on | on | off | off | `/restaurants/{restaurantId}?tab=reviews&reviewId={reviewId}` |
-| 시스템 공지 | `NOTICE` | on | on | off | off | `/notices/{noticeId}` |
-| 보안 경고(중요) | `SYSTEM` | on | on | on | (선택) | `/settings/security` |
-
-> 위 카탈로그는 “최소 세트”이며, 실제 트리거/템플릿/채널은 확정 후 본 문서에 고정한다.
-
-## **모듈 구성(구현 단서)**
-
-- HTTP 레이어
-  - Public API: 알림 목록, 읽지 않은 개수, 개별/전체 읽음, 선호도 조회/수정, 푸시 대상 등록
-- Application 레이어(유스케이스)
-  - 알림 목록 조회 유스케이스: 멤버 식별 → cursor 기반 조회 → 응답 매핑
-  - 읽음 처리 유스케이스(개별/전체): 멱등/동시성 정책 적용 → update 실행
-  - 선호도 유스케이스: 입력 검증 → upsert(채널×유형) → 204
-  - 푸시 대상 등록 유스케이스: 토큰 검증 → 중복 방지 → 저장/갱신
-- Persistence 레이어
-  - Notification/Preference/PushTarget에 대한 조회·저장 책임 분리
-- External/Infra
-  - Push: FCM(확정) — 발송 자체는 별도 파이프라인(이 문서에서는 “토큰 등록/관리” 중심)
-  - Email/SMS: 벤더 확정 필요(전송 파이프라인/실패 처리 정책은 본 문서에서 고정)
-
-## **의존성 관계(Dependency Graph)**
+### 의존성 관계
 
 ```mermaid
 flowchart LR
   subgraph NotificationDomain["Notification Domain"]
     ApiLayer["HTTP API Layer"]
     UseCaseLayer["Use-case Layer"]
-    Db[(DB: notification<br/>member_notification_preference<br/>push_notification_target)]
+    DomainEventListener["NotificationDomainEventListener"]
+    Publisher["NotificationEventPublisher"]
+    Outbox["notification_outbox"]
+    Scanner["NotificationOutboxScanner"]
+    Consumer["NotificationMessageQueueConsumer"]
+    Dispatcher["NotificationDispatcher"]
+    Db[(DB: notification\nmember_notification_preference\npush_notification_target\nnotification_outbox\nconsumed_notification_event)]
   end
 
-  AuthDomain["Auth Domain<br/>AccessToken"]
-  MemberDomain["Member Domain<br/>member"]
+  Redis["Redis Stream\nevt.notification.v1"]
   Fcm["FCM"]
-  EmailVendor["Email Vendor"]
-  SmsVendor["SMS Vendor"]
+  EmailSender["EmailSender"]
+  AuthDomain["Auth Domain\nAccessToken"]
+  MemberDomain["Member Domain\nmember"]
 
   ApiLayer --> UseCaseLayer
   UseCaseLayer --> Db
   ApiLayer --> AuthDomain
   UseCaseLayer --> MemberDomain
-  UseCaseLayer --> Fcm
-  UseCaseLayer --> EmailVendor
-  UseCaseLayer --> SmsVendor
+  DomainEventListener --> Publisher
+  Publisher --> Outbox
+  Scanner --> Outbox
+  Scanner --> Redis
+  Redis --> Consumer
+  Consumer --> Dispatcher
+  Dispatcher --> Db
+  Dispatcher --> Fcm
+  Dispatcher --> EmailSender
 ```
 
 <br>
 
-## **외부 3rd Party 연동(채널별)**
+## **[3-2] 이벤트 Envelope 및 공통 규약**
 
-### PUSH (FCM/APNs)
+### NotificationRequestedPayload (Redis Stream 메시지 계약)
 
-- 사용: `FCM` (iOS는 FCM이 APNs로 전달)
-- 입력: `push_notification_target.fcm_token`
-- 발송 단위: “알림 1건” 또는 “멀티캐스트(동일 payload를 여러 토큰)”(정책 확정)
-- 실패 처리
-  - **영구 실패(토큰 무효/삭제):** 해당 토큰을 비활성화/삭제(추후 재등록 유도)
-  - **일시 실패(타임아웃/5xx/429):** 재시도(지수 backoff) + 최대 횟수 초과 시 실패 확정
+```json
+{
+  "eventId": "018f1f5a-...",
+  "eventType": "GroupMemberJoined",
+  "recipientId": 12345,
+  "notificationType": "SYSTEM",
+  "channels": ["WEB", "PUSH"],
+  "templateKey": "group-joined",
+  "templateVariables": {
+    "groupId": 1,
+    "groupName": "맛있는팀"
+  },
+  "deepLink": "/groups/1",
+  "occurredAt": "2026-02-26T10:00:00Z",
+  "producer": "notification-service",
+  "version": 1
+}
+```
 
-### EMAIL (NotificationAPI -> AWS SES)
+### Redis Stream 메시지 헤더
 
-- **권장안(단계적 적용)**
-    1. **초기: NotificationAPI**
-        - 큰 무료 제공량으로 **초기 비용 최소화**
-        - Email/SMS **통합 API**로 빠른 초기 구현
-        - 사용처: PoC, 초기 런칭, 저발송량 구간
-    2. **확장: AWS SES로 전환**
-        - 발송량 증가 시 **최저 단가로 비용 최적화**
-        - AWS 인프라(S3/CloudFront)와 **운영 일관성** 확보
-        - 전환 기준: 무료 한도 초과 또는 장기 운영 단계 진입
-- **연동 방식**
-    - 초기: NotificationAPI API
-    - 전환: **SES API 또는 SMTP 중 하나로 통일**
-    - 벤더 교체를 고려해 **발송 인터페이스 추상화**
-- **실패 처리(공통)**
-    - **영구 실패:** 이메일 알림 비활성화 또는 운영 플래그
-    - **일시 실패:** 지수 backoff 기반 재시도
+| 헤더 키 | 설명 |
+|---|---|
+| `event-id` | UUIDv7, 멱등 처리 기준 |
+| `retry-count` | 재시도 횟수 (0부터 시작) |
+| `first-received-at` | 최초 수신 시각 (ISO-8601) |
 
-### SMS (벤더 확정 필요)
+### eventId 규약
 
-- 권장안(초안): **국내 벤더(예: NCP SENS) 또는 Twilio**
-  - 선택 기준: 국내 번호/발송 정책, 가격, 운영/대시보드, 장애 대응(SLA), API 안정성
-- 실패 처리
-  - **영구 실패(번호 오류/차단):** SMS 비활성화 또는 운영 플래그(정책 확정)
-  - **일시 실패:** 재시도(지수 backoff)
-
-### 공통: 실패 에러 처리 분류(채널 공통)
-
-> “어떤 실패는 재시도하고, 어떤 실패는 즉시 중단/정리할지”를 채널별로 동일한 기준으로 분류한다.
-
-- **영구 실패(Non-retryable)**
-  - PUSH: 토큰 무효/삭제(벤더 응답 기준)
-  - EMAIL: 주소 오류/하드 바운스
-  - SMS: 번호 오류/차단
-  - 조치: 대상(토큰/채널)을 비활성화/정리하고, 동일 대상 재시도 금지
-- **일시 실패(Retryable)**
-  - 네트워크 타임아웃, 5xx, 429(rate limit), 일시적 서비스 장애
-  - 조치: 재시도 스케줄링 + 최대 횟수 초과 시 “실패 확정”
+- 형식: UUIDv7 (RFC 9562, 타임스탬프 기반)
+- 생성 주체: Producer (NotificationOutboxService)
+- 재시도 시 불변: 동일 eventId로 재발행
+- 참고: `비동기_아키텍처_테크_스펙.md` [3-4] 동일 규약
 
 <br>
 
-## **알림 설정(선호도) 상세 정책**
+## **[3-3] NotificationEventPublisher 설계**
 
-### 1) 저장 모델
+### 인터페이스 및 구현 전략
 
-- 저장 테이블: `member_notification_preference`
-- 키: `(member_id, channel, notification_type)`
-- 값: `is_enabled` (true/false)
+```
+NotificationEventPublisher (인터페이스)
+  └─ publish(NotificationRequestedEvent event)
+       ├─ OutboxNotificationEventPublisher [기본, tasteam.message-queue.enabled=true]
+       │   └─ NotificationOutboxService.enqueue() → notification_outbox (PENDING)
+       └─ DirectNotificationEventPublisher [fallback, tasteam.message-queue.enabled=false]
+            └─ 직접 NotificationDispatcher 호출
+```
 
-### 2) 기본값(Default)
+### 조건부 활성화
 
-> “저장 row가 없을 때 어떻게 보이게 할지”를 확정해야 UX가 고정된다.
+```yaml
+tasteam:
+  message-queue:
+    enabled: true   # true: OutboxNotificationEventPublisher / false: DirectNotificationEventPublisher
+```
 
-- 기본값: `WEB=true`, `PUSH=true`, `EMAIL=false`, `SMS=false`
+### 트랜잭션 분리
 
-### 3) 적용 우선순위
+`NotificationOutboxService.enqueue()`는 `@Transactional(REQUIRES_NEW)`로 실행하여 도메인 저장 트랜잭션과 분리한다.
+Outbox 등록 실패가 도메인 저장 롤백을 유발하지 않는다.
 
-1. 사용자 설정(`member_notification_preference`)이 있으면 그 값을 따른다.
-2. 없으면 “기본값(Default)”을 적용한다.
+### 도메인 이벤트 → NotificationRequestedEvent 변환 위치
 
-### 4) 채널별 동작 의미
+| 도메인 이벤트 | 리스너 | 변환 로직 |
+|---|---|---|
+| `GroupMemberJoinedEvent` | `NotificationDomainEventListener` | 그룹 가입 알림 생성 |
+| `GroupRequestSubmittedEvent` | 동일 | 그룹 신청 접수 알림 생성 |
+| `GroupRequestReviewedEvent` | 동일 | 승인/반려 결과 알림 생성 |
+| 보안 이벤트 | 동일 | 보안 경고 알림 생성 |
 
-- `WEB` off: 알림함/배지에 노출하지 않음(= `notification`을 생성하지 않음) **또는** 생성하되 숨김 처리(추가 모델 필요) 중 선택
-- `PUSH/EMAIL/SMS` off: 해당 채널로는 발송하지 않음(단, `WEB`은 독립)
-
-> 현재 ERD에는 “알림 자체를 생성했으나 WEB에서 숨김” 모델이 없으므로, 1차는 “채널별로 생성/발송 여부를 결정”하는 방식이 단순하다.
+리스너 어노테이션: `@TransactionalEventListener(phase = AFTER_COMMIT, fallbackExecution = true)`
 
 <br>
 
-## **알림 전송 흐름(Async Dispatch)**
+## **[3-4] Notification Outbox 설계**
 
-> 목표: “사용자 UX 우선(지연/누락 최소화)” + “DB가 단일 진실” + “재시도/관측 가능”.
+### `notification_outbox` 테이블
 
-### Flow A. 알림 생성(도메인 이벤트 → notification 생성)
+```sql
+CREATE TABLE notification_outbox (
+  id              BIGSERIAL     PRIMARY KEY,
+  event_id        VARCHAR(64)   NOT NULL,
+  event_type      VARCHAR(64)   NOT NULL,
+  recipient_id    BIGINT        NOT NULL,
+  payload         JSONB         NOT NULL,     -- NotificationRequestedPayload 전체
+  status          VARCHAR(20)   NOT NULL DEFAULT 'PENDING',
+                  -- CHECK: PENDING / PUBLISHED / FAILED
+  retry_count     INTEGER       NOT NULL DEFAULT 0,
+  next_retry_at   TIMESTAMPTZ   NULL,
+  last_error      VARCHAR(1000) NULL,
+  published_at    TIMESTAMPTZ   NULL,
+  created_at      TIMESTAMPTZ   NOT NULL DEFAULT now(),
+  updated_at      TIMESTAMPTZ   NOT NULL DEFAULT now(),
+  UNIQUE (event_id)
+);
 
-1. 트리거 발생(예: 채팅 메시지 저장 완료)
-2. 수신 대상 사용자 결정(예: 채팅방 참여자)
-3. 사용자 선호도 조회(또는 기본값 적용)
-4. `WEB`이 on이면 `notification` insert(인앱 알림 생성)
-5. `PUSH/EMAIL/SMS`가 on이면 “전송 작업”을 큐에 적재(비동기)
+CREATE INDEX idx_notification_outbox_poll
+  ON notification_outbox (status, next_retry_at, id);
+CREATE INDEX idx_notification_outbox_recipient
+  ON notification_outbox (recipient_id, created_at DESC);
+```
 
-### Flow B. 전송 워커(큐 컨슈밍 → 3rd party 발송)
+### 상태 전이
 
-1. 큐에서 전송 작업 수신(예: Redis Streams)
-2. 멱등 처리(동일 작업 중복 수신 방지): `delivery` 상태 기반으로 중복 발송 방지
-3. 채널별로 발송 수행(FCM/Email/SMS)
-4. 결과 기록(성공/실패/재시도 예정)
-5. 영구 실패(예: 토큰 무효)면 대상 비활성화/정리 수행
+```
+PENDING
+  └─[발행 성공]→ PUBLISHED (published_at = now())
+  └─[발행 실패]→ retry_count++, next_retry_at = 지수 백오프
+                  └─[retry_count > 5]→ FAILED (알람)
+```
 
-### 예시 시퀀스
+### 재시도 지연 공식
 
-```mermaid
-sequenceDiagram
-  autonumber
-  participant S as Source Domain(채팅/시스템)
-  participant N as Notification Service
-  participant DB as DB
-  participant Q as Queue(Redis Streams)
-  participant W as Worker
-  participant P as Push(FCM)
+```
+next_retry_at = NOW() + LEAST(300s, 10s × 2^min(retry_count, 5))
+```
 
-  S->>N: 알림 생성 요청(event)
-  N->>DB: notification insert (WEB on일 때)
-  N->>Q: enqueue delivery job (PUSH/EMAIL/SMS)
-  W->>Q: consume job
-  W->>P: send
-  alt 성공
-    W->>DB: delivery=SUCCEEDED 기록
-  else 실패(재시도)
-    W->>DB: delivery=RETRY_SCHEDULED 기록
-    W->>Q: 재시도 enqueue (delay/backoff)
-  else 실패(영구)
-    W->>DB: delivery=FAILED 기록
-    W->>DB: (선택) token/email/sms 비활성화
-  end
+- retry 1: 20s / retry 2: 40s / retry 3: 80s / retry 4: 160s / retry 5: 300s
+- retry_count > 5: FAILED 전환
+
+### Outbox 스캐너 (`NotificationOutboxScanner`)
+
+- `@Scheduled(fixedDelay = 30_000)` (알림은 준실시간 특성상 30초 주기)
+- 배치 100건
+- 조건: `status IN ('PENDING', 'FAILED') AND (next_retry_at IS NULL OR next_retry_at <= NOW())`
+- 발행 성공: `status = PUBLISHED`, `published_at = now()`
+- `@ConditionalOnProperty("tasteam.message-queue.enabled=true")`
+
+<br>
+
+## **[3-5] Redis Stream 파이프라인**
+
+### 스트림 구성
+
+| 스트림 | 용도 | max-len |
+|---|---|---|
+| `evt.notification.v1` | 알림 이벤트 메인 스트림 | 10,000 |
+| `evt.notification.v1.dlq` | Consumer 처리 3회 실패 격리 | 10,000 |
+
+- 기존 `MessageQueueProperties.topicPrefix` + `:evt.notification` 활용
+- Consumer Group: `cg.notification.processor.v1`
+- Consumer Name: `notification-worker-{인스턴스ID}`
+
+### Consumer 처리 흐름
+
+```
+Redis Stream 수신 (StreamOffset.lastConsumed)
+  └→ NotificationMessageQueueConsumer.handleRecord()
+       └→ NotificationDispatcher.dispatch(NotificationRequestedPayload)
+            ├─ 멱등성 확인 (consumed_notification_event INSERT)
+            │   └─ UNIQUE 충돌(중복) → ACK 후 skip
+            ├─ 수신자 선호도 조회 (MemberNotificationPreference)
+            ├─ WEB [is_enabled=true]: NotificationService.createNotification()
+            ├─ PUSH [is_enabled=true]: FcmPushService.sendToMember() [Circuit Breaker]
+            └─ EMAIL [is_enabled=true]: EmailSender.send(templateKey, variables) [Circuit Breaker]
+  └→ 성공 → opsForStream().acknowledge() (ACK)
+  └→ 실패 → retry-count 증가 → 3회 초과 시 evt.notification.v1.dlq 재전달
+```
+
+### 재시도 / DLQ 전략
+
+| retry-count | 대상 | 지연 |
+|---|---|---|
+| 0 | 즉시 처리 | - |
+| 1 | 동일 Consumer 재처리 (XAUTOCLAIM 기반) | 5s |
+| 2 | 동일 Consumer 재처리 | 30s |
+| 3 | 동일 Consumer 재처리 | 5m |
+| > 3 | `evt.notification.v1.dlq` 재전달 | 즉시 |
+
+<br>
+
+## **[3-6] Inbox 패턴 (Consumer 멱등성)**
+
+### `consumed_notification_event` 테이블
+
+```sql
+CREATE TABLE consumed_notification_event (
+  consumer_group  VARCHAR(64)   NOT NULL,
+  event_id        VARCHAR(64)   NOT NULL,
+  processed_at    TIMESTAMPTZ   NOT NULL DEFAULT now(),
+  stream_key      VARCHAR(128)  NOT NULL,
+  PRIMARY KEY (consumer_group, event_id)
+);
+
+CREATE INDEX idx_consumed_notification_processed_at
+  ON consumed_notification_event (processed_at);
+```
+
+### 처리 규칙
+
+- `(consumer_group, event_id)` INSERT 성공 → 로직 실행
+- UNIQUE 충돌(중복) → ACK 후 skip (재처리 방지)
+
+### 보관 정책
+
+- 30일 보관 (`processed_at < NOW() - INTERVAL '30 days'`)
+- 1일 1회 배치 정리
+
+<br>
+
+## **[3-7] 채널별 발송 설계**
+
+### WEB (인앱)
+
+- `NotificationService.createNotification()` → `notification` 테이블 INSERT
+- 중복 알림: `event_id` 컬럼 UNIQUE 보호
+
+```sql
+-- notification 테이블에 event_id 컬럼 추가
+ALTER TABLE notification ADD COLUMN event_id VARCHAR(64) UNIQUE;
+```
+
+### PUSH (FCM)
+
+- `FcmPushService.sendToMember(memberId, title, body, deepLink)` 재사용
+- Circuit Breaker: 연속 5회 실패 → 1분 OPEN (`FcmCircuitBreaker`)
+- 영구 실패 토큰(`UNREGISTERED`) → `push_notification_target` 자동 삭제
+
+### EMAIL
+
+- 인터페이스: `EmailSender` (기존 유지, 메서드 확장)
+- 기본 구현체: `LoggingEmailSender` (로컬/개발용, 콘솔 출력)
+- 프로덕션 구현체: `SmtpEmailSender` (벤더 확정 후 구현, `@ConditionalOnProperty("tasteam.email.enabled=true")`)
+- 템플릿 엔진: Thymeleaf (`spring-boot-starter-thymeleaf`)
+- Circuit Breaker: 연속 3회 실패 → 5분 OPEN (`EmailCircuitBreaker`)
+
+#### EmailSender 인터페이스 확장
+
+```java
+public interface EmailSender {
+    // 기존
+    void sendGroupJoinVerification(String email, String code, Instant expiresAt);
+
+    // 신규
+    void sendTemplateEmail(String toEmail, String templateKey,
+                           Map<String, Object> variables);
+}
 ```
 
 <br>
 
-## **실패/재시도/저장 정책 기본값**
+## **[3-8] 이메일 템플릿 설계**
 
-> 목표: “UX 우선(누락 최소화)”를 위해 재시도는 하되, 무한 재시도는 금지한다(운영 비용/폭주 방지).
+### 공통 레이아웃 구조
 
-- 공통
-  - 타임아웃: 3~5s(채널별 조정)
-  - 최대 재시도: 3회(총 4회 시도)
-  - backoff: 1s → 5s → 30s(지수)
-  - 최대 지연 한도: 5분
-  - 실패 확정 시: `notification_delivery.status=FAILED`로 저장 + 알람/대시보드에 집계
-- PUSH 토큰 무효 처리
-  - “영구 실패”로 분류되면 `push_notification_target`에서 토큰 삭제(또는 비활성화 컬럼을 추가해 soft disable)
-- EMAIL/SMS 영구 실패 처리
-  - 누적 기준으로 off
+```
+templates/email/
+  ├── layout.html                     -- 공통 헤더/푸터 (로고, 앱 링크, 수신거부)
+  ├── group-request-approved.html     -- 그룹 신청 승인
+  ├── group-request-rejected.html     -- 그룹 신청 반려
+  ├── security-alert.html             -- 보안 경고
+  └── system-notice.html              -- 시스템 공지
+```
+
+### 템플릿별 변수 및 트리거
+
+#### `group-request-approved.html`
+
+- **트리거:** `GroupRequestReviewedEvent` (result=APPROVED)
+- **제목:** `[Tasteam] 그룹 가입 신청이 승인되었습니다`
+
+| 변수명 | 타입 | 설명 |
+|---|---|---|
+| `recipientName` | string | 수신자 이름 |
+| `groupName` | string | 가입 승인된 그룹명 |
+| `groupId` | number | 그룹 ID (CTA 딥링크용) |
+| `approvedAt` | string | 승인 시각 (yyyy.MM.dd HH:mm) |
+
+#### `group-request-rejected.html`
+
+- **트리거:** `GroupRequestReviewedEvent` (result=REJECTED)
+- **제목:** `[Tasteam] 그룹 가입 신청 결과 안내`
+
+| 변수명 | 타입 | 설명 |
+|---|---|---|
+| `recipientName` | string | 수신자 이름 |
+| `groupName` | string | 신청한 그룹명 |
+| `reason` | string | 반려 사유 (nullable, 없으면 기본 문구) |
+| `rejectedAt` | string | 반려 시각 |
+
+#### `security-alert.html`
+
+- **트리거:** 보안 이벤트 (비밀번호 변경, 새 기기 로그인 등)
+- **제목:** `[Tasteam] 보안 활동이 감지되었습니다`
+
+| 변수명 | 타입 | 설명 |
+|---|---|---|
+| `recipientName` | string | 수신자 이름 |
+| `activityType` | string | 보안 이벤트 유형 (e.g. "새 기기 로그인") |
+| `occurredAt` | string | 발생 시각 |
+| `deviceInfo` | string | 기기/IP 정보 (마스킹 적용) |
+| `actionUrl` | string | 본인 아님 시 계정 보호 URL |
+
+#### `system-notice.html`
+
+- **트리거:** 관리자 공지 발송
+- **제목:** `[Tasteam] 공지사항 - {noticeTitle}`
+
+| 변수명 | 타입 | 설명 |
+|---|---|---|
+| `noticeTitle` | string | 공지 제목 |
+| `noticeContent` | string | 공지 본문 (HTML 허용 범위 제한) |
+| `publishedAt` | string | 공지 시각 |
+
+### 공통 레이아웃 (`layout.html`) 포함 요소
+
+- 헤더: Tasteam 로고 + 앱 링크
+- 푸터: 발신 주소(`no-reply@tasteam.com`), 수신거부 링크, 개인정보처리방침 링크
+- PII: 이메일 본문에 실제 검색어·리뷰 내용·주소 미포함
 
 <br>
 
-## **[3-1] 데이터베이스 스키마 (ERD)**
+## **[3-9] 데이터베이스 스키마 전체**
 
-- ERD Cloud: [ERD Cloud](https://www.erdcloud.com/d/TXZ3CApePpKwEyacT)
+- ERD Cloud: [https://www.erdcloud.com/d/TXZ3CApePpKwEyacT](https://www.erdcloud.com/d/TXZ3CApePpKwEyacT)
 - ERD 테이블 정의서: [ERD 테이블 정의서](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BERD%5D-%ED%85%8C%EC%9D%B4%EB%B8%94-%EC%A0%95%EC%9D%98%EC%84%9C)
 
-### 주요 테이블 요약
+### 테이블 요약
 
-- `notification`: 사용자별 알림(제목/본문/딥링크/생성시각/읽음시각)
-- `member_notification_preference`: 사용자별 알림 수신 설정(채널×알림유형 on/off)
-- `push_notification_target`: 사용자 푸시 수신 대상(FCM 토큰)
-  - 전송 작업/시도 추적 테이블(아래 “추가 설계” 참고)
+| 테이블 | 상태 | 설명 |
+|---|---|---|
+| `notification` | 기존 + event_id 컬럼 추가 | 인앱 알림 (WEB 채널) |
+| `member_notification_preference` | 기존 유지 | 채널×알림유형 수신 설정 |
+| `push_notification_target` | 기존 유지 | FCM 토큰 등록 |
+| `notification_outbox` | **신규** | 발행 보장용 Outbox |
+| `consumed_notification_event` | **신규** | Consumer 멱등성 보장 Inbox |
 
-### 테이블별 핵심 컬럼/정책
+### `notification` (기존 + 변경)
 
-| 테이블 | 목적 | 주요 컬럼 | 제약/정합성 | 비고 |
+| 컬럼 | 타입 | Nullable | 제약 | 설명 |
 |---|---|---|---|---|
-| `notification` | 알림 인박스 | `member_id`, `notification_type`, `title`, `body`, `deep_link?`, `created_at`, `read_at?` | FK: `member_id -> member.id` | `notification_type`: `CHAT|SYSTEM|NOTICE` |
-| `member_notification_preference` | 선호도 | `member_id`, `channel`, `notification_type`, `is_enabled`, `updated_at` | FK: `member_id -> member.id` | `channel`: `PUSH|EMAIL|SMS|WEB` |
-| `push_notification_target` | FCM 토큰 | `member_id`, `fcm_token`, `created_at` | FK: `member_id -> member.id` | 토큰 회수/정리 정책 필요(Open Questions) |
+| `id` | BIGINT | N | PK, SEQUENCE | 알림 식별자 |
+| `member_id` | BIGINT | N | NOT NULL | 수신자 ID |
+| `notification_type` | VARCHAR(20) | N | CHECK(CHAT/SYSTEM/NOTICE) | 알림 타입 |
+| `title` | VARCHAR(120) | N | | 제목 |
+| `body` | VARCHAR(500) | N | | 본문 |
+| `deep_link` | VARCHAR(500) | Y | | 딥링크 |
+| `event_id` | VARCHAR(64) | Y | **UNIQUE** (신규 추가) | 멱등 보호용 이벤트 ID |
+| `read_at` | TIMESTAMPTZ | Y | | 읽음 시각 |
+| `created_at` | TIMESTAMPTZ | N | DEFAULT now() | 생성 시각 |
 
-### 인덱스/제약
+**인덱스:**
+- `notification(member_id, id DESC)` — 목록 조회
+- `notification(member_id, read_at, id)` — 미읽음 집계/전체 읽음
 
-- `notification(member_id, id)` 또는 `notification(member_id, created_at, id)`
-  - 목록 조회(cursor 페이징) 및 정렬 기준과 일치하도록 선택
-- `notification(member_id, read_at, id)` (선택)
-  - “안 읽은 개수” 및 “안 읽은 것 우선” 정렬이 필요하면 고려
-- `UNIQUE(member_notification_preference.member_id, member_notification_preference.channel, member_notification_preference.notification_type)`
-  - 동일 조합 중복 row 방지(선호도 upsert 기반)
-- `UNIQUE(push_notification_target.fcm_token)` 또는 `UNIQUE(push_notification_target.member_id, push_notification_target.fcm_token)`
-  - 토큰 중복 등록 방지(단, 멀티 계정/멀티 디바이스 정책에 따라 조정)
-- `push_notification_target(member_id, created_at)`
-  - 사용자 토큰 조회/정리
+### `member_notification_preference` (기존 유지)
 
-### 추가 설계 — 실패/재시도를 “저장”하기 위한 테이블
+| 컬럼 | 타입 | Nullable | 제약 | 설명 |
+|---|---|---|---|---|
+| `id` | BIGINT | N | PK, SEQUENCE | 식별자 |
+| `member_id` | BIGINT | N | NOT NULL | 회원 ID |
+| `channel` | VARCHAR(20) | N | CHECK(PUSH/EMAIL/SMS/WEB) | 채널 |
+| `notification_type` | VARCHAR(20) | N | CHECK(CHAT/SYSTEM/NOTICE) | 알림 타입 |
+| `is_enabled` | BOOLEAN | N | | 수신 여부 |
+| `created_at` | TIMESTAMPTZ | N | DEFAULT now() | 생성 시각 |
+| `updated_at` | TIMESTAMPTZ | N | DEFAULT now() | 수정 시각 |
 
-> 현재 ERD에는 전송 실패/재시도/상태 추적을 저장할 곳이 없다. 멀티 인스턴스/비동기 전송에서는 “실패를 저장”하지 않으면 운영이 불가능해진다.
+**인덱스:** `UNIQUE(member_id, channel, notification_type)`
 
-- `notification_delivery`
-  - 목적: “알림 1건”의 채널별 발송 상태를 추적(관측/재시도/운영 대응)
-  - 최소 컬럼
-    - `id`, `member_id`, `notification_id?`(WEB 알림과 연결 가능 시), `channel`, `provider`, `status`, `attempt_count`, `last_attempt_at`, `next_retry_at`, `error_code?`, `error_message?`, `created_at`, `updated_at`
-  - 유니크: `(member_id, notification_id, channel)` 또는 `(member_id, event_id, channel)` (event_id 도입 시)
-- `notification_outbox` 또는 `event_id` 컬럼
-  - 목적: DB 저장과 큐 적재를 원자적으로 보장(outbox 패턴)
-  - 최소 컬럼: `id`, `event_type`, `event_key`, `payload`, `status`, `created_at`, `published_at`
+### `push_notification_target` (기존 유지)
 
-### 확장 설계(제안) — `notification_delivery` / `notification_outbox` 스키마(DDL 초안)
+| 컬럼 | 타입 | Nullable | 제약 | 설명 |
+|---|---|---|---|---|
+| `id` | BIGINT | N | PK, SEQUENCE | 식별자 |
+| `member_id` | BIGINT | N | NOT NULL | 회원 ID |
+| `fcm_token` | VARCHAR(255) | N | UNIQUE | FCM 토큰 |
+| `created_at` | TIMESTAMPTZ | N | DEFAULT now() | 등록 시각 |
 
-> 아래는 구현/리뷰에 필요한 수준으로 정리한 스키마 초안이다. 실제 적용 시 마이그레이션 파일로 분리한다.
+### `notification_outbox` (신규) — [3-4] 참조
 
-**(A) notification_delivery**
-
-```sql
--- 채널별 전송 상태(재시도/실패 사유 포함)
-CREATE TABLE notification_delivery (
-  id BIGSERIAL PRIMARY KEY,
-  member_id BIGINT NOT NULL,
-  notification_id BIGINT NULL, -- WEB(in-app) 알림과 연결 가능한 경우
-  channel VARCHAR(20) NOT NULL, -- ENUM('PUSH','EMAIL','SMS')
-  provider VARCHAR(30) NOT NULL, -- ENUM('FCM','SES','SMS_VENDOR')
-  event_key VARCHAR(200) NOT NULL, -- 멱등/중복 방지 키(도메인 이벤트 기반)
-  status VARCHAR(30) NOT NULL, -- ENUM('PENDING','IN_PROGRESS','SUCCEEDED','RETRY_SCHEDULED','FAILED','CANCELED')
-  attempt_count INT NOT NULL DEFAULT 0,
-  last_attempt_at TIMESTAMP NULL,
-  next_retry_at TIMESTAMP NULL,
-  last_error_category VARCHAR(20) NULL, -- ENUM('RETRYABLE','NON_RETRYABLE')
-  last_error_code VARCHAR(100) NULL, -- 벤더/내부 코드
-  last_error_message VARCHAR(500) NULL,
-  vendor_message_id VARCHAR(200) NULL, -- 벤더가 제공하면 저장(추적용)
-  payload_hash VARCHAR(64) NULL, -- 동일 payload 재전송 여부 확인(선택)
-  created_at TIMESTAMP NOT NULL,
-  updated_at TIMESTAMP NOT NULL
-);
-
--- event_key는 동일 채널에서 중복 발송을 막기 위한 핵심 유니크
-CREATE UNIQUE INDEX uq_notification_delivery_event
-  ON notification_delivery(event_key, channel);
-
--- 워커가 “해야 할 일”만 빠르게 찾기 위한 인덱스
-CREATE INDEX idx_notification_delivery_pending
-  ON notification_delivery(status, next_retry_at, id);
-
--- 사용자별 발송 이력 조회(운영/CS)
-CREATE INDEX idx_notification_delivery_member
-  ON notification_delivery(member_id, created_at, id);
-```
-
-**(B) notification_outbox**
-
-```sql
--- DB 트랜잭션 내에서 “큐에 발행할 이벤트”를 저장(outbox)
-CREATE TABLE notification_outbox (
-  id BIGSERIAL PRIMARY KEY,
-  event_type VARCHAR(50) NOT NULL, -- e.g. 'NOTIFICATION_DELIVERY_REQUESTED'
-  event_key VARCHAR(200) NOT NULL, -- delivery.event_key와 동일
-  payload JSONB NOT NULL,
-  status VARCHAR(20) NOT NULL, -- ENUM('PENDING','PUBLISHED','FAILED')
-  created_at TIMESTAMP NOT NULL,
-  published_at TIMESTAMP NULL,
-  failure_reason VARCHAR(500) NULL
-);
-
-CREATE UNIQUE INDEX uq_notification_outbox_event_key
-  ON notification_outbox(event_key);
-
-CREATE INDEX idx_notification_outbox_pending
-  ON notification_outbox(status, created_at, id);
-```
-
-### 확장 설계(제안) — event_key 규칙(멱등/중복 방지)
-
-- 원칙: “같은 도메인 이벤트로 같은 사용자에게 같은 채널로 보내는 전송”은 1번만 수행된다.
-- 규칙
-  - 채팅 새 메시지: `CHAT_MESSAGE:{chatMessageId}:TO:{memberId}`
-  - 시스템 공지: `NOTICE:{noticeId}:TO:{memberId}`
-  - 보안 경고: `SECURITY_ALERT:{alertId}:TO:{memberId}`
-- `notification_delivery(event_key, channel)` 유니크로 중복 발송 방지
-
-### 확장 설계(제안) — 워커 처리 규칙(멀티 인스턴스)
-
-- Queue: Redis Streams consumer group을 사용(멀티 인스턴스 scale-out)
-- 처리 순서
-  1. outbox publisher가 `notification_outbox(PENDING)` → Streams에 publish → outbox를 `PUBLISHED`로 마킹
-  2. worker가 Streams에서 메시지 consume
-  3. `notification_delivery`를 `IN_PROGRESS`로 전이(조건부 업데이트로 “1개 워커만” 잡도록)
-  4. 채널별 벤더 호출(FCM/SES/SMS)
-  5. 성공: `SUCCEEDED` + `vendor_message_id` 저장
-  6. 실패(일시): `RETRY_SCHEDULED` + `next_retry_at` 계산 + 재큐잉(지연 큐 전략)
-  7. 실패(영구): `FAILED` + 대상 정리(예: 토큰 삭제) + 알람 집계
-
-### 확장 설계(제안) — 지연 재시도(Delay) 구현 옵션
-
-- (안 1) DB 기반 스케줄러
-  - `notification_delivery(status=RETRY_SCHEDULED AND next_retry_at <= now())`를 주기적으로 조회해 outbox/queue에 재발행
-- (안 2) Redis ZSET 기반 지연 큐
-  - `score=next_retry_at`, due 된 job을 poll → Streams로 옮김
+### `consumed_notification_event` (신규) — [3-6] 참조
 
 <br>
 
-## **[3-2] API 명세 (API Specifications)**
+## **[3-10] API 명세 (API Specifications)**
 
-- **목차:**
-  - [알림 목록 조회](#알림-목록-조회)
-  - [개별 알림 읽음](#개별-알림-읽음)
-  - [전체 알림 읽음](#전체-알림-읽음)
-  - [읽지 않은 알림 개수 조회](#읽지-않은-알림-개수-조회)
-  - [알림 선호도 목록 조회](#알림-선호도-목록-조회)
-  - [알림 선호도 목록 수정](#알림-선호도-목록-수정)
-  - [푸시 알림 대상 등록(FCM 토큰)](#푸시-알림-대상-등록fcm-토큰)
+- 인증: `Authorization: Bearer {accessToken}`
+- API Prefix: `/api/v1`
+
+### 기존 API (유지)
+
+| Method | Endpoint | 기능 |
+|---|---|---|
+| GET | `/api/v1/members/me/notifications` | 알림 목록 (커서 페이징) |
+| PATCH | `/api/v1/members/me/notifications/{id}` | 개별 읽음 처리 |
+| PATCH | `/api/v1/members/me/notifications` | 전체 읽음 처리 |
+| GET | `/api/v1/members/me/notifications/unread` | 미읽음 개수 조회 |
+| GET | `/api/v1/members/me/notification-preferences` | 선호도 조회 |
+| PATCH | `/api/v1/members/me/notification-preferences` | 선호도 변경 |
+| POST | `/api/v1/members/me/push-notification-targets` | FCM 토큰 등록 |
+
+### 신규 Admin API
+
+| Method | Endpoint | 기능 |
+|---|---|---|
+| GET | `/api/v1/admin/notifications/outbox/summary` | Outbox 상태 요약 (PENDING/FAILED 건수) |
+| POST | `/api/v1/admin/notifications/outbox/replay` | FAILED 레코드 수동 재처리 |
+| GET | `/api/v1/admin/notifications/dlq/summary` | DLQ 현황 |
 
 <br>
 
@@ -447,13 +575,13 @@ CREATE INDEX idx_notification_outbox_pending
 - **권한:** `USER`
 - **구현 상세:**
   - **요청**
-    - **Query Params(선택):** API 명세서에는 미기재(필요 시 `cursor/size` 추가를 Open Questions로 관리)
+    - **Query Params(선택):** `cursor`, `size`(기본 20, 최대 100)
   - **응답**
     - status: `200`
     - body 스키마(요약)
       - `data[]`: array
         - `id`: number
-        - `notificationType`: string (예: `CHAT|SYSTEM|NOTICE`)
+        - `notificationType`: string (`CHAT` | `SYSTEM` | `NOTICE`)
         - `title`: string
         - `body`: string
         - `deepLink`: string | null
@@ -465,11 +593,11 @@ CREATE INDEX idx_notification_outbox_pending
         "data": [
           {
             "id": 101,
-            "notificationType": "CHAT",
-            "title": "새 메시지가 도착했습니다",
-            "body": "팀 채팅방에 새로운 메시지가 있습니다.",
-            "deepLink": "/chat/rooms/12",
-            "createdAt": "2026-01-09T10:15:30Z",
+            "notificationType": "SYSTEM",
+            "title": "그룹 가입 신청이 승인되었습니다",
+            "body": "맛있는팀에 성공적으로 가입되었습니다.",
+            "deepLink": "/groups/1",
+            "createdAt": "2026-02-26T10:15:30Z",
             "readAt": null
           }
         ]
@@ -477,16 +605,11 @@ CREATE INDEX idx_notification_outbox_pending
       ```
   - **처리 로직:**
     1. 인증/인가: access token 검증
-    2. `notification`에서 `member_id=me`의 알림을 최신순으로 조회(`id desc`)
+    2. `notification`에서 `member_id=me` 커서 페이징 (`id DESC`)
     3. 응답 매핑
-       - `notificationType`은 `notification.notification_type` 매핑
-       - `deepLink`는 그대로 노출(없으면 null)
-       - `readAt`은 `notification.read_at` 매핑
-    4. `data[]`로 응답(API 명세서 기준)
-- **트랜잭션 관리:** 없음(읽기)
-- **동시성/멱등성(필요시):** 조회 API는 멱등
-- **비고(성능):** 인덱스 `notification(member_id, id)`
-- **에러 코드(주요, API 명세서 기준):** `AUTHENTICATION_REQUIRED`(401), `ACCESS_DENIED`(403), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500)
+- **트랜잭션 관리:** 없음 (읽기)
+- **비고(성능):** 인덱스 `notification(member_id, id DESC)`
+- **에러 코드:** `AUTHENTICATION_REQUIRED`(401), `ACCESS_DENIED`(403), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500)
 
 <br>
 
@@ -504,16 +627,17 @@ CREATE INDEX idx_notification_outbox_pending
     - status: `204`
   - **처리 로직:**
     1. 인증/인가
-    2. `notification`에 대해 “본인 소유” 조건으로 update(멱등)
-       - `update notification set read_at = :readAt where id=:id and member_id=:me and read_at is null`
-       - rowCount=1이면 정상 처리(204)
-       - rowCount=0이면 아래 중 하나
-         - 이미 읽은 알림: 204(멱등)
-         - 존재하지 않거나(또는 본인 소유가 아닌) 알림: 404
-    3. 204 반환
+    2. 조건부 업데이트 (멱등)
+       ```sql
+       UPDATE notification
+       SET read_at = :readAt
+       WHERE id = :id AND member_id = :memberId AND read_at IS NULL
+       ```
+       - rowCount=1: 204 (성공)
+       - rowCount=0: 이미 읽음(204, 멱등) 또는 존재하지 않음(404)
 - **트랜잭션 관리:** update 단일 트랜잭션
-- **동시성/멱등성(필요시):** `read_at is null` 조건부 업데이트로 “최초 1회만” 읽음 처리
-- **에러 코드(주요):** `INVALID_REQUEST`(400), `AUTHENTICATION_REQUIRED`(401), `ACCESS_DENIED`(403), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500)
+- **동시성/멱등성:** `read_at IS NULL` 조건부 update로 최초 1회만 처리
+- **에러 코드:** `INVALID_REQUEST`(400), `AUTHENTICATION_REQUIRED`(401), `ACCESS_DENIED`(403), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500)
 
 <br>
 
@@ -530,13 +654,11 @@ CREATE INDEX idx_notification_outbox_pending
     - status: `204`
   - **처리 로직:**
     1. 인증/인가
-    2. `notification`에서 `member_id=me AND read_at is null` 대상만 bulk update
-       - `read_at = :readAt`
-    3. 204 반환
+    2. `notification`에서 `member_id=me AND read_at IS NULL` 대상 bulk update
 - **트랜잭션 관리:** bulk update 단일 트랜잭션
-- **동시성/멱등성(필요시):** 중복 요청은 204(멱등). “동시 전송된 신규 알림”의 read_at 적용 범위를 확정해야 한다(요청 시점 기준 vs update 시점 기준).
-- **비고(성능):** 인덱스 `notification(member_id, read_at, id)` (대량 update 대상 검색 최적화)
-- **에러 코드(주요, API 명세서 기준):** `INVALID_REQUEST`(400), `AUTHENTICATION_REQUIRED`(401), `ACCESS_DENIED`(403), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500)
+- **동시성/멱등성:** 중복 요청 204(멱등)
+- **비고(성능):** 인덱스 `notification(member_id, read_at, id)`
+- **에러 코드:** `INVALID_REQUEST`(400), `AUTHENTICATION_REQUIRED`(401), `ACCESS_DENIED`(403), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500)
 
 <br>
 
@@ -547,16 +669,9 @@ CREATE INDEX idx_notification_outbox_pending
   - API 문서 링크: [API 명세서(3-50)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-50)
 - **권한:** `USER`
 - **구현 상세:**
-  - **요청:** 없음
-  - **응답(요약, API 명세서 기준):** body `{ count: number }`
-  - **처리 로직:**
-    1. 인증/인가
-    2. `notification`에서 `member_id=me AND read_at is null` count
-    3. 200 반환(`count`)
-- **트랜잭션 관리:** 없음(읽기)
-- **동시성/멱등성(필요시):** 조회 API는 멱등
-- **비고(성능):** 미읽음이 많아지는 경우를 대비해 인덱스/캐시 여부를 결정(Open Questions)
-- **에러 코드(주요, API 명세서 기준):** `AUTHENTICATION_REQUIRED`(401), `ACCESS_DENIED`(403), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500)
+  - **응답:** `{ count: number }`
+  - **처리 로직:** `notification`에서 `member_id=me AND read_at IS NULL` count
+- **에러 코드:** `AUTHENTICATION_REQUIRED`(401), `ACCESS_DENIED`(403), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500)
 
 <br>
 
@@ -567,64 +682,25 @@ CREATE INDEX idx_notification_outbox_pending
   - API 문서 링크: [API 명세서(3-51)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-51)
 - **권한:** `USER`
 - **구현 상세:**
-  - **요청:** 없음
-  - **응답**
-    - status: `200`
-    - body 스키마(요약)
-      - `data[]`: array
-        - `channel`: string (예: `PUSH`)
-        - `notificationType`: string (예: `CHAT`)
-        - `isEnabled`: boolean
-    - 예시(JSON)
-      ```json
-      {
-        "data": [
-          {
-            "channel": "PUSH",
-            "notificationType": "CHAT",
-            "isEnabled": false
-          }
-        ]
-      }
-      ```
-  - **처리 로직:**
-    1. 인증/인가
-    2. `member_notification_preference`에서 `member_id=me` 조회
-    3. (정책) 누락 조합(채널×유형)은 기본값을 어떻게 제공할지 결정
-       - 예: 저장된 row가 없으면 `isEnabled=true`(기본 수신)로 응답에 포함
-    4. 200 반환(`data[]`)(API 명세서 기준)
-- **트랜잭션 관리:** 없음(읽기)
-- **동시성/멱등성(필요시):** 조회 API는 멱등
-- **에러 코드(주요, API 명세서 기준):** `AUTHENTICATION_REQUIRED`(401), `ACCESS_DENIED`(403), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500)
+  - **응답:** `data[]` — `{ channel, notificationType, isEnabled }`
+  - **처리 로직:** 저장된 row 조회, 누락 조합은 [2-4] 기본값 적용하여 응답에 포함
+- **에러 코드:** `AUTHENTICATION_REQUIRED`(401), `ACCESS_DENIED`(403), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500)
 
 <br>
 
 ### **알림 선호도 목록 수정**
 
 - **API 명세:**
-  - `PUT /api/v1/members/me/notification-preferences`
+  - `PATCH /api/v1/members/me/notification-preferences`
   - API 문서 링크: [API 명세서(3-52)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-52)
 - **권한:** `USER`
 - **구현 상세:**
-  - **요청**
-    - **Request Body:** `notificationPreferences: [{channel, notificationType, isEnabled}]`
-  - **응답**
-    - status: `204`
-  - **명세 이슈:** method가 `PUT`인데, 예시/요구는 “일부만 수정”처럼 보인다.
-  - **권장:** `PATCH`로 변경하거나, `PUT`을 유지한다면 “전달된 항목만 upsert(부분 업데이트)”로 의미를 명문화한다(현재 문서는 후자 기준).
-  - **처리 로직:**
-    1. 인증/인가
-    2. 요청 검증
-       - `notificationPreferences` 필수
-       - enum 값 검증(`channel`, `notificationType`)
-    3. upsert 수행
-       - `(member_id, channel, notification_type)` 기준으로 insert or update
-       - `is_enabled`, `updated_at` 갱신
-    4. 204 반환
-- **트랜잭션 관리:** upsert(여러 row) 단일 트랜잭션
-- **동시성/멱등성(필요시):** 동일 요청 반복은 멱등. 동시 수정 충돌은 “마지막 쓰기 승리”로 단순화(정책 확정).
-- **비고(정합성):** 유니크 `UNIQUE(member_id, channel, notification_type)`
-- **에러 코드(주요, API 명세서 기준):** `INVALID_REQUEST`(400), `AUTHENTICATION_REQUIRED`(401), `ACCESS_DENIED`(403), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500)
+  - **요청 Body:** `notificationPreferences: [{channel, notificationType, isEnabled}]`
+  - **응답:** 204
+  - **처리 로직:** `(member_id, channel, notification_type)` 기준 upsert
+- **트랜잭션 관리:** 다수 row upsert 단일 트랜잭션
+- **정합성:** `UNIQUE(member_id, channel, notification_type)`
+- **에러 코드:** `INVALID_REQUEST`(400), `AUTHENTICATION_REQUIRED`(401), `ACCESS_DENIED`(403), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500)
 
 <br>
 
@@ -635,46 +711,34 @@ CREATE INDEX idx_notification_outbox_pending
   - API 문서 링크: [API 명세서(3-53)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C#user-content-api-53)
 - **권한:** `USER`
 - **구현 상세:**
-  - **요청**
-    - **Request Body:** `fcmToken: string`
-  - **응답**
-    - status: `204`
-  - **처리 로직:**
-    1. 인증/인가
-    2. 요청 검증: `fcmToken` 필수, 길이 제한(예: 최대 255)
-    3. 저장 정책(결정 필요)
-       - (안) 토큰 전역 유니크: 동일 토큰이 다른 member에 있으면 이전 row를 삭제/이전(계정 전환 대응)
-       - (안) member 기준 허용: 한 member가 여러 token을 가질 수 있음(멀티 디바이스)
-    4. insert 또는 upsert 후 204 반환
-- **트랜잭션 관리:** insert/upsert 단일 트랜잭션
-- **동시성/멱등성(필요시):** 동일 토큰 반복 등록은 204(멱등) 처리(유니크 제약 기반)
-- **비고(정합성):** 유니크 `UNIQUE(fcm_token)` 또는 `UNIQUE(member_id, fcm_token)`
-- **에러 코드(주요, API 명세서 기준):** `INVALID_REQUEST`(400), `AUTHENTICATION_REQUIRED`(401), `ACCESS_DENIED`(403), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500)
+  - **요청 Body:** `fcmToken: string`
+  - **응답:** 204
+  - **처리 로직:** 동일 토큰 재등록 멱등 처리 (UNIQUE 제약 기반)
+- **에러 코드:** `INVALID_REQUEST`(400), `AUTHENTICATION_REQUIRED`(401), `ACCESS_DENIED`(403), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500)
 
 <br>
 
----
-
-## **[3-3] 도메인 에러 코드(공통 정의)**
+## **[3-11] 도메인 에러 코드**
 
 | code | status | 의미(요약) | retryable | 비고 |
 |---|---:|---|---|---|
 | `INVALID_REQUEST` | 400 | validation 실패 | no | `errors[]` 포함 |
-| `AUTHENTICATION_REQUIRED` | 401 | 인증 필요(토큰 누락/만료) | no | API 명세서 기준 |
-| `ACCESS_DENIED` | 403 | 접근 권한 없음 | no | API 명세서 기준 |
+| `AUTHENTICATION_REQUIRED` | 401 | 인증 필요(토큰 누락/만료) | no | |
+| `ACCESS_DENIED` | 403 | 접근 권한 없음 | no | |
 | `TOO_MANY_REQUESTS` | 429 | 요청 제한 초과 | yes | backoff/retry 필요 |
 | `INTERNAL_SERVER_ERROR` | 500 | 서버 오류 | yes | 관측/알람 |
 
 <br>
 
-## **[3-4] 기술 스택 (Technology Stack)**
+## **[3-12] 기술 스택 (Technology Stack)**
 
-- **Backend:** Spring Boot 3, JPA
-- **Database:** PostgreSQL
-- **Cache:** Redis
-- **Async/Queue:** Redis Streams(기본), 필요 시 Kafka
-- **Infrastructure:** AWS(S3, CloudFront)
-- **외부 연동:** FCM(iOS는 APNs 경유), Email Vendor(TBD), SMS Vendor(TBD)
+- **Backend:** Spring Boot 3.5.9, Java 21
+- **Database:** PostgreSQL (notification, outbox, inbox 테이블)
+- **Cache/MQ:** Redis (Stream: `evt.notification.v1`, `evt.notification.v1.dlq`)
+- **Push:** FCM (iOS는 APNs 경유, `FcmPushService` 재사용)
+- **Email:** `EmailSender` 인터페이스 + Thymeleaf 템플릿 (`spring-boot-starter-thymeleaf`, SMTP 벤더 TBD)
+- **SMS:** 미구현 (벤더 TBD)
+- **MQ 인프라 재사용:** `RedisStreamMessageQueueProducer` / `RedisStreamMessageQueueConsumer`
 
 <br>
 
@@ -682,47 +746,67 @@ CREATE INDEX idx_notification_outbox_pending
 
 # **[4] 이외 고려사항들 (Other Considerations)**
 
-## **[4-1] 고려사항 체크리스트(성능/외부연동/정합성/보안/운영)**
+## **[4-1] 고려사항 체크리스트**
 
 - **성능**
-  - 알림 목록 API는 API 명세서에는 pagination 계약이 미기재되어 있다. 무한 스크롤/대량 사용자 대응이 필요하면 `cursor/size + page` 확장 여부를 결정한다(Open Questions).
-  - 미읽음 개수(`read_at is null` count)는 인덱스가 없으면 느려질 수 있다 → `notification(member_id, read_at, id)` 고려.
-  - “전체 읽음” bulk update는 대상 row가 많아질 수 있어, 배치/limit 처리 필요 여부를 검토한다.
+  - 알림 목록 API: 커서 페이징 필수 (`id DESC`), 인덱스 `notification(member_id, id DESC)`
+  - 미읽음 개수: 인덱스 `notification(member_id, read_at, id)`
+  - Outbox 폴링: 인덱스 `idx_notification_outbox_poll(status, next_retry_at, id)`
+
 - **데이터 정합성**
-  - 개별 읽음/전체 읽음은 멱등하게 동작해야 한다(중복 요청/동시 요청 고려).
-  - `readAt`은 클라이언트 입력값을 그대로 저장할지, 서버 `now()`로 고정할지 결정이 필요하다.
-- **외부 연동/토큰 위생**
-  - FCM 토큰은 만료/무효가 필연 → 실패 응답(예: NotRegistered)을 관측하고 토큰 정리 정책을 둔다.
-  - 토큰 중복 정책(전역 유니크 vs member별 다중 토큰)을 확정하고, 그에 맞춰 UNIQUE 제약을 결정한다.
-- **보안**
-  - deepLink는 “내부 라우팅”만 허용할지, 외부 URL도 허용할지 확정 필요(허용 시 allowlist/검증 규칙 필요).
-  - 로그에 알림 body/title을 남길 경우 개인정보/민감정보 마스킹 정책이 필요.
+  - `notification.event_id UNIQUE`: Consumer 중복 발송 방지
+  - `consumed_notification_event` UNIQUE: Consumer 중복 처리 방지
+  - 개별/전체 읽음: `read_at IS NULL` 조건부 update로 멱등 보장
+
+- **보안/PII**
+  - `templateVariables` 내 실제 검색어·리뷰 내용·주소 미포함
+  - 이메일 본문 로그 마스킹 (수신 이메일 주소 포함)
+  - FCM 토큰 로그 마스킹
+  - deepLink: 내부 라우팅 경로만 허용 (`/` 시작, 외부 URL 불허)
+
 - **운영/관측**
-  - 로그 키: `requestId/traceId`, `memberId`, `notificationId`, `notificationType`, `channel`, `provider`, `eventKey`
-  - 메트릭(최소): `notification.list.latency`, `notification.read.single.fail`, `notification.read.bulk.fail`, `notification.delivery.*`, `push_token.invalidated`
-  - 알람: 5xx/429 급증, retry backlog 증가(큐 lag), 영구 실패 급증(토큰 무효/바운스/번호 오류)
-  - 보관/정리: `notification`/`notification_delivery` 보관 기간 정책 확정 후 배치 정리
+  - 로그 키: `requestId/traceId`, `memberId`, `eventId`, `notificationType`, `channel`
+  - 핵심 메트릭: [4-2] 모니터링 참조
+
 - **릴리즈/마이그레이션**
-  - Step 1: 인덱스/유니크 추가
-    - `notification(member_id, id)` 또는 `notification(member_id, created_at, id)`
-    - `UNIQUE(member_notification_preference(member_id, channel, notification_type))`
-    - `UNIQUE(push_notification_target.fcm_token)` 또는 `UNIQUE(push_notification_target(member_id, fcm_token))`
-  - Step 2: 전송 상태 저장 도입
-    - `notification_delivery` 테이블 추가(채널별 발송 상태/재시도/에러 저장)
-    - (선택) `notification_outbox` 도입(outbox 패턴)
-  - Step 3: 워커/관측 적용
-    - Redis Streams consumer group(멀티 인스턴스) + 재시도 스케줄링(백오프)
-  - 롤백 원칙: 발송 파이프라인은 feature flag로 on/off 가능해야 한다(문제가 생기면 “WEB만 유지”로 강등 가능).
+  - Step 1: `notification.event_id UNIQUE` 컬럼 추가 마이그레이션
+  - Step 2: `notification_outbox`, `consumed_notification_event` 테이블 생성
+  - Step 3: `NotificationDomainEventListener` 배포 (`@Async @EventListener` 제거)
+  - 롤백: `tasteam.message-queue.enabled=false` → `DirectNotificationEventPublisher` 직접 호출 모드로 강등
 
 <br>
 
-## **[4-2] 리스크 및 대응 (Risks & Mitigations)**
+## **[4-2] 모니터링 및 운영**
 
-- **성능 리스크:** 미읽음 집계 및 목록 조회가 인덱스 없이 느려질 수 있다. → `notification(member_id, id)` 및 필요 시 `(member_id, read_at)` 인덱스 추가.
-- **정합성 리스크:** 개별/전체 읽음이 동시에 수행될 때 `read_at`이 덮어써질 수 있다. → `read_at is null` 조건부 업데이트 또는 서버 `now()`로 고정.
-- **토큰 리스크:** FCM 토큰 무효가 누적되면 발송 실패/비용 증가. → 무효 응답 관측 후 토큰 삭제/비활성화 정책.
-- **UX 리스크:** 알림 선호도 누락 조합의 기본값이 불명확하면 사용자 설정 UI와 불일치. → 기본값 정책을 문서에 고정(미저장 조합의 응답 규칙).
-- **운영 리스크:** 전송 실패/재시도를 저장할 곳이 없으면 “재발송/장애 분석/정리”가 불가능. → `notification_delivery` + (선택) outbox 추가 설계.
+### 핵심 지표
+
+| 지표 | 설명 |
+|---|---|
+| `notification.outbox.pending` | Outbox PENDING 건수 |
+| `notification.outbox.failed` | Outbox FAILED 건수 |
+| `notification.stream.lag` | Redis Stream Consumer lag |
+| `notification.push.success_rate` | FCM 발송 성공률 |
+| `notification.email.success_rate` | 이메일 발송 성공률 (구현 후) |
+| `notification.dlq.backlog` | DLQ 누적 건수 |
+
+### 알람 기준
+
+| 알람 | 조건 | 단계 |
+|---|---|---|
+| Outbox FAILED 급증 | ≥ 50건 / 5분 | Warning |
+| Consumer lag | ≥ 500 메시지 (5분 지속) | Warning |
+| DLQ 적재 | ≥ 10 msg/min | Warning |
+| DLQ 적재 | ≥ 50 msg/min | Critical |
+| FCM Circuit OPEN | OPEN 상태 발생 | Warning |
+
+<br>
+
+## **[4-3] 리스크 및 대응 (Risks & Mitigations)**
+
+- **Outbox 등록 실패:** `REQUIRES_NEW` 트랜잭션으로 분리되어 있으므로 도메인 저장 성공 후 Outbox 등록 실패 시 알림 유실 가능. → `DirectNotificationEventPublisher` fallback 또는 스캐너 재시도로 보완.
+- **Redis Stream 장애:** Outbox 스캐너가 주기적으로 폴링하므로 Redis 복구 후 자동 재발행. → Outbox FAILED 건 알람으로 감지.
+- **Consumer lag 누적:** 인스턴스 수 증가 또는 fixedDelay 조정으로 처리량 조절. → `notification.stream.lag` 메트릭 모니터링.
+- **FCM 토큰 무효 누적:** `FcmPushService` 영구 실패 토큰 자동 삭제 로직으로 위생 유지.
 
 <br>
 
@@ -730,56 +814,79 @@ CREATE INDEX idx_notification_outbox_pending
 
 # **[5] 테스트 (Testing)**
 
-- 알림 목록: 본인(member_id) 필터 + 정렬(최신순) + 대량 데이터에서 성능(인덱스 적용 전/후)
-- 개별 읽음: 멱등(이미 읽음 → 204) + 동시 요청(조건부 update 1회만)
-- 전체 읽음: 멱등 + 신규 알림 동시 도착 시 범위 정책(요청 시점/업데이트 시점) 시나리오
-- 미읽음 개수: `read_at` 업데이트 반영, 대량 데이터에서 성능
-- 선호도 조회/수정: upsert 정상 동작 + 누락 조합 기본값 응답 규칙 + enum validation(400)
-- 푸시 대상 등록: 중복 토큰 등록 멱등 + 토큰 유니크 정책(계정 전환/멀티 디바이스) 시나리오
-- (선택) delivery/outbox: `event_key` 중복 발송 방지 + retry/backoff + 영구 실패 시 토큰 정리
+| 테스트 대상 | 검증 내용 |
+|---|---|
+| Outbox 등록 | 도메인 이벤트 발생 후 `notification_outbox` PENDING 레코드 생성 확인 |
+| Outbox REQUIRES_NEW 분리 | Outbox 등록 실패 시 도메인 저장 롤백 없음 확인 |
+| Redis Stream 발행 | Outbox 스캐너 → Redis Stream 메시지 발행 확인 |
+| Consumer 중복 처리 | 동일 `event_id` 재처리 시 skip (`consumed_notification_event` UNIQUE 충돌) |
+| Consumer 3회 실패 | `evt.notification.v1.dlq` 재전달 확인 |
+| FCM Circuit Breaker | 5회 연속 실패 → OPEN 전환, 1분 후 CLOSED 복구 |
+| 선호도 필터링 | PUSH disabled 시 WEB만 생성 확인 |
+| 이메일 템플릿 렌더링 | Thymeleaf 변수 주입 정상 동작 / 누락 필드 예외 처리 |
+| 알림 목록 조회 | `member_id` 필터 + 커서 페이징 + 정렬(최신순) |
+| 개별 읽음 멱등 | 이미 읽음 → 204 (중복 처리 무해) |
 
 <br>
 
 ---
 
-# **[6] 함께 논의하고 싶은 내용 (Open Questions)**
+# **[6] 미구현 항목 추적 (Unimplemented Design Items)**
 
-**결정 기록(요약)**
+설계 문서에는 존재하나 아직 구현되지 않은 항목을 기록한다.
+구현 완료 시 해당 항목을 삭제하고 변경이력에 반영한다.
 
-| 항목 | 결정 | 근거 | 상태 |
-|---|---|---|---|
-| Push Provider | FCM(iOS는 APNs 경유) | 확정 스택 | 확정 |
-| Queue | Redis Streams | 확정 스택 | 확정 |
-| Email Provider | AWS SES(초안) | AWS 인프라 일관성 | TBD |
-| SMS Provider | 국내 벤더/Twilio(초안) | 비용/정책/안정성 기준 | TBD |
-| ReadAt 저장 | 서버 `now()` vs 클라 입력 | 정합성/감사 | TBD |
-| 404 표준 | 404를 반환할지/코드 표준 | 컨벤션 일관성 | TBD |
-| 실패 저장 | `notification_delivery` + (선택) outbox | 재시도/관측/운영 | TBD |
+---
 
-1) 알림 목록 API의 pagination 계약을 확정할까? (현재 API 명세서에는 query/page 미기재) (Owner: @Backend+FE, Due: TBD)  
-2) `readAt`은 클라이언트 입력을 신뢰할까, 서버 `now()`로 강제할까? (Owner: @Backend, Due: TBD)  
-3) “전체 읽음”은 어떤 범위까지 적용할까? (요청 시점 기준 vs update 시점 기준) (Owner: @Backend, Due: TBD)  
-4) 선호도 기본값은 무엇인가? (미저장 조합의 기본 `isEnabled`) (Owner: @Backend+FE, Due: TBD)  
-5) 푸시 토큰 중복 정책: 토큰 전역 유니크(계정 전환) vs member별 다중 토큰(멀티 디바이스) (Owner: @Backend, Due: TBD)  
-6) 알림 보관/정리 정책(보관 기간, 자동 삭제/아카이브) (Owner: @Backend, Due: TBD)  
-7) deepLink 허용 범위(내부 라우팅만 vs 외부 URL 포함) 및 검증 규칙 (Owner: @Backend, Due: TBD)  
-8) Email/SMS 벤더/프로토콜을 무엇으로 확정할까? (Owner: @Backend, Due: TBD)  
-9) 전송 실패 저장 모델을 무엇으로 확정할까? (`notification_delivery`/outbox/event_key) (Owner: @Backend, Due: TBD)  
-10) `event_key` 포맷을 도메인별로 어떻게 표준화할까? (Owner: @Backend, Due: TBD)  
-11) (리뷰 알림) `notification_type`을 `NOTICE`로 유지할지, `REVIEW` 타입 신설이 필요한지(ERD enum 확장) (Owner: @Backend, Due: TBD)
+## **[6-1] 이메일 발송 미완**
 
-<br>
+- `SmtpEmailSender` 미구현 (벤더 확정 전)
+- Thymeleaf 템플릿 파일 (`.html`) 미작성
+- `spring-boot-starter-thymeleaf` 의존성 미추가
+- `tasteam.email.enabled=false` 기본값 유지 (`LoggingEmailSender` 콘솔 출력만 동작)
+
+---
+
+## **[6-2] SMS 채널 미구현**
+
+- 채널 정의만 존재 (`NotificationChannel.SMS`), 발송 로직 없음
+- 벤더(NCP SENS / Twilio) 미확정
+
+---
+
+## **[6-3] 채팅 알림 파이프라인 미연결**
+
+- `ChatMessageCreatedEvent` → Notification 알림 트리거 미구현
+- `NotificationDomainEventListener`에 채팅 이벤트 매핑 추가 필요
+
+---
+
+## **[6-4] `notification.event_id` 컬럼 마이그레이션 미적용**
+
+- `notification` 테이블에 `event_id VARCHAR(64) UNIQUE` 컬럼 추가 마이그레이션 필요
+
+---
+
+## **[6-5] `GroupRequestSubmittedEvent` 알림 미연결**
+
+- 그룹 신청 접수 이벤트 → 알림 트리거 매핑 미구현
 
 ---
 
 # **[7] 용어 정의 (Glossary)**
 
-- **Notification(알림):** 사용자에게 노출되는 이벤트 메시지(제목/본문/딥링크).
+- **Notification(알림):** 사용자에게 노출되는 이벤트 메시지 (제목/본문/딥링크).
 - **readAt(읽음 시각):** 알림을 읽었음을 나타내는 시각. `null`이면 미읽음.
-- **NotificationPreference(선호도):** 채널×알림유형에 대한 수신 허용 여부.
-- **Push Notification Target(푸시 대상):** 푸시 수신을 위한 디바이스 토큰(FCM).
-- **deepLink:** 앱 내 특정 화면으로 이동시키는 링크(라우팅 경로).
-- **event_key:** 동일 이벤트의 중복 발송/중복 저장을 방지하기 위한 멱등 키.
+- **NotificationRequestedPayload:** Redis Stream에 발행되는 알림 이벤트 메시지 계약.
+- **NotificationEventPublisher:** 알림 이벤트를 Outbox 또는 Dispatcher로 발행하는 추상화 인터페이스.
+- **NotificationOutbox:** 알림 이벤트 발행 보장을 위한 Transactional Outbox 테이블.
+- **NotificationOutboxScanner:** Outbox PENDING/FAILED 레코드를 주기적으로 폴링하여 Redis Stream에 발행하는 스케줄러.
+- **NotificationDispatcher:** Redis Stream Consumer에서 수신한 이벤트를 채널별로 분기 발송하는 컴포넌트.
+- **consumed_notification_event (Inbox):** Consumer 중복 처리 방지를 위한 처리 이력 테이블.
+- **DLQ (Dead Letter Queue):** Consumer 3회 실패 후 격리되는 별도 스트림 (`evt.notification.v1.dlq`).
+- **Circuit Breaker:** 외부 채널(FCM/Email) 연속 실패 시 일시적으로 발송을 차단하는 패턴.
+- **eventId:** UUIDv7 형식의 이벤트 고유 식별자. 재시도 시 불변.
+- **deepLink:** 앱 내 특정 화면으로 이동시키는 내부 라우팅 경로.
 
 <br>
 
@@ -787,11 +894,12 @@ CREATE INDEX idx_notification_outbox_pending
 
 # **[8] 변경이력**
 
-| 버전 | 일자 | 작성자 | 변경 내역 | 비고 |
-|---|---|---|---|---|
-| v1.0 | 2026.01.13 | Backend Team | 알림(Notification) 테크스펙 초안 작성 | - |
-| v1.1 | 2026.01.13 | Backend Team | 알림 종류/채널 요약, 설정 정책/전송 흐름, 실패 저장(추가 설계) 보강 | - |
-| v1.2 | 2026.01.13 | Backend Team | 3rd party 벤더 권장안/재시도 기본값/선호도 PUT 의미(명세 이슈) 보강 | - |
-| v1.3 | 2026.01.13 | Backend Team | 품질/운영 및 마이그레이션/결정 기록 보강 | - |
-| v1.4 | 2026.01.13 | Backend Team | `notification_delivery/outbox` 확장 설계(DDL/워커/멱등/지연 재시도) 초안 추가 | - |
-| v1.5 | 2026.01.15 | Backend Team | 템플릿([1]~[8]) 구조 정렬 + `API 명세서` 링크/경로 반영 + 리뷰 작성 알림 카탈로그 추가 | - |
+| 버전 | 일자 | 작성자 | 변경 내역 |
+|---|---|---|---|
+| v1.0 | 2026.01.13 | Tasteam BE | 알림(Notification) 테크스펙 초안 작성 |
+| v1.1 | 2026.01.13 | Tasteam BE | 알림 종류/채널 요약, 설정 정책/전송 흐름, 실패 저장 설계 보강 |
+| v1.2 | 2026.01.13 | Tasteam BE | 3rd party 벤더 권장안/재시도 기본값/선호도 PUT 의미(명세 이슈) 보강 |
+| v1.3 | 2026.01.13 | Tasteam BE | 품질/운영 및 마이그레이션/결정 기록 보강 |
+| v1.4 | 2026.01.13 | Tasteam BE | `notification_delivery/outbox` 확장 설계 초안 추가 |
+| v1.5 | 2026.01.15 | Tasteam BE | 템플릿([1]~[8]) 구조 정렬 + API 명세서 링크/경로 반영 + 리뷰 작성 알림 카탈로그 추가 |
+| v2.0 | 2026.02.26 | Tasteam BE | `@Async @EventListener` 방식 → Redis Stream + Outbox 기반 아키텍처로 전면 전환. `NotificationEventPublisher`, `notification_outbox`, `consumed_notification_event`, DLQ 스트림, 이메일 템플릿 설계 추가. 미구현 항목 추적([6]) 신설. |
