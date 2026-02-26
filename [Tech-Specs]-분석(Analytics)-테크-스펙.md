@@ -5,7 +5,7 @@
 | 작성 및 관리 | 3-team Tasteam BE |
 | 최초 작성일 | 2026.02.25 |
 | 최종 수정일 | 2026.02.26 |
-| 문서 버전 | v1.2 |
+| 문서 버전 | v1.3 |
 
 # 분석(Analytics) - BE 테크스펙
 
@@ -66,122 +66,185 @@
 - **핵심 흐름:** 클라이언트 이벤트 수집 / 도메인 이벤트 변환 / PostHog 전송
 
 ```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '14px', 'fontFamily': 'trebuchet ms, sans-serif', 'edgeLabelBackground': '#ffffff'}}}%%
 flowchart LR
-  FE["프론트엔드\n(ActivityDispatcher)"]
-  API["ClientActivityIngestController\nPOST /api/v1/analytics/events"]
-  SVC["ClientActivityIngestService\n- 화이트리스트 검증\n- 레이트 제한\n- 정규화"]
-  STORE["UserActivityEventStoreService\n- 멱등 저장\n- 아웃박스 등록"]
-  DB[("user_activity_event\n+ outbox 테이블")]
-  LISTENER["ActivityDomainEventListener\n도메인 이벤트 감청"]
-  ORCH["ActivityEventOrchestrator\n매퍼 레지스트리"]
-  SINK["ActivitySink\n(PosthogSink 등)"]
-  PH["PostHog API"]
+    classDef feNode   fill:#DBEAFE,stroke:#2563EB,stroke-width:2px,color:#1E3A5F,font-weight:bold
+    classDef beNode   fill:#D1FAE5,stroke:#059669,stroke-width:2px,color:#064E3B
+    classDef dbNode   fill:#EDE9FE,stroke:#7C3AED,stroke-width:2px,color:#2E1065
+    classDef sinkNode fill:#FEF9C3,stroke:#CA8A04,stroke-width:2px,color:#78350F
+    classDef extNode  fill:#FFF7ED,stroke:#EA580C,stroke-width:2px,color:#7C2D12,font-weight:bold
 
-  FE -->|"배치 POST"| API
-  API --> SVC
-  SVC --> STORE
-  STORE --> DB
+    FE["프론트엔드\n(ActivityDispatcher)"]:::feNode
+    API["ClientActivityIngestController\nPOST /api/v1/analytics/events"]:::beNode
+    SVC["ClientActivityIngestService\n· 화이트리스트 검증\n· 레이트 제한 · 정규화"]:::beNode
+    STORE["UserActivityEventStoreService\n· 멱등 저장 · 아웃박스 등록"]:::beNode
+    DB[("user_activity_event\n+ outbox 테이블")]:::dbNode
+    LISTENER["ActivityDomainEventListener\n도메인 이벤트 감청"]:::beNode
+    ORCH["ActivityEventOrchestrator\n매퍼 레지스트리"]:::beNode
+    SINK["ActivitySink\n(PosthogSink 등)"]:::sinkNode
+    PH["PostHog API"]:::extNode
 
-  LISTENER -->|"@TransactionalEventListener"| ORCH
-  ORCH --> STORE
-
-  STORE -->|"아웃박스 poll"| SINK
-  SINK --> PH
+    FE       -->|"배치 POST"| API
+    API      --> SVC
+    SVC      --> STORE
+    STORE    --> DB
+    LISTENER -->|"@TransactionalEventListener"| ORCH
+    ORCH     --> STORE
+    STORE    -.->|"아웃박스 poll"| SINK
+    SINK     ==> PH
 ```
 
 ### 상세 파이프라인 구조도 (FE → BE → Outbox → 외부 Sink)
 
 ```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '13px', 'fontFamily': 'trebuchet ms, sans-serif', 'edgeLabelBackground': '#f8fafc'}}}%%
 flowchart TD
-    %% ─────────────────────────────────────────
-    %% FE 클라이언트 이벤트 파이프라인
-    %% ─────────────────────────────────────────
-    subgraph FE["프론트엔드 (PWA · ActivityDispatcher)"]
-        UA([사용자 행동]) --> TRACK["track(eventName, properties)\n─ allowlist 검증\n─ 필수 속성 검증\n─ 민감 속성 sanitize"]
-        TRACK -->|reject| FE_DROP["이벤트 무시\n(로그만 출력)"]
-        TRACK -->|pass| FE_QUEUE[("localStorage 큐\nactivity:queue:v1\nActivityQueue")]
-        FE_QUEUE -->|"maxBatch 도달\n주기적 flush interval\n페이지 숨김 · 언로드\n(keepalive: true)"| FE_FLUSH["flush()"]
+    %% ── 노드 타입별 스타일 정의 ─────────────────────────────────────
+    classDef trigger  fill:#DCFCE7,stroke:#16A34A,stroke-width:2px,color:#14532D,font-weight:bold
+    classDef service  fill:#DBEAFE,stroke:#2563EB,stroke-width:2px,color:#1E3A5F
+    classDef decision fill:#FEF9C3,stroke:#CA8A04,stroke-width:2px,color:#713F12
+    classDef storage  fill:#EDE9FE,stroke:#7C3AED,stroke-width:2px,color:#2E1065
+    classDef drop     fill:#FEE2E2,stroke:#DC2626,stroke-width:2px,color:#7F1D1D
+    classDef success  fill:#D1FAE5,stroke:#059669,stroke-width:2px,color:#064E3B,font-weight:bold
+    classDef dlq      fill:#FCE7F3,stroke:#BE185D,stroke-width:2px,color:#500724,font-weight:bold
+    classDef extapi   fill:#FEF3C7,stroke:#D97706,stroke-width:2px,color:#78350F,font-weight:bold
+    classDef hook     fill:#FFF7ED,stroke:#EA580C,stroke-width:2px,color:#7C2D12
+    classDef mq       fill:#E0F2FE,stroke:#0284C7,stroke-width:2px,color:#0C4A6E,font-weight:bold
+
+    %% ── FE 클라이언트 이벤트 파이프라인 ────────────────────────────
+    subgraph FE["프론트엔드  ·  PWA / ActivityDispatcher"]
+        direction TB
+        UA(["사용자 행동"]):::trigger
+        TRACK["track(eventName, props)\n· allowlist 검증\n· 필수 속성 검증\n· 민감 속성 sanitize"]:::service
+        FE_DROP["이벤트 무시\n(로그만 출력)"]:::drop
+        FE_QUEUE[("localStorage 큐\nactivity:queue:v1\nActivityQueue")]:::storage
+        FE_FLUSH["flush()"]:::service
+        FE_RETRY["requeueFront(batch)\n지수 백오프\n3s → 6s → 12s … max 60s"]:::service
+        FE_BATCH_DROP["배치 폐기\n(재시도 불가)"]:::drop
+        FE_DISABLE["큐 비우기\n수집 비활성화"]:::drop
+
+        UA          --> TRACK
+        TRACK       -->|reject| FE_DROP
+        TRACK       -->|pass| FE_QUEUE
+        FE_QUEUE    -->|"maxBatch 도달 · flush interval\n페이지 숨김 · 언로드"| FE_FLUSH
+        FE_FLUSH    -->|"429 · 5xx · offline"| FE_RETRY
+        FE_FLUSH    -->|"4xx (429 제외)"| FE_BATCH_DROP
+        FE_FLUSH    -->|"CLIENT_TRANSPORT_BLOCKED"| FE_DISABLE
+        FE_RETRY    --> FE_QUEUE
     end
 
-    FE_FLUSH -->|"POST /api/v1/analytics/events\nAuthorization: Bearer\nX-Anonymous-Id\nbody: { anonymousId, events[] }"| BE_CTRL
+    FE_FLUSH -->|"POST /api/v1/analytics/events\nBearer · X-Anonymous-Id"| BE_CTRL
 
-    FE_FLUSH -->|"HTTP 429 · 5xx · offline(0)"| FE_RETRY["requeueFront(batch)\n지수 백오프 재시도\n3 s → 6 s → 12 s … max 60 s + jitter"]
-    FE_FLUSH -->|"HTTP 4xx (429 제외)"| FE_BATCH_DROP["배치 폐기\n(재시도 불가)"]
-    FE_FLUSH -->|CLIENT_TRANSPORT_BLOCKED| FE_DISABLE["큐 전체 비우기\n수집 완전 비활성화"]
-    FE_RETRY --> FE_QUEUE
+    %% ── BE 수집 계층 ─────────────────────────────────────────────
+    subgraph BE_INGEST["BE  ·  수집 계층 (Ingest)"]
+        direction TB
+        BE_CTRL["ClientActivityIngestController\nPOST /api/v1/analytics/events"]:::service
+        BE_SVC["ClientActivityIngestService"]:::service
+        ALLOW{"Allowlist 검증\n13개 이벤트명\n(AnalyticsIngestProperties)"}:::decision
+        ALLOW_DROP["해당 이벤트 무시"]:::drop
+        RATE{"Rate Limit\n120 req/min per key\nCaffeine 슬라이딩 윈도우\nmember:{id} / anon:{id}"}:::decision
+        RATE_ERR["HTTP 429\nANALYTICS_RATE_LIMIT_EXCEEDED"]:::drop
 
-    %% ─────────────────────────────────────────
-    %% BE 수집 계층 (Ingest)
-    %% ─────────────────────────────────────────
-    subgraph BE_INGEST["BE 수집 계층"]
-        BE_CTRL["ClientActivityIngestController\nPOST /api/v1/analytics/events"] --> BE_SVC["ClientActivityIngestService"]
-        BE_SVC --> ALLOW{"Allowlist 검증\n13개 이벤트명\n(AnalyticsIngestProperties)"}
-        ALLOW -->|reject| ALLOW_DROP["해당 이벤트 무시"]
-        ALLOW -->|pass| RATE{"Rate Limit\n120 req/min per key\nCaffeine 슬라이딩 윈도우\nmember:{id} / anonymous:{id}"}
-        RATE -->|초과| RATE_ERR["HTTP 429\nANALYTICS_RATE_LIMIT_EXCEEDED"]
-        RATE -->|pass| STORE_SVC
+        BE_CTRL --> BE_SVC
+        BE_SVC  --> ALLOW
+        ALLOW   -->|reject| ALLOW_DROP
+        ALLOW   -->|pass| RATE
+        RATE    -->|초과| RATE_ERR
+        RATE    -->|pass| STORE_SVC
     end
 
-    subgraph BE_PERSIST["BE 저장 계층"]
-        STORE_SVC["UserActivityEventStoreService\n.store(event)"] --> JDBC["UserActivityEventJdbcRepository\nINSERT … ON CONFLICT event_id DO NOTHING"]
-        JDBC --> DB_EVT[("user_activity_event\nPostgreSQL · JSONB\n멱등 저장 · event_id UNIQUE")]
+    %% ── BE 저장 계층 ─────────────────────────────────────────────
+    subgraph BE_PERSIST["BE  ·  저장 계층 (Persist)"]
+        direction TB
+        STORE_SVC["UserActivityEventStoreService\n.store(event)"]:::service
+        JDBC["UserActivityEventJdbcRepository\nINSERT … ON CONFLICT event_id DO NOTHING"]:::service
+        DB_EVT[("user_activity_event\nPostgreSQL · JSONB\n멱등 저장 · event_id UNIQUE")]:::storage
+
+        STORE_SVC --> JDBC
+        JDBC      --> DB_EVT
     end
 
-    %% ─────────────────────────────────────────
-    %% Hook 체인
-    %% ─────────────────────────────────────────
-    DB_EVT -->|"저장 성공\nUserActivityStoredHook 체인"| H1 & H2
+    %% ── Hook 체인 ────────────────────────────────────────────────
+    DB_EVT -->|"저장 성공 · UserActivityStoredHook 체인"| H1 & H2
 
-    H1["Source Outbox Hook\nUserActivitySourceOutboxService\n.enqueue(event)"] --> SRC_TBL
-    H2["Dispatch Outbox Hook\nUserActivityDispatchOutboxService\n.enqueue(event, POSTHOG)"] --> DSP_TBL
+    H1["Source Outbox Hook\nUserActivitySourceOutboxService\n.enqueue(event)"]:::hook
+    H2["Dispatch Outbox Hook\nUserActivityDispatchOutboxService\n.enqueue(event, POSTHOG)"]:::hook
 
-    SRC_TBL[("user_activity_source_outbox\nstatus = PENDING\nevent_id UNIQUE")]
-    DSP_TBL[("user_activity_dispatch_outbox\nstatus = PENDING\n(event_id, dispatch_target) UNIQUE")]
+    H1 --> SRC_TBL
+    H2 --> DSP_TBL
 
-    %% ─────────────────────────────────────────
-    %% Source Outbox → Message Queue
-    %% ─────────────────────────────────────────
-    subgraph SRC_REPLAY["Source Outbox Replay  (UserActivityReplayService)"]
-        SRC_SCHED(["스케줄 태스크"]) --> SRC_CAND["findReplayCandidates(limit)\nstatus IN (PENDING, FAILED)\nnext_retry_at IS NULL OR ≤ NOW()"]
-        SRC_CAND --> SRC_PUB["UserActivityMessageQueuePublisher\n.sink(event)"]
-        SRC_PUB -->|성공| SRC_OK["markPublished(eventId)\nstatus = PUBLISHED"]
-        SRC_PUB -->|실패| SRC_FAIL["markFailed(eventId, ex)\nretry_count ++\nnext_retry_at = NOW() + 2^min(retry,6) × 10 s\nmax ≈ 640 s"]
+    SRC_TBL[("user_activity_source_outbox\nstatus = PENDING  ·  event_id UNIQUE")]:::storage
+    DSP_TBL[("user_activity_dispatch_outbox\nstatus = PENDING\n(event_id, dispatch_target) UNIQUE")]:::storage
+
+    %% ── Source Outbox Replay ──────────────────────────────────────
+    subgraph SRC_REPLAY["Source Outbox Replay  ·  UserActivityReplayService"]
+        direction TB
+        SRC_SCHED(["스케줄 태스크"]):::trigger
+        SRC_CAND["findReplayCandidates(limit)\nstatus IN (PENDING, FAILED)\nnext_retry_at IS NULL OR ≤ NOW()"]:::service
+        SRC_PUB["UserActivityMessageQueuePublisher\n.sink(event)"]:::service
+        SRC_OK["markPublished(eventId)\nstatus = PUBLISHED"]:::success
+        SRC_FAIL["markFailed(eventId, ex)\nretry_count++\nnext_retry_at = NOW() + 2^min(n,6) × 10s\nmax ≈ 640s"]:::drop
+
+        SRC_SCHED --> SRC_CAND
+        SRC_CAND  --> SRC_PUB
+        SRC_PUB   -->|성공| SRC_OK
+        SRC_PUB   -->|실패| SRC_FAIL
     end
 
-    SRC_TBL --> SRC_SCHED
-    SRC_FAIL -->|"retry_count > 6\nDLQ 상당"| SRC_DLQ[["DLQ 상당\nstatus = FAILED\nretry_count > 6\nUserActivitySourceOutboxSummary\n모니터링 알람"]]
+    SRC_TBL  --> SRC_SCHED
+    SRC_FAIL -->|"retry_count > 6"| SRC_DLQ[["DLQ 상당\nstatus = FAILED  ·  retry_count > 6\nUserActivitySourceOutboxSummary\n모니터링 알람"]]:::dlq
     SRC_FAIL -.->|"다음 폴링 주기에 재처리"| SRC_CAND
-    SRC_OK --> MQ[("Message Queue\nKafka — evt.activity.v1")]
+    SRC_OK   ==> MQ[("Kafka\nevt.activity.v1")]:::mq
 
-    %% ─────────────────────────────────────────
-    %% Dispatch Outbox → PostHog
-    %% ─────────────────────────────────────────
-    subgraph DSP_DISPATCH["Dispatch Outbox Dispatcher  (주기 1 분 · 배치 100 개)"]
-        DSP_SCHED(["스케줄 태스크"]) --> CB{"Circuit Breaker\nUserActivityDispatchCircuitBreaker"}
-        CB -->|"OPEN\n연속 5 회 실패 → 1 분 차단"| CB_SKIP["전송 전량 스킵\ncircuitOpen = true"]
-        CB -->|CLOSED| DSP_CAND["findDispatchCandidates(POSTHOG, limit)\nstatus IN (PENDING, FAILED)\nnext_retry_at IS NULL OR ≤ NOW()"]
-        DSP_CAND --> DSP_SINK["UserActivityDispatchSink\n.dispatch(event)\n→ PostHog HTTP API"]
-        DSP_SINK -->|성공| DSP_OK["markDispatched(id)\nstatus = DISPATCHED\ncircuitBreaker.recordSuccess()"]
-        DSP_SINK -->|실패| DSP_FAIL["markFailed(id, ex)\nretry_count ++\ncircuitBreaker.recordFailure()\nnext_retry_at = NOW() + LEAST(600 s, 10 s × 2^min(retry,10))"]
+    %% ── Dispatch Outbox Dispatcher ───────────────────────────────
+    subgraph DSP_DISPATCH["Dispatch Outbox Dispatcher  ·  1분 주기 · 배치 100건"]
+        direction TB
+        DSP_SCHED(["스케줄 태스크"]):::trigger
+        CB{"Circuit Breaker\nUserActivityDispatchCircuitBreaker"}:::decision
+        CB_SKIP["전송 전량 스킵\ncircuitOpen = true"]:::drop
+        DSP_CAND["findDispatchCandidates(POSTHOG, limit)\nstatus IN (PENDING, FAILED)\nnext_retry_at IS NULL OR ≤ NOW()"]:::service
+        DSP_SINK["UserActivityDispatchSink\n.dispatch(event)\n→ PostHog HTTP API"]:::service
+        DSP_OK["markDispatched(id)\nstatus = DISPATCHED\ncircuitBreaker.recordSuccess()"]:::success
+        DSP_FAIL["markFailed(id, ex)\nretry_count++  ·  circuitBreaker.recordFailure()\nnext_retry_at = NOW() + LEAST(600s, 10s × 2^min(n,10))"]:::drop
+
+        DSP_SCHED --> CB
+        CB        -->|"OPEN  ·  연속 5회 실패 → 1분 차단"| CB_SKIP
+        CB        -->|"CLOSED"| DSP_CAND
+        DSP_CAND  --> DSP_SINK
+        DSP_SINK  -->|성공| DSP_OK
+        DSP_SINK  -->|실패| DSP_FAIL
     end
 
-    DSP_TBL --> DSP_SCHED
-    DSP_FAIL -->|"retry_count > 10\nOR Circuit OPEN\nDLQ 상당"| DSP_DLQ[["DLQ 상당\nstatus = FAILED\nCircuit OPEN 시 자동 복구 대기\n또는 수동 재처리"]]
+    DSP_TBL  --> DSP_SCHED
+    DSP_FAIL -->|"retry_count > 10  또는  Circuit OPEN"| DSP_DLQ[["DLQ 상당\nstatus = FAILED\nCircuit OPEN 시 자동 복구 대기\n또는 수동 재처리"]]:::dlq
     DSP_FAIL -.->|"다음 폴링 주기에 재처리"| DSP_CAND
-    DSP_OK --> POSTHOG["PostHog API\nhttps://app.posthog.com/capture/"]
+    DSP_OK   ==> POSTHOG["PostHog API\nhttps://app.posthog.com/capture/"]:::extapi
 
-    %% ─────────────────────────────────────────
-    %% 서버 도메인 이벤트 경로
-    %% ─────────────────────────────────────────
+    %% ── 서버 도메인 이벤트 경로 ──────────────────────────────────
     subgraph DOMAIN["서버 도메인 이벤트 경로"]
-        DE1([ReviewCreatedEvent]) & DE2([GroupMemberJoinedEvent])
-        DE1 & DE2 --> LISTENER["ActivityDomainEventListener\n@TransactionalEventListener\nphase = AFTER_COMMIT"]
-        LISTENER --> ORCH["ActivityEventOrchestrator"]
-        ORCH --> MAPPER_REG["ActivityEventMapperRegistry\n도메인 이벤트 → ActivityEvent 변환"]
-        MAPPER_REG --> ASINK["ActivitySink 체인\n(Source Outbox Sink · Dispatch Outbox Sink)"]
+        direction TB
+        DE1(["ReviewCreatedEvent"]):::trigger
+        DE2(["GroupMemberJoinedEvent"]):::trigger
+        LISTENER["ActivityDomainEventListener\n@TransactionalEventListener\nphase = AFTER_COMMIT"]:::service
+        ORCH["ActivityEventOrchestrator"]:::service
+        MAPPER_REG["ActivityEventMapperRegistry\n도메인 이벤트 → ActivityEvent 변환"]:::service
+        ASINK["ActivitySink 체인\n(Source Outbox Sink · Dispatch Outbox Sink)"]:::hook
+
+        DE1 & DE2  --> LISTENER
+        LISTENER   --> ORCH
+        ORCH       --> MAPPER_REG
+        MAPPER_REG --> ASINK
     end
 
     ASINK --> STORE_SVC
+
+    %% ── 서브그래프 배경 스타일 ──────────────────────────────────────
+    style FE           fill:#EFF6FF,stroke:#93C5FD,stroke-width:2px,color:#1E3A5F
+    style BE_INGEST    fill:#ECFDF5,stroke:#6EE7B7,stroke-width:2px,color:#064E3B
+    style BE_PERSIST   fill:#F5F3FF,stroke:#C4B5FD,stroke-width:2px,color:#2E1065
+    style SRC_REPLAY   fill:#FFFBEB,stroke:#FDE68A,stroke-width:2px,color:#78350F
+    style DSP_DISPATCH fill:#FFF7ED,stroke:#FDBA74,stroke-width:2px,color:#7C2D12
+    style DOMAIN       fill:#F0FDF4,stroke:#86EFAC,stroke-width:2px,color:#14532D
 ```
 
 <br>
@@ -594,6 +657,7 @@ erDiagram
 - **Database:** PostgreSQL + JSONB (`user_activity_event`, outbox 테이블)
 - **Cache:** Caffeine (레이트 제한 슬라이딩 윈도우)
 - **External:** PostHog (`https://app.posthog.com/capture/`)
+- **PostHog 파이프라인 활성 조건:** `tasteam.analytics.posthog.enabled=true` 설정 시에만 `UserActivityDispatchOutboxEnqueueHook`과 `UserActivityDispatchScheduler`가 Bean으로 등록된다. 기본값 `false` — 로컬/개발 환경에서는 dispatch outbox 등록 및 PostHog 전송이 완전 비활성.
 - **Frontend:** React 19, TypeScript, localStorage 기반 이벤트 큐
 
 <br>
@@ -612,6 +676,8 @@ erDiagram
     - `eventId` UNIQUE 제약으로 클라이언트 중복 전송 자동 멱등 처리
     - 아웃박스 패턴으로 PostHog 전송 실패 시 재시도 보장 (지수 백오프)
     - 도메인 이벤트는 `@TransactionalEventListener(AFTER_COMMIT)`으로 비즈니스 트랜잭션 완료 후 처리
+    - Dispatch Outbox 등록 Hook(`UserActivityDispatchOutboxEnqueueHook`)은 `@Transactional(REQUIRES_NEW)`로 실행되어 이벤트 저장 트랜잭션과 분리된다. 저장 성공 후 hook 호출 전에 프로세스가 비정상 종료되면 dispatch outbox에 등록되지 않은 이벤트가 발생할 수 있다.
+    - Hook 실행 중 예외가 발생해도 `UserActivityEventStoreService`가 catch 후 로그만 출력하고 전파하지 않으므로, dispatch outbox 등록 실패가 API 응답에 영향을 주지 않는다.
 - **보안/프라이버시:**
     - 클라이언트에서 전송 전에 민감 속성 키 필터링: `query`, `keyword`, `content`, `reviewtext`, `address`, `phonenumber`, `imageurl` 등
     - `eventName` 화이트리스트로 임의 이벤트 주입 방지
@@ -684,7 +750,7 @@ erDiagram
 
 - **도메인 이벤트 상태 (Outbox Status):**
     - `PENDING`: 처리 대기 중
-    - `PUBLISHED` / `SENT`: 전송 완료
+    - `PUBLISHED` (Source Outbox) / `DISPATCHED` (Dispatch Outbox): 전송 완료
     - `FAILED`: 최대 재시도 초과 실패
 - **eventId:** 클라이언트가 생성하는 UUID v4. 서버에서 멱등 처리의 기준 키.
 - **anonymousId:** 비로그인 사용자를 기기 단위로 식별하는 ID. localStorage에 영구 저장.
@@ -698,133 +764,51 @@ erDiagram
 
 ---
 
-# **[9] 설계 문서 vs 실제 구현 차이 (Implementation Gap Notes)**
+# **[9] 미구현 항목 추적 (Unimplemented Design Items)**
 
-설계 문서와 실제 코드를 비교하여 차이가 있는 항목을 기록한다. 구현 우선 확정된 내용은 문서에 반영 완료, 미결 항목은 별도 표시.
+설계 문서에는 존재하나 아직 구현되지 않은 항목을 기록한다.
+구현 완료 시 해당 항목을 삭제하고 변경이력에 반영한다.
 
 ---
 
-## **[9-1] Analytics 테크스펙 ↔ 실제 구현 차이**
+## **[9-1] Analytics 테크스펙 기준 미구현**
 
-### ① Dispatch Outbox 상태값 불일치 → 문서 반영 완료
+### ① DLQ 미구현
 
-| 항목 | 테크스펙 (구 기술) | 실제 코드 (`UserActivityDispatchOutboxStatus`) |
+파이프라인 다이어그램에 `DLQ 상당`으로 표기된 케이스의 실제 동작:
+
+| 구분 | 다이어그램 표현 | 실제 동작 |
 |---|---|---|
-| 전송 완료 상태 | `SENT` | `DISPATCHED` |
-
-`user_activity_dispatch_outbox.status` 컬럼 및 ERD의 상태값이 `SENT`로 기재되어 있었으나 구현체는 `DISPATCHED` 사용. 본 문서 v1.2에서 수정 완료.
-
----
-
-### ② Dispatch Hook 별도 트랜잭션 분리 (미기술)
-
-`UserActivityEventStoreService.store()`가 이벤트를 저장한 뒤 `UserActivityStoredHook.afterStored()`를 호출하지만, PostHog용 훅(`UserActivityDispatchOutboxEnqueueHook`)은 **`@Transactional(propagation = REQUIRES_NEW)`** 로 선언되어 저장 트랜잭션과 별도 트랜잭션에서 실행된다.
-
-**실질적 영향:**
-
-- dispatch outbox 등록이 실패해도 원본 이벤트 저장 트랜잭션은 롤백되지 않는다.
-- 반대로, 저장 이후 hook 호출 전에 프로세스가 비정상 종료되면 dispatch outbox에 등록되지 않은 이벤트가 발생할 수 있다.
-
----
-
-### ③ Hook 예외 무시 처리 (미기술)
-
-`UserActivityEventStoreService.dispatchStoredHooks()`에서 각 hook의 예외는 catch 후 로그 출력만 하고 **전파하지 않는다.** dispatch outbox 등록 자체가 실패해도 API 응답에는 영향을 주지 않는다.
-
----
-
-### ④ Dispatch Scheduler 조건부 활성화 (미기술)
-
-`UserActivityDispatchScheduler`와 `UserActivityDispatchOutboxEnqueueHook` 모두 **`@ConditionalOnProperty(prefix = "tasteam.analytics.posthog", name = "enabled", havingValue = "true")`** 조건이 걸려 있다. `tasteam.analytics.posthog.enabled=true` 미설정 시:
-
-- dispatch outbox 레코드가 생성되지 않고
-- 스케줄러도 동작하지 않는다.
-
-로컬/개발 환경의 기본값은 `enabled=false`이므로 PostHog 전송 파이프라인 전체가 비활성 상태다.
-
----
-
-### ⑤ DLQ 미구현 — "DLQ 상당" 레이블의 실제 동작
-
-파이프라인 다이어그램에 `DLQ 상당`으로 표기된 케이스의 실제 코드 동작:
-
-| 구분 | 다이어그램 표현 | 실제 코드 |
-|---|---|---|
-| Source Outbox | `retry_count > 6` → DLQ 상당 | 별도 상태 전환 없음. 지수 백오프 지연이 최대값(≈640 s)에 고정된 채 `status=FAILED`로 계속 폴링됨 |
+| Source Outbox | `retry_count > 6` → DLQ 상당 | 별도 상태 전환 없음. 지수 백오프가 최대값(≈640 s)에 고정된 채 `status=FAILED`로 계속 폴링됨 |
 | Dispatch Outbox | `retry_count > 10` → DLQ 상당 | 동일. `next_retry_at = NOW() + 600 s` 고정 후 재시도 무한 반복 |
 
-실질적 DLQ(격리 상태 전환 또는 별도 테이블)는 미구현. 운영 중 고재시도 레코드를 수동 식별하려면 `retry_count`로 조회해야 한다.
+실질적 DLQ(격리 상태 전환 또는 별도 테이블)는 미구현.
+운영 중 고재시도 레코드 식별은 `retry_count`로 수동 조회해야 한다.
 
 ---
 
-## **[9-2] 비동기 아키텍처 테크스펙 ↔ Analytics 실제 구현 차이**
+## **[9-2] 비동기 아키텍처 테크스펙 기준 미구현**
 
-Analytics 도메인의 outbox 구현은 범용 비동기 테크스펙을 참고했으나, 용도에 맞게 구조를 달리 설계했다. 차이점 전체를 기록한다.
+비동기 아키텍처 테크스펙에 정의되어 있으나 Analytics 도메인에 아직 적용되지 않은 항목.
 
-### ① Outbox 테이블 구조 — 범용 단일 테이블 vs 도메인 전용 이중 테이블
+### ① Inbox 패턴 미구현
 
-| 항목 | 비동기 스펙 | Analytics 구현 |
-|---|---|---|
-| 테이블 수 | `outbox_event` 단일 테이블 | `user_activity_source_outbox` + `user_activity_dispatch_outbox` 2개 |
-| 목적 분리 | 없음 (범용) | source outbox = MQ 발행 보장 / dispatch outbox = PostHog 전송 보장 |
+비동기 스펙은 consumer 측 중복 방지를 위한 `consumed_event` 테이블(Inbox Pattern)을 정의한다.
+Analytics 구현에는 해당 테이블이 없으며, 멱등성은 `user_activity_event.event_id UNIQUE` + `ON CONFLICT DO NOTHING`으로만 처리한다.
 
-### ② Outbox 상태값 명칭 불일치
+### ② Source Outbox → Kafka 연동 미완
 
-| 비동기 스펙 | Analytics Source Outbox | Analytics Dispatch Outbox |
-|---|---|---|
-| `NEW` | `PENDING` | `PENDING` |
-| `SENT` | `PUBLISHED` | `DISPATCHED` |
-| `FAILED` | `FAILED` | `FAILED` |
+비동기 스펙은 `evt.activity.v1` 토픽 기반 완전한 Kafka 파이프라인(재시도 토픽 `evt.activity.v1.retry-*`, DLQ 토픽 `evt.activity.v1.dlq`)을 정의한다.
+현재 상태:
 
-### ③ Outbox 컬럼 차이
+- `user_activity_source_outbox` 테이블과 `UserActivityReplayService`는 구현됨.
+- 실제 Kafka 발행(`UserActivityMessageQueuePublisher`)은 `tasteam.message-queue.enabled=true` 시에만 동작, 기본값 미활성.
+- 재시도·DLQ 토픽 구독/발행 로직 미구현.
 
-| 컬럼 | 비동기 스펙 | Analytics 구현 |
-|---|---|---|
-| PK | `event_id UUID PRIMARY KEY` | `id BIGSERIAL PK` + `event_id UNIQUE` |
-| 재시도 횟수 | `publish_attempts` | `retry_count` |
-| 재시도 예약 시각 | 없음 | `next_retry_at TIMESTAMPTZ` (추가) |
-| 수정 시각 | 없음 | `updated_at TIMESTAMPTZ` (추가) |
-| `aggregate_type` | 있음 | 없음 |
-| `aggregate_id` | 있음 | 없음 |
-| `schema_version` | 있음 | 없음 (이벤트 자체에 `event_version` 보유) |
+### ③ eventId UUIDv7 규약 미적용
 
-### ④ Inbox 패턴 미구현
-
-비동기 스펙은 consumer 측 중복 방지를 위한 `consumed_event` 테이블(Inbox Pattern)을 정의하고 있으나, Analytics 구현에는 해당 테이블이 없다.
-
-Analytics의 멱등성 보장은 `user_activity_event.event_id UNIQUE` + `INSERT … ON CONFLICT DO NOTHING` 조합으로만 처리한다.
-
-### ⑤ 재시도 정책 — 고정 3단계 vs 연속 지수 백오프
-
-| 항목 | 비동기 스펙 | Analytics Dispatch Outbox | Analytics Source Outbox |
-|---|---|---|---|
-| 재시도 횟수 | 3회 고정 | 지수 백오프 (exponent cap = 10) | 지수 백오프 (exponent cap = 6) |
-| 재시도 간격 | 5 s → 30 s → 5 m | `base 10 s × 2^min(n,10)`, max 600 s | `2^min(n,6) × 10 s`, max 640 s |
-| DLQ 전환 조건 | 4회째 즉시 DLQ | 없음 (FAILED 상태에서 계속 재시도) | 없음 |
-
-### ⑥ Outbox 스캔 주기
-
-| 항목 | 비동기 스펙 | Analytics 구현 |
-|---|---|---|
-| 스캔 주기 | 1초 | `fixedDelay = PT1M` (1분) |
-| 의미 | fixedRate(고정 주기) 가정 | **fixedDelay** — 이전 실행 완료 후 1분 대기 (실행 시간에 따라 실제 간격 가변) |
-| 배치 크기 | 100건 | 100건 (동일) |
-
-### ⑦ Source Outbox Kafka 연동 미완
-
-비동기 스펙은 `evt.activity.v1` 토픽 기반의 완전한 Kafka 파이프라인을 전제로 작성됐다. 현재 Analytics 구현 상태:
-
-- `user_activity_source_outbox` 테이블과 `UserActivityReplayService`는 구현 완료.
-- 실제 Kafka 발행(`UserActivityMessageQueuePublisher`)은 `tasteam.message-queue.enabled` 프로퍼티가 `true`일 때만 동작하며, 기본값 미설정 시 비활성.
-- 재시도 토픽(`evt.activity.v1.retry-*`)과 DLQ 토픽(`evt.activity.v1.dlq`) 구독/발행 로직 미구현.
-
-### ⑧ eventId 포맷 규약 불일치
-
-| 항목 | 비동기 스펙 | Analytics 클라이언트 이벤트 |
-|---|---|---|
-| 형식 | UUIDv7 필수 (regex 검증 명시) | 클라이언트가 생성하는 UUID (API 예시는 v4 기준, 서버 측 형식 강제 없음) |
-
-서버 도메인 이벤트(`ReviewCreatedEvent` 등)의 eventId는 별도 확인 필요.
+비동기 스펙은 eventId를 UUIDv7(RFC 9562) 형식으로 강제하고 regex 검증을 명시한다.
+클라이언트 이벤트의 eventId는 UUID v4 예시 기준으로 문서화되어 있으며, 서버 측 형식 강제 검증이 없다.
 
 <br>
 
@@ -837,3 +821,4 @@ Analytics의 멱등성 보장은 `user_activity_event.event_id UNIQUE` + `INSERT
 | `v1.0` | `2026.02.25` | Tasteam BE | 문서 초안 작성 | - |
 | `v1.1` | `2026.02.26` | Tasteam BE/FE | 상세 파이프라인 Mermaid 다이어그램 추가, `ui.restaurant.shared` 이벤트 카탈로그 반영 | - |
 | `v1.2` | `2026.02.26` | Tasteam BE | dispatch outbox 상태값 `SENT` → `DISPATCHED` 수정, Mermaid allowlist 개수 오류 수정(14→13), `[9]` 설계-구현 정합성 노트 추가 | - |
+| `v1.3` | `2026.02.26` | Tasteam BE | Hook 트랜잭션 분리·예외 처리 동작 [4-1] 반영, PostHog 조건부 활성화 [3-6] 반영, [9] 미구현 항목 추적으로 재구성 | - |
