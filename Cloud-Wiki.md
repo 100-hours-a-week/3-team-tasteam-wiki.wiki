@@ -30,6 +30,8 @@
 
 [[v2설계/s3]]
 
+[[CodeDeploy 롤백 정책]]
+
 [[v2 Docker Terraform VPC 인스턴스 SG 배치 정리]]
 
 [[DB 무중단 마이그레이션]]
