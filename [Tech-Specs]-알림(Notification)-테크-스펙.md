@@ -1,7 +1,7 @@
 | 항목 | 내용 |
 |---|---|
 | 문서 제목 | 알림(Notification) 테크 스펙 |
-| 문서 목적 | 알림 생성/조회/읽음 처리/선호도/푸시 대상(FCM 토큰) 관리 기능의 요구사항·데이터 모델·API 계약·처리 흐름·운영 <br /> 기준을 정의하여 구현/리뷰/테스트 기준으로 활용한다. |
+| 문서 목적 | 알림 생성/조회/읽음 처리/선호도/푸시 대상(FCM 토큰) 관리 기능의 요구사항·데이터 모델·API 계약·처리 흐름·운영 기준을 정의하여 구현/리뷰/테스트 기준으로 활용한다. |
 | 작성 및 관리 | Backend Team |
 | 최초 작성일 | 2026.01.13 |
 | 최종 수정일 | 2026.02.26 |
@@ -92,69 +92,205 @@
 
 ## **[3-1] 아키텍처 개요**
 
-```
-도메인 이벤트 발생 (GroupMemberJoinedEvent 등)
-  └→ NotificationDomainEventListener (@TransactionalEventListener AFTER_COMMIT)
-       └→ NotificationRequestedEvent 생성
-            └→ NotificationEventPublisher.publish()
-                 └→ [tasteam.message-queue.enabled=true]
-                      NotificationOutboxService.enqueue() [REQUIRES_NEW]
-                           └→ notification_outbox (PENDING)
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '14px', 'fontFamily': 'trebuchet ms, sans-serif', 'edgeLabelBackground': '#ffffff'}}}%%
+flowchart LR
+    classDef triggerNode fill:#DCFCE7,stroke:#16A34A,stroke-width:2px,color:#14532D,font-weight:bold
+    classDef serviceNode fill:#DBEAFE,stroke:#2563EB,stroke-width:2px,color:#1E3A5F
+    classDef storageNode fill:#EDE9FE,stroke:#7C3AED,stroke-width:2px,color:#2E1065
+    classDef hookNode    fill:#FFF7ED,stroke:#EA580C,stroke-width:2px,color:#7C2D12
+    classDef mqNode      fill:#E0F2FE,stroke:#0284C7,stroke-width:2px,color:#0C4A6E,font-weight:bold
+    classDef extNode     fill:#FEF3C7,stroke:#D97706,stroke-width:2px,color:#78350F,font-weight:bold
+    classDef dlqNode     fill:#FCE7F3,stroke:#BE185D,stroke-width:2px,color:#500724,font-weight:bold
 
-Outbox 스캐너 (fixedDelay=30s)
-  └→ PENDING/FAILED 레코드 폴링
-       └→ MessageQueueProducer.publish()
-            └→ Redis Stream: evt.notification.v1
+    DE(["도메인 이벤트<br />(GroupMemberJoinedEvent 등)"]):::triggerNode
+    LISTENER["NotificationDomainEventListener<br />@TransactionalEventListener AFTER_COMMIT"]:::triggerNode
+    PUBLISHER["NotificationEventPublisher<br />(Outbox / Direct 전략)"]:::hookNode
+    OUTBOX[("notification_outbox<br />PENDING")]:::storageNode
+    SCANNER["NotificationOutboxScanner<br />fixedDelay = 30s"]:::serviceNode
+    REDIS[("Redis Stream<br />evt.notification.v1")]:::mqNode
+    CONSUMER["NotificationMessageQueueConsumer<br />cg.notification.processor.v1"]:::serviceNode
+    INBOX[("consumed_notification_event<br />멱등성 Inbox")]:::storageNode
+    DISPATCHER["NotificationDispatcher<br />선호도 · 채널 분기"]:::serviceNode
+    DB[("notification DB<br />· notification<br />· member_notification_preference")]:::storageNode
+    FCM["FCM<br />(FcmPushService)"]:::extNode
+    EMAIL["EmailSender<br />(Thymeleaf 템플릿)"]:::extNode
+    DLQ[("evt.notification.v1.dlq<br />3회 실패 격리")]:::dlqNode
 
-Redis Stream Consumer Group (cg.notification.processor.v1)
-  └→ NotificationMessageQueueConsumer.handleRecord()
-       └→ NotificationDispatcher.dispatch(NotificationRequestedPayload)
-            ├→ 멱등성 확인 (consumed_notification_event INSERT)
-            │   └─ 중복이면 ACK 후 skip
-            ├→ 수신자 선호도 조회 (MemberNotificationPreference)
-            ├→ WEB: NotificationService.createNotification() → DB INSERT
-            ├→ PUSH: FcmPushService.sendToMember() [Circuit Breaker]
-            └→ EMAIL: EmailSender.send(templateKey, variables) [Circuit Breaker]
-
-Consumer 3회 실패
-  └→ DLQ 스트림: evt.notification.v1.dlq (재전달 후 수동 재처리)
+    DE         --> LISTENER
+    LISTENER   --> PUBLISHER
+    PUBLISHER  --> OUTBOX
+    OUTBOX     --> SCANNER
+    SCANNER    -->|"evt.notification.v1"| REDIS
+    REDIS      --> CONSUMER
+    CONSUMER   --> INBOX
+    INBOX      --> DISPATCHER
+    DISPATCHER --> DB
+    DISPATCHER --> FCM
+    DISPATCHER --> EMAIL
+    CONSUMER   -.->|"3회 실패"| DLQ
 ```
 
 ### 의존성 관계
 
 ```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '14px', 'fontFamily': 'trebuchet ms, sans-serif', 'edgeLabelBackground': '#ffffff'}}}%%
 flowchart LR
-  subgraph NotificationDomain["Notification Domain"]
-    ApiLayer["HTTP API Layer"]
-    UseCaseLayer["Use-case Layer"]
-    DomainEventListener["NotificationDomainEventListener"]
-    Publisher["NotificationEventPublisher"]
-    Outbox["notification_outbox"]
-    Scanner["NotificationOutboxScanner"]
-    Consumer["NotificationMessageQueueConsumer"]
-    Dispatcher["NotificationDispatcher"]
-    Db[(DB: notification\nmember_notification_preference\npush_notification_target\nnotification_outbox\nconsumed_notification_event)]
-  end
+    classDef serviceNode fill:#DBEAFE,stroke:#2563EB,stroke-width:2px,color:#1E3A5F
+    classDef storageNode fill:#EDE9FE,stroke:#7C3AED,stroke-width:2px,color:#2E1065
+    classDef hookNode    fill:#FFF7ED,stroke:#EA580C,stroke-width:2px,color:#7C2D12
+    classDef mqNode      fill:#E0F2FE,stroke:#0284C7,stroke-width:2px,color:#0C4A6E,font-weight:bold
+    classDef extNode     fill:#FEF3C7,stroke:#D97706,stroke-width:2px,color:#78350F,font-weight:bold
+    classDef domainNode  fill:#F0FDF4,stroke:#22C55E,stroke-width:2px,color:#14532D
 
-  Redis["Redis Stream\nevt.notification.v1"]
-  Fcm["FCM"]
-  EmailSender["EmailSender"]
-  AuthDomain["Auth Domain\nAccessToken"]
-  MemberDomain["Member Domain\nmember"]
+    subgraph NotificationDomain["Notification Domain"]
+        ApiLayer["HTTP API Layer"]:::serviceNode
+        UseCaseLayer["Use-case Layer"]:::serviceNode
+        DomainEventListener["NotificationDomainEventListener"]:::hookNode
+        Publisher["NotificationEventPublisher"]:::hookNode
+        Outbox["notification_outbox"]:::storageNode
+        Scanner["NotificationOutboxScanner"]:::serviceNode
+        Consumer["NotificationMessageQueueConsumer"]:::serviceNode
+        Dispatcher["NotificationDispatcher"]:::serviceNode
+        Db[("notification<br />member_notification_preference<br />push_notification_target<br />notification_outbox<br />consumed_notification_event")]:::storageNode
+    end
 
-  ApiLayer --> UseCaseLayer
-  UseCaseLayer --> Db
-  ApiLayer --> AuthDomain
-  UseCaseLayer --> MemberDomain
-  DomainEventListener --> Publisher
-  Publisher --> Outbox
-  Scanner --> Outbox
-  Scanner --> Redis
-  Redis --> Consumer
-  Consumer --> Dispatcher
-  Dispatcher --> Db
-  Dispatcher --> Fcm
-  Dispatcher --> EmailSender
+    Redis["Redis Stream<br />evt.notification.v1"]:::mqNode
+    Fcm["FCM"]:::extNode
+    EmailSender["EmailSender"]:::extNode
+    AuthDomain["Auth Domain<br />AccessToken"]:::domainNode
+    MemberDomain["Member Domain<br />member"]:::domainNode
+
+    ApiLayer            --> UseCaseLayer
+    UseCaseLayer        --> Db
+    ApiLayer            --> AuthDomain
+    UseCaseLayer        --> MemberDomain
+    DomainEventListener --> Publisher
+    Publisher           --> Outbox
+    Scanner             --> Outbox
+    Scanner             --> Redis
+    Redis               --> Consumer
+    Consumer            --> Dispatcher
+    Dispatcher          --> Db
+    Dispatcher          --> Fcm
+    Dispatcher          --> EmailSender
+
+    style NotificationDomain fill:#F8FAFF,stroke:#93C5FD,stroke-width:2px,color:#1E3A5F
+```
+
+### 상세 파이프라인 구조도 (도메인 이벤트 → Outbox → Redis Stream → 채널 발송)
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '13px', 'fontFamily': 'trebuchet ms, sans-serif', 'edgeLabelBackground': '#f8fafc'}}}%%
+flowchart TD
+    %% ── 노드 타입별 스타일 ─────────────────────────────────────────
+    classDef trigger  fill:#DCFCE7,stroke:#16A34A,stroke-width:2px,color:#14532D,font-weight:bold
+    classDef service  fill:#DBEAFE,stroke:#2563EB,stroke-width:2px,color:#1E3A5F
+    classDef decision fill:#FEF9C3,stroke:#CA8A04,stroke-width:2px,color:#713F12
+    classDef storage  fill:#EDE9FE,stroke:#7C3AED,stroke-width:2px,color:#2E1065
+    classDef drop     fill:#FEE2E2,stroke:#DC2626,stroke-width:2px,color:#7F1D1D
+    classDef success  fill:#D1FAE5,stroke:#059669,stroke-width:2px,color:#064E3B,font-weight:bold
+    classDef dlq      fill:#FCE7F3,stroke:#BE185D,stroke-width:2px,color:#500724,font-weight:bold
+    classDef extapi   fill:#FEF3C7,stroke:#D97706,stroke-width:2px,color:#78350F,font-weight:bold
+    classDef hook     fill:#FFF7ED,stroke:#EA580C,stroke-width:2px,color:#7C2D12
+    classDef mq       fill:#E0F2FE,stroke:#0284C7,stroke-width:2px,color:#0C4A6E,font-weight:bold
+    classDef channel  fill:#F0FDF4,stroke:#22C55E,stroke-width:2px,color:#14532D
+
+    %% ── 도메인 이벤트 트리거 ───────────────────────────────────────
+    subgraph DOMAIN["도메인 이벤트 트리거"]
+        direction TB
+        DE1(["GroupMemberJoinedEvent"]):::trigger
+        DE2(["GroupRequestReviewedEvent"]):::trigger
+        DE3(["SecurityEvent · NoticeEvent"]):::trigger
+        LISTENER["NotificationDomainEventListener<br />@TransactionalEventListener<br />phase = AFTER_COMMIT · fallbackExecution = true"]:::trigger
+
+        DE1 & DE2 & DE3 --> LISTENER
+    end
+
+    %% ── 발행 전략 ──────────────────────────────────────────────────
+    subgraph PUBLISH["NotificationEventPublisher  ·  발행 전략 선택"]
+        direction TB
+        PUB_COND{"tasteam.message-queue<br />.enabled = true ?"}:::decision
+        OUTBOX_PUB["OutboxNotificationEventPublisher"]:::hook
+        DIRECT_PUB["DirectNotificationEventPublisher<br />(MQ 비활성 fallback)"]:::hook
+        ENQUEUE["NotificationOutboxService<br />.enqueue()<br />@Transactional(REQUIRES_NEW)"]:::hook
+
+        PUB_COND   -->|"true"| OUTBOX_PUB
+        PUB_COND   -->|"false"| DIRECT_PUB
+        OUTBOX_PUB --> ENQUEUE
+    end
+
+    LISTENER --> PUB_COND
+
+    %% ── Outbox 테이블 ──────────────────────────────────────────────
+    OUTBOX_TBL[("notification_outbox<br />status = PENDING<br />event_id UNIQUE")]:::storage
+    ENQUEUE --> OUTBOX_TBL
+
+    %% ── Outbox 스캐너 ──────────────────────────────────────────────
+    subgraph OUTBOX_SCAN["Notification Outbox Scanner  ·  fixedDelay = 30s · 배치 100건"]
+        direction TB
+        SCAN_SCHED(["스케줄 태스크"]):::trigger
+        SCAN_CAND["PENDING / FAILED 폴링<br />next_retry_at IS NULL OR ≤ NOW()"]:::service
+        SCAN_PUB["MessageQueueProducer<br />.publish(payload)"]:::service
+        SCAN_OK["status = PUBLISHED<br />published_at = now()"]:::success
+        SCAN_FAIL["retry_count++<br />next_retry_at = NOW() + LEAST(300s, 10s × 2^n)<br />retry_count > 5 → status = FAILED"]:::drop
+
+        SCAN_SCHED --> SCAN_CAND
+        SCAN_CAND  --> SCAN_PUB
+        SCAN_PUB   -->|"성공"| SCAN_OK
+        SCAN_PUB   -->|"실패"| SCAN_FAIL
+    end
+
+    OUTBOX_TBL --> SCAN_SCHED
+    SCAN_FAIL  -.->|"다음 폴링 주기"| SCAN_CAND
+
+    %% ── Redis Stream ───────────────────────────────────────────────
+    REDIS_STREAM[("Redis Stream<br />evt.notification.v1<br />Consumer Group: cg.notification.processor.v1")]:::mq
+    SCAN_OK ==> REDIS_STREAM
+
+    %% ── Consumer ────────────────────────────────────────────────────
+    subgraph CONSUMER["NotificationMessageQueueConsumer  ·  handleRecord()"]
+        direction TB
+        RECV["NotificationRequestedPayload 역직렬화"]:::service
+        INBOX{"consumed_notification_event<br />INSERT (consumer_group, event_id)<br />멱등 체크"}:::decision
+        INBOX_SKIP["ACK 후 skip<br />(UNIQUE 충돌 = 중복)"]:::drop
+        PREF["MemberNotificationPreference 조회<br />없으면 기본값 적용<br />(WEB=true · PUSH=true · EMAIL=false)"]:::service
+
+        RECV  --> INBOX
+        INBOX -->|"UNIQUE 충돌"| INBOX_SKIP
+        INBOX -->|"신규"| PREF
+    end
+
+    REDIS_STREAM --> RECV
+    DIRECT_PUB   -.->|"fallback 직접 호출"| PREF
+
+    %% ── 채널 분기 발송 ──────────────────────────────────────────────
+    subgraph DISPATCH["NotificationDispatcher  ·  채널별 발송"]
+        direction TB
+        WEB["WEB · is_enabled = true<br />NotificationService.createNotification()<br />notification 테이블 INSERT<br />(event_id UNIQUE 보호)"]:::channel
+        PUSH["PUSH · is_enabled = true<br />FcmPushService.sendToMember()<br />Circuit Breaker: 연속 5회 → 1분 OPEN<br />영구 실패 토큰 자동 삭제"]:::extapi
+        EMAIL["EMAIL · is_enabled = true<br />EmailSender.sendTemplateEmail()<br />Circuit Breaker: 연속 3회 → 5분 OPEN<br />(Thymeleaf 템플릿 렌더링)"]:::extapi
+    end
+
+    PREF --> WEB
+    PREF --> PUSH
+    PREF --> EMAIL
+
+    %% ── ACK / DLQ ──────────────────────────────────────────────────
+    ACK(["opsForStream().acknowledge()<br />ACK 완료"]):::success
+    DLQ_NODE[["evt.notification.v1.dlq<br />retry-count > 3<br />수동 재처리 / 알람"]]:::dlq
+
+    WEB  --> ACK
+    PUSH --> ACK
+    EMAIL --> ACK
+    RECV -.->|"retry-count > 3"| DLQ_NODE
+
+    %% ── 서브그래프 배경 스타일 ─────────────────────────────────────
+    style DOMAIN       fill:#F0FDF4,stroke:#86EFAC,stroke-width:2px,color:#14532D
+    style PUBLISH      fill:#FFF7ED,stroke:#FDBA74,stroke-width:2px,color:#7C2D12
+    style OUTBOX_SCAN  fill:#FFFBEB,stroke:#FDE68A,stroke-width:2px,color:#78350F
+    style CONSUMER     fill:#EFF6FF,stroke:#93C5FD,stroke-width:2px,color:#1E3A5F
+    style DISPATCH     fill:#ECFDF5,stroke:#6EE7B7,stroke-width:2px,color:#064E3B
 ```
 
 <br>
