@@ -1,3 +1,18 @@
+# AWS SES 연동 설정 요청
+
+## 요약 (해야 할 일)
+
+| # | 작업 | 담당 |
+|---|------|------|
+| 1 | SES 콘솔에서 `tasteam.kr` 도메인 Verified Identity 등록 | DevOps |
+| 2 | 등록 후 발급되는 DKIM CNAME 레코드 3개 DNS 추가 | DevOps |
+| 3 | SES Production Access 신청 (Sandbox 해제) | DevOps |
+| 4 | Dev ECS Task Role에 `ses:SendEmail`, `ses:SendRawEmail` 정책 추가 | DevOps |
+| 5 | Prod IAM 권한 방식 결정 — 기존 S3 유저에 SES 권한 추가(A) vs 전용 유저 신규 생성(B) | DevOps (결정 후 공유) |
+| 6 | Dev / Prod 환경변수 주입 (`EMAIL_TYPE`, `EMAIL_REGION`, `EMAIL_FROM`, 키) | DevOps |
+
+---
+
 ## 개요
 
 그룹 참여 인증 코드 등 이메일 발송 기능을 위해 AWS Simple Email Service(SES)를 연동합니다.
