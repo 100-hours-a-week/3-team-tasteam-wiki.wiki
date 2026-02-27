@@ -21,7 +21,6 @@
 
 ## v2
 [[[Troubleshooting] Docker 컨테이너에서 EC2 IAM Role 자격증명 조회 실패 (IMDSv2 Hop Limit)]]
-[[[Troubleshooting] Docker 컨테이너에서 EC2 IAM Role 자격증명 조회 실패 (IMDSv2 Hop Limit)]]
 [[아키텍처 구성도]]
 
 [[배포 (Docker, ECR, CodeDeploy, CI/CD)]]
@@ -34,7 +33,17 @@
 
 [[v2 Docker Terraform VPC 인스턴스 SG 배치 정리]]
 
+[[무중단 마이그레이션]]
+
 [[DB 무중단 마이그레이션]]
+
+[[리허설 진행 상태]]
+
+[[인프라스펙]]
+
+[[1단계 - 동일 인스턴스 실험]]
+
+[[2단계 - 다른 인스턴스 실험]]
 
 # 장애 대응
 
