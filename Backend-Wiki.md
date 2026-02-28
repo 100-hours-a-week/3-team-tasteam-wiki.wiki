@@ -66,6 +66,7 @@
 ### [Tech-Specs] 도메인 테크 스펙
 
 #### 핵심 도메인
+- [\[Tech-Specs\]-문서-매핑표(원본-복사본)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTech-Specs%5D-%EB%AC%B8%EC%84%9C-%EB%A7%A4%ED%95%91%ED%91%9C%28%EC%9B%90%EB%B3%B8-%EB%B3%B5%EC%82%AC%EB%B3%B8%29)
 - [\[Tech-Specs\]-인증(Auth)-테크-스펙](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTech-Specs%5D-%EC%9D%B8%EC%A6%9D%28Auth%29-%ED%85%8C%ED%81%AC-%EC%8A%A4%ED%8E%99)
 - [\[Tech-Specs\]-회원(Member)-테크-스펙](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTech-Specs%5D-%ED%9A%8C%EC%9B%90%28Member%29-%ED%85%8C%ED%81%AC-%EC%8A%A4%ED%8E%99)
 - [\[Tech-Specs\]-음식점(Restaurant)-테크-스펙](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTech-Specs%5D-%EC%9D%8C%EC%8B%9D%EC%A0%90%28Restaurant%29-%ED%85%8C%ED%81%AC-%EC%8A%A4%ED%8E%99)
@@ -97,7 +98,6 @@
 - [\[Troubleshooting\] RestaurantQueryRepositoryImpl - Map.of() NullPointerException](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D%20RestaurantQueryRepositoryImpl%20-%20Map.of%28%29%20NullPointerException)
 - [\[Troubleshooting\] SearchService - 검색 히스토리 및 그룹 검색 쿼리 트러블슈팅](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D%20SearchService%20-%20%EA%B2%80%EC%83%89%20%ED%9E%88%EC%8A%A4%ED%86%A0%EB%A6%AC%20%EB%B0%8F%20%EA%B7%B8%EB%A3%B9%20%EA%B2%80%EC%83%89%20%EC%BF%BC%EB%A6%AC%20%ED%8A%B8%EB%9F%AC%EB%B8%94%EC%8A%88%ED%8C%85)
 - [\[Troubleshooting\]-검색-히스토리-및-그룹-검색-쿼리-트러블슈팅](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EA%B2%80%EC%83%89-%ED%9E%88%EC%8A%A4%ED%86%A0%EB%A6%AC-%EB%B0%8F-%EA%B7%B8%EB%A3%B9-%EA%B2%80%EC%83%89-%EC%BF%BC%EB%A6%AC-%ED%8A%B8%EB%9F%AC%EB%B8%94%EC%8A%88%ED%8C%85)
-- [\[Troubleshooting\] SearchService - 검색 히스토리 중복 레코드 문제](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D%20SearchService%20-%20%EA%B2%80%EC%83%89%20%ED%9E%88%EC%8A%A4%ED%86%A0%EB%A6%AC%20%EC%A4%91%EB%B3%B5%20%EB%A0%88%EC%BD%94%EB%93%9C%20%EB%AC%B8%EC%A0%9C)
 - [\[Troubleshooting\]-SearchService-‐-검색-히스토리-중복-레코드-문제](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-SearchService-%E2%80%90-%EA%B2%80%EC%83%89-%ED%9E%88%EC%8A%A4%ED%86%A0%EB%A6%AC-%EC%A4%91%EB%B3%B5-%EB%A0%88%EC%BD%94%EB%93%9C-%EB%AC%B8%EC%A0%9C)
 - [\[Troubleshooting\] 검색 API 커넥션 풀 고갈 (REQUIRES_NEW로 2배 커넥션 점유)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D%20%EA%B2%80%EC%83%89%20API%20%EC%BB%A4%EB%84%A5%EC%85%98%20%ED%92%80%20%EA%B3%A0%EA%B0%88%20%28REQUIRES_NEW%EB%A1%9C%202%EB%B0%B0%20%EC%BB%A4%EB%84%A5%EC%85%98%20%EC%A0%90%EC%9C%A0%29)
 - [\[Troubleshooting\]-검색-API-커넥션-풀-고갈-문제-개선](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EA%B2%80%EC%83%89-API-%EC%BB%A4%EB%84%A5%EC%85%98-%ED%92%80-%EA%B3%A0%EA%B0%88-%EB%AC%B8%EC%A0%9C-%EA%B0%9C%EC%84%A0)
@@ -107,28 +107,23 @@
 - [\[Troubleshooting\] SearchQueryRepositoryTest 트러블슈팅 로그 - 2026-02-08](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D%20SearchQueryRepositoryTest%20%ED%8A%B8%EB%9F%AC%EB%B8%94%EC%8A%88%ED%8C%85%20%EB%A1%9C%EA%B7%B8%20-%202026-02-08)
 
 #### 이미지/파일
-- [\[Troubleshooting\] Member 프로필 이미지 저장 후 조회 실패 문제](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D%20Member%20%ED%94%84%EB%A1%9C%ED%95%84%20%EC%9D%B4%EB%AF%B8%EC%A7%80%20%EC%A0%80%EC%9E%A5%20%ED%9B%84%20%EC%A1%B0%ED%9A%8C%20%EC%8B%A4%ED%8C%A8%20%EB%AC%B8%EC%A0%9C)
 - [\[Troubleshooting\]-Member-프로필-이미지-저장-후-조회-실패-문제](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-Member-%ED%94%84%EB%A1%9C%ED%95%84-%EC%9D%B4%EB%AF%B8%EC%A7%80-%EC%A0%80%EC%9E%A5-%ED%9B%84-%EC%A1%B0%ED%9A%8C-%EC%8B%A4%ED%8C%A8-%EB%AC%B8%EC%A0%9C)
 - [\[Troubleshooting\]-이미지-업로드-500-에러-및-상세-조회-시-URL-Null-반환-이슈-해결](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EC%9D%B4%EB%AF%B8%EC%A7%80-%EC%97%85%EB%A1%9C%EB%93%9C-500-%EC%97%90%EB%9F%AC-%EB%B0%8F-%EC%83%81%EC%84%B8-%EC%A1%B0%ED%9A%8C-%EC%8B%9C-URL-Null-%EB%B0%98%ED%99%98-%EC%9D%B4%EC%8A%88-%ED%95%B4%EA%B2%B0)
 - [\[Troubleshooting\] 이미지 정리 배치 작업](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D%20%EC%9D%B4%EB%AF%B8%EC%A7%80%20%EC%A0%95%EB%A6%AC%20%EB%B0%B0%EC%B9%98%20%EC%9E%91%EC%97%85)
 - [\[Troubleshooting\] 이미지 최적화 배치 작업 트러블슈팅](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D%20%EC%9D%B4%EB%AF%B8%EC%A7%80%20%EC%B5%9C%EC%A0%81%ED%99%94%20%EB%B0%B0%EC%B9%98%20%EC%9E%91%EC%97%85%20%ED%8A%B8%EB%9F%AC%EB%B8%94%EC%8A%88%ED%8C%85)
 
 #### DB/JPA
-- [\[Troubleshooting\] Hibernate SEQUENCE 시퀀스 이름 불일치 문제](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D%20Hibernate%20SEQUENCE%20%EC%8B%9C%ED%80%80%EC%8A%A4%20%EC%9D%B4%EB%A6%84%20%EB%B6%88%EC%9D%BC%EC%B9%98%20%EB%AC%B8%EC%A0%9C)
 - [\[Troubleshooting\]-Hibernate-SEQUENCE-시퀀스-이름-불일치-문제](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-Hibernate-SEQUENCE-%EC%8B%9C%ED%80%80%EC%8A%A4-%EC%9D%B4%EB%A6%84-%EB%B6%88%EC%9D%BC%EC%B9%98-%EB%AC%B8%EC%A0%9C)
 - [\[Troubleshooting\] Enum 수정 시 CHECK 제약 자동 반영이 안 되던 문제](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D%20Enum%20%EC%88%98%EC%A0%95%20%EC%8B%9C%20CHECK%20%EC%A0%9C%EC%95%BD%20%EC%9E%90%EB%8F%99%20%EB%B0%98%EC%98%81%EC%9D%B4%20%EC%95%88%20%EB%90%98%EB%8D%98%20%EB%AC%B8%EC%A0%9C)
-- [\[Troubleshooting\] JPA Auditing Bean 중복 등록 문제](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D%20JPA%20Auditing%20Bean%20%EC%A4%91%EB%B3%B5%20%EB%93%B1%EB%A1%9D%20%EB%AC%B8%EC%A0%9C)
 - [\[Troubleshooting\]-JPA-Auditing-Bean-중복-등록-문제](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-JPA-Auditing-Bean-%EC%A4%91%EB%B3%B5-%EB%93%B1%EB%A1%9D-%EB%AC%B8%EC%A0%9C)
 
 #### 테스트/빌드
 - [\[Troubleshooting\] 병렬 테스트에서 Mockito Bean 충돌](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D%20%EB%B3%91%EB%A0%AC%20%ED%85%8C%EC%8A%A4%ED%8A%B8%EC%97%90%EC%84%9C%20Mockito%20Bean%20%EC%B6%A9%EB%8F%8C)
-- [\[Troubleshooting\] Testcontainers 테스트 속도 개선](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D%20Testcontainers%20%ED%85%8C%EC%8A%A4%ED%8A%B8%20%EC%86%8D%EB%8F%84%20%EA%B0%9C%EC%84%A0)
 - [\[Troubleshooting\]-Testcontainers-테스트-속도-개선](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-Testcontainers-%ED%85%8C%EC%8A%A4%ED%8A%B8-%EC%86%8D%EB%8F%84-%EA%B0%9C%EC%84%A0)
 
 #### 인프라/환경/설정
 - [\[Troubleshooting\] Docker 컨테이너에서 EC2 IAM Role 자격증명 조회 실패 (IMDSv2 Hop Limit)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D%20Docker%20%EC%BB%A8%ED%85%8C%EC%9D%B4%EB%84%88%EC%97%90%EC%84%9C%20EC2%20IAM%20Role%20%EC%9E%90%EA%B2%A9%EC%A6%9D%EB%AA%85%20%EC%A1%B0%ED%9A%8C%20%EC%8B%A4%ED%8C%A8%20%28IMDSv2%20Hop%20Limit%29)
 - [\[Troubleshooting\] S3StorageClient - AWSCredentialsProvider 빈 누락](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D%20S3StorageClient%20-%20AWSCredentialsProvider%20%EB%B9%88%20%EB%88%84%EB%9D%BD)
-- [\[Troubleshooting\] Controller Docs Interface 구현 시 @Valid 제약 조건 충돌](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D%20Controller%20Docs%20Interface%20%EA%B5%AC%ED%98%84%20%EC%8B%9C%20%40Valid%20%EC%A0%9C%EC%95%BD%20%EC%A1%B0%EA%B1%B4%20%EC%B6%A9%EB%8F%8C)
 - [\[Troubleshooting\]-Controller Docs Interface 구현 시 @Valid 제약 조건 충돌](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-Controller%20Docs%20Interface%20%EA%B5%AC%ED%98%84%20%EC%8B%9C%20%40Valid%20%EC%A0%9C%EC%95%BD%20%EC%A1%B0%EA%B1%B4%20%EC%B6%A9%EB%8F%8C)
 - [\[Troubleshooting\] SecurityConfig CGLIB + DevTools 클래스로더 충돌](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D%20SecurityConfig%20CGLIB%20%2B%20DevTools%20%ED%81%B4%EB%9E%98%EC%8A%A4%EB%A1%9C%EB%8D%94%20%EC%B6%A9%EB%8F%8C)
 
