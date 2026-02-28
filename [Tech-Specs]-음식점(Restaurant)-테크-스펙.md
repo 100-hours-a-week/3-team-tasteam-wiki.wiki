@@ -411,7 +411,7 @@ GET /api/v1/restaurants?latitude=37.395&longitude=127.11&radiusMeter=3000&foodCa
 ```mermaid
 erDiagram
     Restaurant ||--|| RestaurantAddress : has
-    Restaurant ||--o{ RestaurantImage : has
+    Restaurant ||--o{ DomainImage : has (대표 이미지 링크)
     Restaurant ||--o{ RestaurantFoodCategory : "mapped by"
     RestaurantFoodCategory }o--|| FoodCategory : "refers to"
     Restaurant ||--o{ MenuCategory : has
@@ -493,36 +493,19 @@ LIMIT :size;
 
 ---
 
-### [3-7-2] **restaurant_image**
+### [3-7-2] **image / domain_image (대표 이미지 링크)**
 
-테이블 정의
+이미지 업로드/URL 생성/정리(TTL) 정책은 Restaurant 도메인에 두지 않고, File 모듈의 `image`, `domain_image`를 사용한다.
 
-- [https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/[ERD]-테이블-정의서#restaurant_image](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BERD%5D-%ED%85%8C%EC%9D%B4%EB%B8%94-%EC%A0%95%EC%9D%98%EC%84%9C#restaurant_image)
+- 연결 규칙
+    - 음식점 대표 이미지는 `domain_image.domain_type=RESTAURANT`, `domain_image.domain_id=restaurant.id`, `sort_order=0`으로 연결한다.
+- 조회 규칙
+    - 목록/상세에서 대표 이미지가 필요하면 `DomainImage`(sort_order=0) → `Image`를 통해 URL을 생성한다.
+- 삭제 규칙
+    - 음식점이 Soft Delete 될 때 이미지 파일을 즉시 물리 삭제하지 않는다.
+    - 연결(DomainImage)은 제거하고, Image는 File 모듈 정책에 따라 Soft Delete/정리된다.
 
-역할
-
-- 음식점의 **대표 이미지 및 보조 이미지 정보 관리 테이블**
-- 음식점 상세 화면 및 목록 화면에서 사용되는 이미지 정렬 기준 제공
-
-핵심 구현 전제
-
-- 모든 이미지는 반드시 하나의 `restaurant`에 종속된다.
-- 사용자 대상 조회 시 `deleted_at IS NULL` 조건은 **항상 포함**되어야 한다.
-- 이미지 정렬 순서는 `sort_order ASC` 기준을 따른다.
-- 이미지 데이터는 **조회 전용 리소스**로 취급하며, 직접 수정은 허용하지 않는다.
-
-삭제 정책
-
-- `deleted_at` 기반 **Soft Delete**
-- 음식점 삭제 시 연관 이미지도 함께 Soft Delete 된다.
-- 삭제된 이미지는 사용자에게 노출되지 않는다.
-
-조회 규칙
-
-- 음식점 상세 조회 시:
-    - `restaurant_id` 기준으로 조회
-    - `sort_order ASC` 정렬
-- 목록/상세 화면 모두 동일한 정렬 규칙을 사용한다.
+참고: [[Tech-Specs]-파일(File)-도메인]
 
 인덱스 사용 규칙
 
@@ -1009,10 +992,10 @@ LIMIT :size;
     6. **음식 카테고리 매핑 저장**
         - `restaurant_food_category` 매핑 데이터를 생성한다.
         - 매핑 테이블은 **순수 관계 테이블**로 취급한다.
-    7. **이미지 메타 정보 저장**
+    7. **대표 이미지 연결**
         - 이미지 정보가 포함된 경우:
-            - `restaurant_image`에 메타 정보만 저장한다.
-            - 실제 이미지 업로드는 본 API의 책임이 아니다.
+            - File 모듈에서 업로드된 `fileUuid`를 기준으로 `DomainImage(domainType=RESTAURANT, domainId=restaurantId, sortOrder=0)`를 연결한다.
+            - 실제 업로드/URL 생성/정리 정책은 File 모듈이 책임진다.
     8. **트랜잭션 커밋**
         - 음식점 및 연관 데이터 생성은 **단일 트랜잭션으로 원자적 처리**된다.
     9. **비동기 이벤트 발행**
@@ -1090,7 +1073,7 @@ LIMIT :size;
             - **멱등성 보장을 위해 성공 처리**
     3. **Soft Delete 처리**
         - `restaurant.deleted_at`을 현재 시각으로 설정한다.
-        - 연관 이미지(`restaurant_image`)도 함께 Soft Delete 처리한다.
+        - 연관 이미지 링크(`DomainImage`)도 함께 제거 처리한다.
     4. **후속 처리**
         - 리뷰, 통계, AI 데이터는 물리 삭제하지 않는다.
         - 사용자 조회 경로에서만 제외된다.
