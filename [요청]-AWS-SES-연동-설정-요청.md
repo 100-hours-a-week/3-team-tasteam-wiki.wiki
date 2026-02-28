@@ -117,24 +117,24 @@ Bounce/Complaint handling: SNS 토픽 연동 예정
 ### Dev 환경 (`.env` 또는 ECS Task Definition)
 
 ```env
-EMAIL_TYPE=ses
-EMAIL_REGION=ap-northeast-2
-EMAIL_FROM=no-reply@tasteam.kr
+NOTIFICATION_EMAIL_PROVIDER=ses
+NOTIFICATION_EMAIL_SES_REGION=ap-northeast-2
+NOTIFICATION_EMAIL_SES_FROM_ADDRESS=no-reply@tasteam.kr
 # IAM Role 사용 → 키 불필요, 아래 두 줄 생략 가능
-# EMAIL_ACCESS_KEY=
-# EMAIL_SECRET_KEY=
+# NOTIFICATION_EMAIL_SES_ACCESS_KEY=<IAM_ACCESS_KEY>
+# NOTIFICATION_EMAIL_SES_SECRET_KEY=<IAM_SECRET_KEY>
 ```
 
 ### Prod 환경 (`.env` 또는 ECS Task Definition)
 
 ```env
-EMAIL_TYPE=ses
-EMAIL_REGION=ap-northeast-2
-EMAIL_FROM=no-reply@tasteam.kr
+NOTIFICATION_EMAIL_PROVIDER=ses
+NOTIFICATION_EMAIL_SES_REGION=ap-northeast-2
+NOTIFICATION_EMAIL_SES_FROM_ADDRESS=no-reply@tasteam.kr
 # 옵션 A 선택 시: STORAGE_ACCESS_KEY와 동일한 값
 # 옵션 B 선택 시: SES 전용 IAM 유저 키
-EMAIL_ACCESS_KEY=<IAM_ACCESS_KEY>
-EMAIL_SECRET_KEY=<IAM_SECRET_KEY>
+NOTIFICATION_EMAIL_SES_ACCESS_KEY=<IAM_ACCESS_KEY>
+NOTIFICATION_EMAIL_SES_SECRET_KEY=<IAM_SECRET_KEY>
 ```
 
 ### 로컬 개발 환경 (개발자 참고)
