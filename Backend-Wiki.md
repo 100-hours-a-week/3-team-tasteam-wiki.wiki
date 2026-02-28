@@ -107,12 +107,14 @@
 - [\[Troubleshooting\] SearchQueryRepositoryTest 트러블슈팅 로그 - 2026-02-08](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D%20SearchQueryRepositoryTest%20%ED%8A%B8%EB%9F%AC%EB%B8%94%EC%8A%88%ED%8C%85%20%EB%A1%9C%EA%B7%B8%20-%202026-02-08)
 
 #### 이미지/파일
+- [\[Troubleshooting\]-Presigned-GET-URL-캐싱-불가-문제-분석-및-서버-측-캐싱-개선](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-Presigned-GET-URL-%EC%BA%90%EC%8B%B1-%EB%B6%88%EA%B0%80-%EB%AC%B8%EC%A0%9C-%EB%B6%84%EC%84%9D-%EB%B0%8F-%EC%84%9C%EB%B2%84-%EC%B8%A1-%EC%BA%90%EC%8B%B1-%EA%B0%9C%EC%84%A0)
 - [\[Troubleshooting\]-Member-프로필-이미지-저장-후-조회-실패-문제](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-Member-%ED%94%84%EB%A1%9C%ED%95%84-%EC%9D%B4%EB%AF%B8%EC%A7%80-%EC%A0%80%EC%9E%A5-%ED%9B%84-%EC%A1%B0%ED%9A%8C-%EC%8B%A4%ED%8C%A8-%EB%AC%B8%EC%A0%9C)
 - [\[Troubleshooting\]-이미지-업로드-500-에러-및-상세-조회-시-URL-Null-반환-이슈-해결](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EC%9D%B4%EB%AF%B8%EC%A7%80-%EC%97%85%EB%A1%9C%EB%93%9C-500-%EC%97%90%EB%9F%AC-%EB%B0%8F-%EC%83%81%EC%84%B8-%EC%A1%B0%ED%9A%8C-%EC%8B%9C-URL-Null-%EB%B0%98%ED%99%98-%EC%9D%B4%EC%8A%88-%ED%95%B4%EA%B2%B0)
 - [\[Troubleshooting\] 이미지 정리 배치 작업](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D%20%EC%9D%B4%EB%AF%B8%EC%A7%80%20%EC%A0%95%EB%A6%AC%20%EB%B0%B0%EC%B9%98%20%EC%9E%91%EC%97%85)
 - [\[Troubleshooting\] 이미지 최적화 배치 작업 트러블슈팅](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D%20%EC%9D%B4%EB%AF%B8%EC%A7%80%20%EC%B5%9C%EC%A0%81%ED%99%94%20%EB%B0%B0%EC%B9%98%20%EC%9E%91%EC%97%85%20%ED%8A%B8%EB%9F%AC%EB%B8%94%EC%8A%88%ED%8C%85)
 
 #### DB/JPA
+- [\[Troubleshooting\]-Instant-to-PostgreSQL-TIMESTAMPTZ-타입-캐스팅-오류](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-Instant-to-PostgreSQL-TIMESTAMPTZ-%ED%83%80%EC%9E%85-%EC%BA%90%EC%8A%A4%ED%8C%85-%EC%98%A4%EB%A5%98)
 - [\[Troubleshooting\]-Hibernate-SEQUENCE-시퀀스-이름-불일치-문제](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-Hibernate-SEQUENCE-%EC%8B%9C%ED%80%80%EC%8A%A4-%EC%9D%B4%EB%A6%84-%EB%B6%88%EC%9D%BC%EC%B9%98-%EB%AC%B8%EC%A0%9C)
 - [\[Troubleshooting\] Enum 수정 시 CHECK 제약 자동 반영이 안 되던 문제](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D%20Enum%20%EC%88%98%EC%A0%95%20%EC%8B%9C%20CHECK%20%EC%A0%9C%EC%95%BD%20%EC%9E%90%EB%8F%99%20%EB%B0%98%EC%98%81%EC%9D%B4%20%EC%95%88%20%EB%90%98%EB%8D%98%20%EB%AC%B8%EC%A0%9C)
 - [\[Troubleshooting\]-JPA-Auditing-Bean-중복-등록-문제](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-JPA-Auditing-Bean-%EC%A4%91%EB%B3%B5-%EB%93%B1%EB%A1%9D-%EB%AC%B8%EC%A0%9C)
