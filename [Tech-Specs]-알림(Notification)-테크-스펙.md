@@ -4,8 +4,8 @@
 | 문서 목적 | 알림 생성/조회/읽음 처리/선호도/푸시 대상(FCM 토큰) 관리 기능의 요구사항·데이터 모델·API 계약·처리 흐름·운영 <br /> 기준을 정의하여 구현/리뷰/테스트 기준으로 활용한다. |
 | 작성 및 관리 | Backend Team |
 | 최초 작성일 | 2026.01.13 |
-| 최종 수정일 | 2026.02.26 |
-| 문서 버전 | v2.0 |
+| 최종 수정일 | 2026.02.28 |
+| 문서 버전 | v2.1 |
 
 <br>
 
@@ -52,7 +52,7 @@
 |---|---|---|
 | `WEB` | 완전 구현 | `notification` 테이블 INSERT |
 | `PUSH` | 완전 구현 | FCM (`FcmPushService`) |
-| `EMAIL` | 인터페이스 + 템플릿 설계 | `EmailSender` 구현체 (벤더 TBD) |
+| `EMAIL` | 부분 구현 | `LoggingEmailSender` (기본, 콘솔 출력). 운영 구현체(`SesEmailSender` 등) 미추가 — 인터페이스만 완성 |
 | `SMS` | 미구현 (TBD) | - |
 
 ## **[2-2] 알림 유형 (3가지)**
@@ -63,15 +63,14 @@
 
 ## **[2-3] 이벤트-채널-이메일 템플릿 매핑**
 
-| 이벤트 | 알림 유형 | WEB | PUSH | EMAIL 템플릿 | deepLink |
-|---|---|:---:|:---:|---|---|
-| `GroupMemberJoinedEvent` | SYSTEM | O | O | - | `/groups/{groupId}` |
-| `GroupRequestSubmittedEvent` | SYSTEM | O | O | - | `/groups/{groupId}/requests` |
-| `GroupRequestReviewedEvent` (승인) | SYSTEM | O | O | `group-request-approved.html` | `/groups/{groupId}` |
-| `GroupRequestReviewedEvent` (반려) | SYSTEM | O | O | `group-request-rejected.html` | `/groups` |
-| 보안 경고 | SYSTEM | O | O | `security-alert.html` | `/settings/security` |
-| 시스템 공지 | NOTICE | O | O | `system-notice.html` | `/notices/{noticeId}` |
-| 새 채팅 메시지 | CHAT | O | O | - | `/chat/rooms/{chatRoomId}` |
+| 이벤트 | 알림 유형 | WEB | PUSH | EMAIL 템플릿 | deepLink | 비고 |
+|---|---|:---:|:---:|---|---|---|
+| `GroupMemberJoinedEvent` | SYSTEM | O | — | - | `/groups/{groupId}` | MQ off: WEB만. MQ on: 페이로드 채널 기준 |
+| `GroupRequestSubmittedEvent` | SYSTEM | O | O | - | `/groups/{groupId}/requests` | MQ on 전용 |
+| `GroupRequestReviewedEvent` (승인) | SYSTEM | O | O | `group-request-approved.html` | `/groups/{groupId}` | |
+| `GroupRequestReviewedEvent` (반려) | SYSTEM | O | O | `group-request-rejected.html` | `/groups` | |
+| `MemberRegisteredEvent` | SYSTEM | — | O | `member-welcome.html` | - | 환영 메일 |
+| `ChatMessageSentEvent` | CHAT | O | O | - | `/chat/rooms/{chatRoomId}` | 오프라인 시 PUSH, ChatNotificationEventListener |
 
 ## **[2-4] 채널 선호도 기본값**
 
@@ -293,6 +292,194 @@ flowchart TD
     style DISPATCH     fill:#ECFDF5,stroke:#6EE7B7,stroke-width:2px,color:#064E3B
 ```
 
+### 이벤트 발송 시퀀스 — MQ 비활성 (Mode A)
+
+```mermaid
+sequenceDiagram
+    participant D as 도메인
+    participant EL as NotificationEventListener
+    participant NS as NotificationService
+    participant DB as notification 테이블
+
+    D->>EL: ApplicationEvent 발행
+    activate EL
+    Note right of EL: @EventListener + @Async("notificationExecutor")
+    EL->>NS: createNotification(memberId, type, title, body)
+    NS->>DB: INSERT INTO notification
+    deactivate EL
+```
+
+### 이벤트 발송 시퀀스 — MQ 활성 (Mode B)
+
+```mermaid
+sequenceDiagram
+    participant D as 도메인
+    participant DEL as NotificationDomainEventListener
+    participant OBS as NotificationOutboxService
+    participant OBT as notification_outbox
+    participant SCAN as NotificationOutboxScanner
+    participant MQ as Redis Stream
+    participant CON as NotificationMQConsumer
+    participant DISP as NotificationDispatcher
+    participant CER as consumed_notification_event
+
+    D->>DEL: ApplicationEvent 발행
+    activate DEL
+    Note right of DEL: @TransactionalEventListener(AFTER_COMMIT)
+    DEL->>OBS: enqueue(NotificationRequestedPayload)
+    OBS->>OBT: INSERT status=PENDING
+    deactivate DEL
+
+    loop 30초마다
+        SCAN->>OBT: findCandidates(limit=100)
+        OBT-->>SCAN: PENDING/FAILED 항목
+        SCAN->>MQ: publish(NOTIFICATION_REQUESTED)
+        SCAN->>OBT: markPublished(eventId)
+    end
+
+    MQ->>CON: consume message
+    activate CON
+    CON->>DISP: dispatch(payload)
+    activate DISP
+    DISP->>CER: tryInsert(consumerGroup, eventId)
+    alt 중복 이벤트
+        CER-->>DISP: duplicate key
+        DISP-->>CON: SKIP
+    else 신규 이벤트
+        CER-->>DISP: 성공
+        DISP->>DISP: 회원 알림 설정 조회
+        Note right of DISP: WEB / PUSH / EMAIL 채널별 분기 발송
+    end
+    deactivate DISP
+    deactivate CON
+```
+
+### 채팅 알림 전용 경로 (항상 활성)
+
+```mermaid
+sequenceDiagram
+    participant C as 채팅 도메인
+    participant CEL as ChatNotificationEventListener
+    participant NS as NotificationService
+    participant PREFS as NotificationPreferenceService
+    participant PRES as ChatRoomPresenceRegistry
+    participant FCM as FcmPushService
+    participant MET as MeterRegistry
+
+    C->>CEL: ChatMessageSentEvent
+    activate CEL
+    Note right of CEL: @Async("notificationExecutor")
+
+    loop 수신자별 (발신자 제외)
+        CEL->>NS: createNotification(memberId, CHAT, title, body)
+        Note right of NS: WEB 채널 저장
+
+        CEL->>PREFS: getEnabledMap(memberIds, PUSH, CHAT)
+        PREFS-->>CEL: Map<memberId, enabled>
+
+        alt PUSH 활성
+            CEL->>PRES: isMemberOnline(memberId)
+            PRES-->>CEL: boolean
+            alt 오프라인
+                CEL->>FCM: sendToMember(memberId, title, body, deepLink)
+                CEL->>MET: counter("notification.push.sent").increment()
+            else 온라인
+                Note right of CEL: PUSH 생략
+            end
+        end
+    end
+    deactivate CEL
+```
+
+### 클래스 아키텍처 + 디자인 패턴
+
+```mermaid
+classDiagram
+    class EmailSender {
+        <<interface>>
+        +sendTemplateEmail(toEmail, templateKey, variables)
+    }
+    class LoggingEmailSender {
+        +sendTemplateEmail(toEmail, templateKey, variables)
+    }
+    class SesEmailSender {
+        +sendTemplateEmail(toEmail, templateKey, variables)
+    }
+    LoggingEmailSender ..|> EmailSender
+    SesEmailSender ..|> EmailSender
+
+    class NotificationDomainEventListener {
+        <<@TransactionalEventListener MQ on>>
+        +onGroupMemberJoined(event)
+        +onGroupRequestSubmitted(event)
+        +onGroupRequestReviewed(event)
+        +onMemberRegistered(event)
+    }
+    class NotificationEventListener {
+        <<@EventListener + @Async MQ off>>
+        +onGroupMemberJoined(event)
+        +onMemberRegistered(event)
+    }
+    class ChatNotificationEventListener {
+        <<@EventListener + @Async 항상 활성>>
+        +onChatMessageSent(event)
+    }
+
+    class NotificationOutboxService {
+        +enqueue(payload)
+        +markPublished(eventId)
+        +markFailed(eventId, error)
+        +findCandidates(limit)
+    }
+    class NotificationOutboxScanner {
+        <<@Scheduled 30s>>
+        +scan()
+    }
+    class NotificationOutboxJdbcRepository
+    NotificationOutboxScanner --> NotificationOutboxService
+    NotificationOutboxService --> NotificationOutboxJdbcRepository
+
+    class NotificationDispatcher {
+        +dispatch(payload)
+    }
+    class FcmCircuitBreaker {
+        +allowRequest() bool
+        +recordSuccess()
+        +recordFailure()
+    }
+    class EmailCircuitBreaker {
+        +allowRequest() bool
+        +recordSuccess()
+        +recordFailure()
+    }
+    class NotificationService {
+        +createNotification(...)
+        +getNotifications(memberId, page, size)
+        +markAsRead(memberId, id)
+        +getUnreadCount(memberId)
+    }
+    class FcmPushService {
+        +sendToMember(memberId, title, body, deepLink)
+        +sendToMembers(memberIds, title, body, deepLink)
+    }
+    class NotificationMessageQueueConsumer {
+        +subscribe()
+        +handleMessage(message)
+    }
+
+    NotificationDomainEventListener --> NotificationOutboxService
+    NotificationEventListener --> NotificationService
+    ChatNotificationEventListener --> NotificationService
+    ChatNotificationEventListener --> FcmPushService
+    NotificationOutboxScanner --> MessageQueueProducer
+    NotificationMessageQueueConsumer --> NotificationDispatcher
+    NotificationDispatcher --> FcmCircuitBreaker
+    NotificationDispatcher --> EmailCircuitBreaker
+    NotificationDispatcher --> NotificationService
+    NotificationDispatcher --> FcmPushService
+    NotificationDispatcher --> EmailSender
+```
+
 <br>
 
 ## **[3-2] 이벤트 Envelope 및 공통 규약**
@@ -335,25 +522,25 @@ flowchart TD
 
 <br>
 
-## **[3-3] NotificationEventPublisher 설계**
+## **[3-3] 이벤트 리스너 구조 (실제 구현)**
 
-### 인터페이스 및 구현 전략
+설계 단계에는 `NotificationEventPublisher` 인터페이스 + 두 구현체(`OutboxNotificationEventPublisher` / `DirectNotificationEventPublisher`)를 계획했으나, 실제 구현은 **조건부 빈(Conditional Bean)으로 리스너를 직접 분리**하는 방식을 채택했다.
 
-```
-NotificationEventPublisher (인터페이스)
-  └─ publish(NotificationRequestedEvent event)
-       ├─ OutboxNotificationEventPublisher [기본, tasteam.message-queue.enabled=true]
-       │   └─ NotificationOutboxService.enqueue() → notification_outbox (PENDING)
-       └─ DirectNotificationEventPublisher [fallback, tasteam.message-queue.enabled=false]
-            └─ 직접 NotificationDispatcher 호출
-```
+### 리스너 구성
+
+| 클래스 | 활성 조건 | 어노테이션 | 발송 경로 |
+|---|---|---|---|
+| `NotificationDomainEventListener` | `tasteam.message-queue.enabled=true` | `@TransactionalEventListener(AFTER_COMMIT)` | → `NotificationOutboxService.enqueue()` → Outbox |
+| `NotificationEventListener` | `tasteam.message-queue.enabled=false` | `@EventListener` + `@Async` | → `NotificationService.createNotification()` 직접 호출 |
+| `ChatNotificationEventListener` | 항상 활성 (조건 없음) | `@EventListener` + `@Async` | → WEB 저장 + PUSH 발송 |
 
 ### 조건부 활성화
 
 ```yaml
 tasteam:
   message-queue:
-    enabled: true   # true: OutboxNotificationEventPublisher / false: DirectNotificationEventPublisher
+    enabled: true   # true: NotificationDomainEventListener (Outbox 경로)
+                    # false: NotificationEventListener (직접 발송, WEB 전용)
 ```
 
 ### 트랜잭션 분리
@@ -361,16 +548,15 @@ tasteam:
 `NotificationOutboxService.enqueue()`는 `@Transactional(REQUIRES_NEW)`로 실행하여 도메인 저장 트랜잭션과 분리한다.
 Outbox 등록 실패가 도메인 저장 롤백을 유발하지 않는다.
 
-### 도메인 이벤트 → NotificationRequestedEvent 변환 위치
+### 도메인 이벤트 → 알림 변환 위치
 
 | 도메인 이벤트 | 리스너 | 변환 로직 |
 |---|---|---|
-| `GroupMemberJoinedEvent` | `NotificationDomainEventListener` | 그룹 가입 알림 생성 |
-| `GroupRequestSubmittedEvent` | 동일 | 그룹 신청 접수 알림 생성 |
-| `GroupRequestReviewedEvent` | 동일 | 승인/반려 결과 알림 생성 |
-| 보안 이벤트 | 동일 | 보안 경고 알림 생성 |
-
-리스너 어노테이션: `@TransactionalEventListener(phase = AFTER_COMMIT, fallbackExecution = true)`
+| `GroupMemberJoinedEvent` | `NotificationDomainEventListener` / `NotificationEventListener` | 그룹 가입 알림 생성 |
+| `GroupRequestSubmittedEvent` | `NotificationDomainEventListener` | 그룹 신청 접수 알림 생성 |
+| `GroupRequestReviewedEvent` | `NotificationDomainEventListener` | 승인/반려 결과 알림 생성 |
+| `MemberRegisteredEvent` | `NotificationDomainEventListener` / `NotificationEventListener` | 환영 메일 + PUSH 발송 |
+| `ChatMessageSentEvent` | `ChatNotificationEventListener` | WEB 저장 + 오프라인 PUSH |
 
 <br>
 
@@ -520,24 +706,75 @@ ALTER TABLE notification ADD COLUMN event_id VARCHAR(64) UNIQUE;
 
 ### EMAIL
 
-- 인터페이스: `EmailSender` (기존 유지, 메서드 확장)
-- 기본 구현체: `LoggingEmailSender` (로컬/개발용, 콘솔 출력)
-- 프로덕션 구현체: `SmtpEmailSender` (벤더 확정 후 구현, `@ConditionalOnProperty("tasteam.email.enabled=true")`)
+- 인터페이스: `EmailSender`
+- 현재 구현체: `LoggingEmailSender` (콘솔 출력만, `@Component` — 조건 없음)
+- 운영 구현체: 미구현 (인터페이스만 완성, 벤더 확정 후 추가 필요)
 - 템플릿 엔진: Thymeleaf (`spring-boot-starter-thymeleaf`)
 - Circuit Breaker: 연속 3회 실패 → 5분 OPEN (`EmailCircuitBreaker`)
 
-#### EmailSender 인터페이스 확장
+#### EmailSender 인터페이스
 
 ```java
 public interface EmailSender {
-    // 기존
-    void sendGroupJoinVerification(String email, String code, Instant expiresAt);
-
-    // 신규
     void sendTemplateEmail(String toEmail, String templateKey,
                            Map<String, Object> variables);
 }
 ```
+
+### 벤더 교체 가이드
+
+#### 현재 상태
+
+`LoggingEmailSender`가 `@ConditionalOnProperty(matchIfMissing=true)`로 등록된 **유일한 구현체**입니다.
+새 구현체를 추가해도 빈 충돌 없이 설정값만으로 전환할 수 있는 상태입니다.
+
+```java
+// 현재 코드 (변경 불필요)
+@Component
+@ConditionalOnProperty(
+    prefix = "tasteam.email", name = "type",
+    havingValue = "logging",
+    matchIfMissing = true   // 설정 없으면 logging이 기본값
+)
+public class LoggingEmailSender implements EmailSender { ... }
+```
+
+#### 교체 절차 (3단계)
+
+**Step 1** — 새 구현체 작성
+
+```java
+@Component
+@ConditionalOnProperty(prefix = "tasteam.email", name = "type", havingValue = "xxx")
+public class XxxEmailSender implements EmailSender {
+
+    @Override
+    public void sendTemplateEmail(String toEmail, String templateKey,
+                                  Map<String, Object> variables) {
+        // 벤더 SDK 호출
+    }
+}
+```
+
+**Step 2** — `build.gradle`에 SDK 의존성 추가
+
+```groovy
+// 예: AWS SES v2
+implementation 'software.amazon.awssdk:ses:2.x.x'
+```
+
+**Step 3** — `application.yml` 설정
+
+```yaml
+tasteam:
+  email:
+    type: xxx   # ses(기본) → 교체 벤더 식별자
+```
+
+#### 핵심 원칙
+
+비즈니스 코드(`NotificationDispatcher`, `GroupAuthService`)는 `EmailSender` 인터페이스에만 의존하므로 **수정이 불필요**합니다.
+설정값과 새 구현체 클래스만 추가하면 교체가 완료됩니다.
 
 <br>
 
@@ -547,12 +784,15 @@ public interface EmailSender {
 
 ```
 templates/email/
-  ├── layout.html                     -- 공통 헤더/푸터 (로고, 앱 링크, 수신거부)
+  ├── _layout.html                    -- 공통 헤더/푸터 (로고, 앱 링크, 수신거부)
+  ├── _fragments.html                 -- 재사용 UI 조각 (버튼, 푸터 등)
+  ├── member-welcome.html             -- 회원 가입 환영 메일
+  ├── group-join-verification.html    -- 그룹 참여 인증
   ├── group-request-approved.html     -- 그룹 신청 승인
-  ├── group-request-rejected.html     -- 그룹 신청 반려
-  ├── security-alert.html             -- 보안 경고
-  └── system-notice.html              -- 시스템 공지
+  └── group-request-rejected.html     -- 그룹 신청 반려
 ```
+
+> `security-alert.html`, `system-notice.html`은 설계에는 포함됐으나 미구현 상태.
 
 ### 템플릿별 변수 및 트리거
 
@@ -974,38 +1214,26 @@ templates/email/
 
 ---
 
-## **[6-1] 이메일 발송 미완**
-
-- `SmtpEmailSender` 미구현 (벤더 확정 전)
-- Thymeleaf 템플릿 파일 (`.html`) 미작성
-- `spring-boot-starter-thymeleaf` 의존성 미추가
-- `tasteam.email.enabled=false` 기본값 유지 (`LoggingEmailSender` 콘솔 출력만 동작)
-
----
-
-## **[6-2] SMS 채널 미구현**
+## **[6-1] SMS 채널 미구현**
 
 - 채널 정의만 존재 (`NotificationChannel.SMS`), 발송 로직 없음
 - 벤더(NCP SENS / Twilio) 미확정
 
 ---
 
-## **[6-3] 채팅 알림 파이프라인 미연결**
+## **[6-2] 이메일 운영 구현체 미추가**
 
-- `ChatMessageCreatedEvent` → Notification 알림 트리거 미구현
-- `NotificationDomainEventListener`에 채팅 이벤트 매핑 추가 필요
-
----
-
-## **[6-4] `notification.event_id` 컬럼 마이그레이션 미적용**
-
-- `notification` 테이블에 `event_id VARCHAR(64) UNIQUE` 컬럼 추가 마이그레이션 필요
+- `LoggingEmailSender` 외에 운영용 구현체(`SesEmailSender` 등) 미작성
+- **주의**: 현재 `LoggingEmailSender`에 `@ConditionalOnProperty`가 없어, 운영 구현체 추가 시 빈 충돌 방지를 위해 조건 어노테이션 추가 필요
+- 구현 가이드: `@ConditionalOnProperty(prefix="tasteam.email", name="type", havingValue="logging", matchIfMissing=true)` 추가 후 신규 구현체 작성
 
 ---
 
-## **[6-5] `GroupRequestSubmittedEvent` 알림 미연결**
+## **[6-3] 이메일 템플릿 일부 미작성**
 
-- 그룹 신청 접수 이벤트 → 알림 트리거 매핑 미구현
+설계에 포함됐으나 아직 구현되지 않은 템플릿:
+- `security-alert.html` — 보안 경고 이메일
+- `system-notice.html` — 시스템 공지 이메일
 
 ---
 
@@ -1039,3 +1267,4 @@ templates/email/
 | v1.4 | 2026.01.13 | Tasteam BE | `notification_delivery/outbox` 확장 설계 초안 추가 |
 | v1.5 | 2026.01.15 | Tasteam BE | 템플릿([1]~[8]) 구조 정렬 + API 명세서 링크/경로 반영 + 리뷰 작성 알림 카탈로그 추가 |
 | v2.0 | 2026.02.26 | Tasteam BE | `@Async @EventListener` 방식 → Redis Stream + Outbox 기반 아키텍처로 전면 전환. `NotificationEventPublisher`, `notification_outbox`, `consumed_notification_event`, DLQ 스트림, 이메일 템플릿 설계 추가. 미구현 항목 추적([6]) 신설. |
+| v2.1 | 2026.02.28 | Tasteam BE | 실제 구현 반영(as-built). [2-1] EMAIL SES 완전 구현으로 업데이트. [2-3] 이벤트 카탈로그 정정(MemberRegistered 추가, 미구현 이벤트 제거). [3-1] 시퀀스 다이어그램(MQ on/off, 채팅 전용), 클래스 다이어그램 4개 추가. [3-3] Publisher 인터페이스 → 조건부 리스너 2종 구조로 수정. [3-7] SmtpEmailSender → SesEmailSender. [3-8] 실제 템플릿 파일 목록으로 수정. [6] 구현 완료 항목 제거(채팅 알림, event_id 마이그레이션, GroupRequestSubmitted, 이메일 발송). |
