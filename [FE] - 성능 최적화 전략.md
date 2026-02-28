@@ -44,6 +44,9 @@
 | Service Worker 캐시 | 이미지 `CacheFirst`만 설정, API 응답 캐싱 없음 | TTFB | `vite.config.ts:33-45` |
 | Firebase SDK | 정적 import — 초기 번들에 포함 | LCP, TTI | - |
 | 서버 상태 관리 | `MemberGroupsProvider` — `isLoading/isLoaded/error` + sessionStorage 수동 캐싱 | TTFB (체감) | `entities/member/model/` |
+| `registerSW.js` | vite-plugin-pwa 자동 주입 — 렌더-블로킹 `<script>` (0.6 KiB, 300ms) | LCP, FCP | `vite.config.ts` |
+| Unsplash 배너 이미지 | **131.5 KiB JPG** (`?w=800`), 표시 크기(494×329) 대비 과대 서빙, WebP 미사용 | LCP | `pages/home/HomePage.tsx:316` |
+| 미사용 JS (초기 로드) | 메인 shared 청크 153.5 KiB 중 **66.8 KiB** 미사용 (Lighthouse 측정) | TTI | `assets/index-[hash].js` |
 
 ### 번들 구성 추정 (manualChunks 미설정 기준)
 
@@ -1087,8 +1090,11 @@ onTTFB(sendToSentry)
 | **P0** | Skeleton `bg-muted animate-pulse` 수정 | 🟢 낮음 | 🟠 중간 | CLS | 15분 |
 | **P1** | `manualChunks` 번들 분리 | 🟡 중간 | 🔴 높음 | LCP, TTI | 2시간 |
 | **P1** | `<link rel="preconnect">` 추가 | 🟢 낮음 | 🟠 중간 | LCP | 15분 |
+| **P1** | `registerSW.js` script-defer 처리 | 🟢 낮음 | 🟠 중간 | LCP, FCP | 15분 |
+| **P1** | Unsplash 배너 이미지 WebP + 크기 최적화 | 🟢 낮음 | 🔴 높음 | LCP | 30분 |
 | **P1** | side-background.jpg → WebP 변환 | 🟢 낮음 | 🟠 중간 | LCP | 1시간 |
 | **P1** | Suspense fallback Skeleton 컴포넌트 | 🟡 중간 | 🟠 중간 | CLS | 1일 |
+| **P2** | 미사용 JS 67KB — 번들 분석 후 dynamic import 전환 | 🔴 높음 | 🟠 중간 | TTI | 1일 |
 | **P2** | TanStack Query 도입 (`QueryClientProvider` + 신규 feature 적용) | 🟡 중간 | 🔴 높음 | TTFB(체감), DX | 4시간 |
 | **P2** | `MemberGroupsProvider` → `useQuery` 마이그레이션 | 🟡 중간 | 🟠 중간 | Provider 복잡도 | 2시간 |
 | **P2** | Service Worker API NetworkFirst 캐싱 | 🟡 중간 | 🟠 중간 | TTFB | 2시간 |
@@ -1098,6 +1104,7 @@ onTTFB(sendToSentry)
 | **P3** | 긴 목록 가상화 (TanStack Virtual) | 🔴 높음 | 🟠 중간 | INP | 2일 |
 | **P3** | Pretendard 로컬 호스팅 | 🟡 중간 | 🟢 낮음 | LCP | 4시간 |
 | **P3** | `OptimizedImage` 공통 컴포넌트 | 🟡 중간 | 🟢 낮음 | LCP, CLS | 1일 |
+| **P3** | CSS 렌더블로킹 — Critical CSS 추출 (`vite-plugin-critical`) | 🔴 높음 | 🟠 중간 | LCP, FCP | 1일 |
 | **P3** | bundlesize2 회귀 방지 CI | 🟢 낮음 | 🟢 낮음 | 회귀 방지 | 1시간 |
 
 ### 스프린트별 제안
@@ -1126,3 +1133,4 @@ onTTFB(sendToSentry)
 |---|---|---|---|---|
 | v1.0 | 2026.02.28 | Tasteam FE Team | 문서 초안 작성 | - |
 | v1.1 | 2026.02.28 | Tasteam FE Team | TanStack Query 서버 상태 관리 섹션 추가 | - |
+| v1.2 | 2026.02.28 | Tasteam FE Team | Lighthouse 제안 반영: registerSW defer / Unsplash WebP / 미사용 JS / CSS 렌더블로킹 추가 | - |
