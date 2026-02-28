@@ -77,3 +77,9 @@ CloudWatch에서 다음 지표 알람 구성:
 * SES Configuration Set 생성
 * SNS 또는 SQS 연결
 * Bounce / Complaint 이벤트 전달 설정
+
+---
+
+## 8) 참조
+
+* [AWS SES 사전준비사항](https://smilesharkhelp.zendesk.com/hc/ko/articles/13545142722575-AWS-SES-%EC%82%AC%EC%A0%84%EC%A4%80%EB%B9%84%EC%82%AC%ED%95%AD?utm_source=chatgpt.com)
