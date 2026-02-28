@@ -1,0 +1,40 @@
+# Wiki repo: keep it clean (docs only)
+
+# JetBrains
+/.idea/
+*.iml
+
+# VS Code
+/.vscode/
+
+# macOS / Windows
+.DS_Store
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Vim / Emacs / swap / backup
+*.swp
+*.swo
+*~
+\#*\#
+
+# Logs / temp
+*.log
+*.tmp
+*.temp
+*.bak
+*.orig
+
+# Node (occasionally used for scripts)
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Env / secrets
+.env
+.env.*
