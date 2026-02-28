@@ -38,3 +38,10 @@ pnpm-debug.log*
 # Env / secrets
 .env
 .env.*
+
+# Claude/AI-generated content (if any)
+*.claude
+*.ai
+CLAUDE.md
+CLAUDE*.md
+
