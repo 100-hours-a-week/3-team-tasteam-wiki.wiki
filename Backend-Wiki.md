@@ -122,6 +122,7 @@
 #### 테스트/빌드
 - [\[Troubleshooting\] 병렬 테스트에서 Mockito Bean 충돌](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D%20%EB%B3%91%EB%A0%AC%20%ED%85%8C%EC%8A%A4%ED%8A%B8%EC%97%90%EC%84%9C%20Mockito%20Bean%20%EC%B6%A9%EB%8F%8C)
 - [\[Troubleshooting\]-Testcontainers-테스트-속도-개선](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-Testcontainers-%ED%85%8C%EC%8A%A4%ED%8A%B8-%EC%86%8D%EB%8F%84-%EA%B0%9C%EC%84%A0)
+- [\[Troubleshooting\]-Spring-테스트-컨텍스트-최적화](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-Spring-%ED%85%8C%EC%8A%A4%ED%8A%B8-%EC%BB%A8%ED%85%9D%EC%8A%A4%ED%8A%B8-%EC%B5%9C%EC%A0%81%ED%99%94)
 
 #### 인프라/환경/설정
 - [\[Troubleshooting\] Docker 컨테이너에서 EC2 IAM Role 자격증명 조회 실패 (IMDSv2 Hop Limit)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D%20Docker%20%EC%BB%A8%ED%85%8C%EC%9D%B4%EB%84%88%EC%97%90%EC%84%9C%20EC2%20IAM%20Role%20%EC%9E%90%EA%B2%A9%EC%A6%9D%EB%AA%85%20%EC%A1%B0%ED%9A%8C%20%EC%8B%A4%ED%8C%A8%20%28IMDSv2%20Hop%20Limit%29)
