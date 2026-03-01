@@ -92,6 +92,9 @@
 
 ## 제한사항 및 주의사항
 - CodeDeploy 배포 이력과 S3 아티팩트가 보존되어 있어야 동작합니다.
+- 롤백은 EC2 로컬 이전 이미지 보존에 의존하지 않습니다.
+  - 기준은 CodeDeploy의 `revision.s3Location`과 ECR의 해당 이미지 tag입니다.
+  - 따라서 `deploy.sh`에서 unused local Docker image를 정리해도 롤백 기준은 유지됩니다.
 - 환경 시크릿/SSM 값이 달라졌다면 동일 리비전 재배포 후에도 동작 차이가 발생할 수 있습니다.
 - 트래픽 전환용 `traffic.sh`/`rollback.sh`는 별도 도구이며, 현재 기본 복구 수단은 CodeDeploy 재배포 롤백입니다.
 
@@ -101,3 +104,4 @@
 - `/Users/kimsj/kakao-tech/kall3team/3-team-Tasteam-be/deploy/codedeploy/backend/appspec.yml`
 - `/Users/kimsj/kakao-tech/kall3team/3-team-Tasteam-be/deploy/codedeploy/backend/deploy.sh`
 - `/Users/kimsj/kakao-tech/kall3team/3-team-Tasteam-be/deploy/codedeploy/backend/rollback.sh`
+- [[[Troubleshooting] CodeDeploy AfterInstall - docker pull no space left on device]]

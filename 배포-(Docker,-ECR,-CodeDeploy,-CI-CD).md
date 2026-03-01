@@ -99,10 +99,35 @@
    - `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `REDIS_HOST`, `REDIS_PORT`
    - `LOG_MAX_FILE_SIZE`, `LOG_MAX_HISTORY`
 5. (dev만) DB/Redis compose 기동 및 헬스 확인
-6. ECR 로그인 및 이미지 pull
-7. 기존 백엔드 컨테이너 정리
-8. `docker-compose.backend.yml`로 재기동
-9. `health.sh`가 `/actuator/health` 반복 검사
+6. 배포 전 `docker image prune -af`로 **unused image만 정리**
+7. ECR 로그인 및 이미지 pull
+8. 기존 백엔드 컨테이너 정리
+9. `docker-compose.backend.yml`로 재기동
+10. 기동 후 다시 `docker image prune -af` 실행
+11. `health.sh`가 `/actuator/health` 반복 검사
+
+## 로컬 Docker 이미지 정리 정책
+
+- 목적: EC2 루트 디스크 부족으로 `docker pull`이 `no space left on device`로 실패하는 문제 방지
+- 기본 동작: `deploy.sh`가 pull 전/기동 후 `docker image prune -af` 실행
+- 제어 변수: `DOCKER_PRUNE_UNUSED_IMAGES`
+  - 기본값: `true`
+  - 필요 시 일시 비활성화: `DOCKER_PRUNE_UNUSED_IMAGES=false`
+- 정리 범위: **unused image만 정리**
+- 제외 범위: volume 정리 미수행
+  - dev 환경 DB/Redis 데이터 보호 목적
+
+## 로컬 이미지 보존 전략
+
+- EC2 로컬 이미지는 캐시로 취급한다.
+- 롤백 기준은 로컬 이전 이미지가 아니라 다음 두 항목이다.
+  - CodeDeploy `revision.s3Location` (배포 아티팩트 zip)
+  - ECR의 SHA tag 이미지
+- 따라서 로컬 unused 이미지는 정리해도 운영 기준상 문제 없다.
+
+## 관련 장애 사례
+
+- [[[Troubleshooting] CodeDeploy AfterInstall - docker pull no space left on device]]
 
 ## Terraform 관리 위치 (dev)
 - 경로: `/Users/kimsj/kakao-tech/kall3team/3-team-Tasteam-cloud/v2-docker/terraform/environments/dev`
@@ -139,6 +164,9 @@
   - CodeDeploy hook 로그: `/opt/codedeploy-agent/deployment-root/.../logs/scripts.log`
   - Agent 로그: `/var/log/aws/codedeploy-agent/codedeploy-agent.log`
   - 앱 로그: `docker logs tasteam-be`
+- 디스크/이미지 사용량
+  - `df -h`
+  - `docker system df`
 - 헬스체크
   - `curl http://127.0.0.1:8080/actuator/health`
 
