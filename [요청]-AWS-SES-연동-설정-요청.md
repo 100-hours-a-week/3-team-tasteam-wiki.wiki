@@ -9,7 +9,7 @@
 | 3 | SES Production Access 신청 (Sandbox 해제) | DevOps |
 | 4 | Dev ECS Task Role에 `ses:SendEmail`, `ses:SendRawEmail` 정책 추가 | DevOps |
 | 5 | Prod IAM 권한 방식 결정 — 기존 S3 유저에 SES 권한 추가(A) vs 전용 유저 신규 생성(B) | DevOps (결정 후 공유) |
-| 6 | Dev / Prod 환경변수 주입 (`EMAIL_TYPE`, `EMAIL_REGION`, `EMAIL_FROM`, 키) | DevOps |
+| 6 | Dev / Prod 환경변수 주입 (`NOTIFICATION_EMAIL_PROVIDER`, `NOTIFICATION_EMAIL_SES_REGION`, `NOTIFICATION_EMAIL_SES_FROM_ADDRESS`, 키) | DevOps |
 
 ---
 
@@ -139,7 +139,7 @@ NOTIFICATION_EMAIL_SES_SECRET_KEY=<IAM_SECRET_KEY>
 
 ### 로컬 개발 환경 (개발자 참고)
 
-로컬에서는 SES를 사용하지 않고 콘솔 로그로 대체됩니다. (`EMAIL_TYPE` 미설정 시 자동)
+로컬에서는 SES를 사용하지 않고 콘솔 로그로 대체됩니다. (`NOTIFICATION_EMAIL_PROVIDER` 미설정 시 자동)
 SES를 로컬에서 직접 테스트하려면 `.env.local`에 위 Prod 환경변수와 동일하게 입력하세요.
 
 ---
@@ -150,11 +150,11 @@ SES를 로컬에서 직접 테스트하려면 `.env.local`에 위 Prod 환경변
 
 ```
 === Email Configuration ===
-type      : ses
-region    : ap-northeast-2
-from      : no-reply@tasteam.kr
-accessKey : (not set - DefaultChain 사용)   ← IAM Role 방식
-secretKey : (not set - DefaultChain 사용)
+provider     : ses
+region       : ap-northeast-2
+from-address : no-reply@tasteam.kr
+accessKey    : (not set - DefaultChain 사용)   ← IAM Role 방식
+secretKey    : (not set - DefaultChain 사용)
 ===========================
 ```
 
@@ -162,11 +162,11 @@ secretKey : (not set - DefaultChain 사용)
 
 ```
 === Email Configuration ===
-type      : ses
-region    : ap-northeast-2
-from      : no-reply@tasteam.kr
-accessKey : AKIA****
-secretKey : ****
+provider     : ses
+region       : ap-northeast-2
+from-address : no-reply@tasteam.kr
+accessKey    : AKIA****
+secretKey    : ****
 ===========================
 ```
 
