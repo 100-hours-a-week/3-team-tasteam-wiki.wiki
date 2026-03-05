@@ -71,16 +71,16 @@
 
 ```mermaid
 flowchart LR
-  AE["Analytics Events\n(user_activity_event)"]
-  FP["Feature Pipeline\n(배치, 주기적 실행)"]
+  AE["Analytics Events<br />(user_activity_event)"]
+  FP["Feature Pipeline<br />(배치, 주기적 실행)"]
   UF[("user_feature")]
   RF[("restaurant_feature")]
-  LLM["LLM API\n비교 태그 추출"]
-  PIPE["Recommendation Pipeline\n스코어 계산"]
+  LLM["LLM API<br />비교 태그 추출"]
+  PIPE["Recommendation Pipeline<br />스코어 계산"]
   REC[("recommendation")]
   API["GET /api/v1/recommendations/restaurants"]
-  FE["프론트엔드\nAI 추천 섹션"]
-  FB["Feedback Events\n(암묵적 피드백)"]
+  FE["프론트엔드<br />AI 추천 섹션"]
+  FB["Feedback Events<br />(암묵적 피드백)"]
   FBTBL[("implicit_feedback")]
 
   AE -->|"이벤트 집계"| FP
@@ -95,6 +95,20 @@ flowchart LR
   FE -->|"click/save/call/route/share/review"| FB
   FB --> FBTBL
   FBTBL -->|"다음 파이프라인"| FP
+
+%% 레이어/역할 기반 색상
+classDef layerClient fill:#E3F2FD,stroke:#1D4ED8,color:#0F172A,stroke-width:1.2px;
+classDef layerApi fill:#ECFDF3,stroke:#16A34A,color:#0F172A,stroke-width:1.2px;
+classDef layerService fill:#FFF7ED,stroke:#EA580C,color:#0F172A,stroke-width:1.2px;
+classDef layerData fill:#FEF2F2,stroke:#DC2626,color:#0F172A,stroke-width:1.2px;
+classDef layerExternal fill:#F8FAFC,stroke:#475569,color:#0F172A,stroke-width:1.2px;
+classDef layerDecision fill:#FFF1F2,stroke:#E11D48,color:#0F172A,stroke-width:1.2px;
+classDef layerCore fill:#F1F5F9,stroke:#334155,color:#0F172A,stroke-width:1.2px;
+class AE,FB,FBTBL,FE,FP,RF,UF layerClient;
+class API,LLM layerApi;
+class PIPE,REC layerService;
+
+linkStyle default stroke:#64748B,stroke-width:1.1px;
 ```
 
 <br>
