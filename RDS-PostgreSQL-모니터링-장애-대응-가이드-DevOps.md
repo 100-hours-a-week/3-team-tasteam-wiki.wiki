@@ -91,7 +91,7 @@ nc -vz <stg-rds-endpoint> 5432
 ---
 
 ## 참고 파일
-- [/Users/devon.woo/Workspace/Tasteam/3-team-Tasteam-cloud/v2-docker/monitoring/alloy/alloy-monitoring.alloy](/Users/devon.woo/Workspace/Tasteam/3-team-Tasteam-cloud/v2-docker/monitoring/alloy/alloy-monitoring.alloy)
-- [/Users/devon.woo/Workspace/Tasteam/3-team-Tasteam-cloud/v2-docker/monitoring/docker-compose.yml](/Users/devon.woo/Workspace/Tasteam/3-team-Tasteam-cloud/v2-docker/monitoring/docker-compose.yml)
-- [/Users/devon.woo/Workspace/Tasteam/3-team-Tasteam-cloud/v2-docker/terraform/environments/shared/main.tf](/Users/devon.woo/Workspace/Tasteam/3-team-Tasteam-cloud/v2-docker/terraform/environments/shared/main.tf)
-- [/Users/devon.woo/Workspace/Tasteam/3-team-Tasteam-cloud/monitoring/rds-monito.json](/Users/devon.woo/Workspace/Tasteam/3-team-Tasteam-cloud/monitoring/rds-monito.json)
+- [alloy-monitoring.alloy](https://github.com/100-hours-a-week/3-team-Tasteam-cloud/blob/main/v2-docker/monitoring/alloy/alloy-monitoring.alloy)
+- [monitoring/docker-compose.yml](https://github.com/100-hours-a-week/3-team-Tasteam-cloud/blob/main/v2-docker/monitoring/docker-compose.yml)
+- [terraform/environments/shared/main.tf](https://github.com/100-hours-a-week/3-team-Tasteam-cloud/blob/main/v2-docker/terraform/environments/shared/main.tf)
+- [monitoring/rds-monito.json](https://github.com/100-hours-a-week/3-team-Tasteam-cloud/blob/main/monitoring/rds-monito.json)
