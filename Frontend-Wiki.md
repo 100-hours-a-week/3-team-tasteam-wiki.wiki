@@ -4,7 +4,6 @@
 ### [Frontend Repository](https://github.com/100-hours-a-week/3-team-Tasteam-fe)
 
 팀/조직 단위 식사 의사결정을 지원하는 모바일 중심 PWA 프론트엔드. <br />
-이 문서는 2026-03-06 기준 FE 코드 구조를 우선 반영한다.
 
 <br />
 
