@@ -1,8 +1,5 @@
-# 프로젝트 이름 Frontend Wiki
 
-<br />
-
-# Frontend Wiki
+# Tasteam Frontend Wiki
 
 ### [서비스 바로가기](https://tasteam.kr)
 ### [Frontend Repository](https://github.com/100-hours-a-week/3-team-Tasteam-fe)
