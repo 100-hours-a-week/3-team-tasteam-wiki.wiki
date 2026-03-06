@@ -4,12 +4,13 @@
 - BE/docs, root `docs/`, `project/`에 존재하는 복사본 문서는 **본문을 제거하고 원본 링크만 남긴 스텁**으로 통일한다.
 - 복사본에서 변경이 필요하면, 복사본을 수정하지 말고 **원본(Wiki)을 먼저 수정**한 뒤 필요 시 링크/스텁만 유지한다.
 - Wiki 내부 중복 문서는 정식 파일 1개만 본문을 유지하고, 나머지는 원본 링크만 남기는 스텁으로 통일한다.
+- 예외: Flyway 문서는 운영/로컬 작업 편의를 위해 **BE에도 원문을 유지**할 수 있다. (원본은 Wiki)
 
 ## 매핑표
 | 원본(Wiki) | 복사본 경로들 | 처리 | 비고 |
 |---|---|---|---|
-| [`[Tech-Specs]-Flyway-사용-가이드`](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTech-Specs%5D-Flyway-%EC%82%AC%EC%9A%A9-%EA%B0%80%EC%9D%B4%EB%93%9C) | `3-team-Tasteam-be/docs/spec/tech/flyway/README.md` | stubbed |  |
-| [`[Tech-Specs]-Flyway-컨벤션`](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTech-Specs%5D-Flyway-%EC%BB%A8%EB%B2%A4%EC%85%98) | `3-team-Tasteam-be/docs/convention/flyway/README.md` | stubbed |  |
+| [`[Tech-Specs]-Flyway-사용-가이드`](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTech-Specs%5D-Flyway-%EC%82%AC%EC%9A%A9-%EA%B0%80%EC%9D%B4%EB%93%9C) | `3-team-Tasteam-be/docs/spec/tech/flyway/README.md` | kept | 예외: BE 원문 유지 |
+| [`[Tech-Specs]-Flyway-컨벤션`](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTech-Specs%5D-Flyway-%EC%BB%A8%EB%B2%A4%EC%85%98) | `3-team-Tasteam-be/docs/convention/flyway/README.md` | kept | 예외: BE 원문 유지 |
 | [`[Tech-Specs]-검색(Search)-도메인-테크-스펙`](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTech-Specs%5D-%EA%B2%80%EC%83%89%28Search%29-%EB%8F%84%EB%A9%94%EC%9D%B8-%ED%85%8C%ED%81%AC-%EC%8A%A4%ED%8E%99) | `3-team-Tasteam-be/docs/spec/tech/sarch/Readme.md`<br>`project/도메인 설계서/검색(Search)/검색(Search)_테크스펙.md` | stubbed | Wiki 내 중복은 1개로 통일(유지) |
 | [`[Tech-Specs]-그룹-하위그룹(그룹가입)`](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTech-Specs%5D-%EA%B7%B8%EB%A3%B9-%ED%95%98%EC%9C%84%EA%B7%B8%EB%A3%B9%28%EA%B7%B8%EB%A3%B9%EA%B0%80%EC%9E%85%29) | (없음) | - |  |
 | [`[Tech-Specs]-그룹‐서브그룹(Group‐Subgroup)-테크-스펙`](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTech-Specs%5D-%EA%B7%B8%EB%A3%B9%E2%80%90%EC%84%9C%EB%B8%8C%EA%B7%B8%EB%A3%B9%28Group%E2%80%90Subgroup%29-%ED%85%8C%ED%81%AC-%EC%8A%A4%ED%8E%99) | `3-team-Tasteam-be/docs/spec/tech/group/README.md`<br>`project/도메인 설계서/그룹(Group)/그룹+하위그룹(+그룹가입)_테크스펙.md` | stubbed |  |
