@@ -27,6 +27,8 @@
 
 [[배포 (Docker, ECR, CodeDeploy, CI/CD)]]
 
+[[현재 상태 기준 배포 운영 런북]]
+
 [[v2 프론트 배포 변경점 정리]]
 
 [S3 이관 정리 및 정책](S3-이관-정리-및-정책)
@@ -59,3 +61,4 @@
 [[[Troubleshooting] Docker 컨테이너에서 EC2 IAM Role 자격증명 조회 실패 (IMDSv2 Hop Limit)]]
 [[[Troubleshooting] CodeDeploy AfterInstall - docker pull no space left on device]]
 [[[Troubleshooting] Cloud Map Private DNS에서 .local 사용 시 systemd-resolved SERVFAIL]]
+[[[Troubleshooting] prod-ec2-caddy 인스턴스 상태 검사 실패 (snapd hang 연쇄 장애)]]
