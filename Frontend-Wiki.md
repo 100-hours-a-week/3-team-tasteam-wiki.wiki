@@ -1,9 +1,21 @@
-# Tasteam - Frontend Wiki
+| 항목 | 내용 |
+|---|---|
+| 문서 제목 | Frontend Wiki |
+| 문서 목적 | FE 구조, 구축 방식, 문서 맵, 세부 위키 허브 |
+| 작성 및 관리 | Tasteam FE Team |
+| 최초 작성일 | 2026.03.06 |
+| 최종 수정일 | 2026.03.06 |
+| 문서 버전 | v2.1 |
+
+<br />
+
+# Frontend Wiki
 
 ### [서비스 바로가기](https://tasteam.kr)
 ### [Frontend Repository](https://github.com/100-hours-a-week/3-team-Tasteam-fe)
 
 팀/조직 단위 식사 의사결정을 지원하는 모바일 중심 PWA 프론트엔드. <br />
+이 문서는 2026-03-06 기준 FE 코드와 FE 원문 문서를 함께 반영한 허브다.
 
 <br />
 
@@ -13,7 +25,6 @@
 - [현재 구조](#현재-구조)
 - [구축 방식](#구축-방식)
 - [운영/품질](#운영품질)
-- [문서 작성 기준과 사용한 스킬](#문서-작성-기준과-사용한-스킬)
 - [트러블슈팅](#트러블슈팅)
 - [정합성 메모](#정합성-메모)
 
@@ -21,25 +32,40 @@
 
 ## 문서 맵
 
-### FE 레포 내부 문서
+### 허브
 
-- [docs/README.md](https://github.com/100-hours-a-week/3-team-Tasteam-fe/blob/develop/docs/README.md): FE 문서 입구를 잡을 때.
-- [docs/QUICK-START.md](https://github.com/100-hours-a-week/3-team-Tasteam-fe/blob/develop/docs/QUICK-START.md): 새로 합류했을 때 먼저 볼 순서를 잡을 때.
-- [docs/기술-선정/README.md](https://github.com/100-hours-a-week/3-team-Tasteam-fe/blob/develop/docs/기술-선정/README.md): 기술 스택과 선정 배경을 확인할 때.
-- [docs/디렉토리-구조/README.md](https://github.com/100-hours-a-week/3-team-Tasteam-fe/blob/develop/docs/디렉토리-구조/README.md): FSD 레이어와 폴더 책임을 다시 볼 때.
-- [docs/개발-규칙/README.md](https://github.com/100-hours-a-week/3-team-Tasteam-fe/blob/develop/docs/개발-규칙/README.md): 파일 위치 규칙과 FSD 경계를 확인할 때.
-- [docs/디자인-시스템/README.md](https://github.com/100-hours-a-week/3-team-Tasteam-fe/blob/develop/docs/디자인-시스템/README.md): `shared/ui` 운영 기준과 디자인 토큰 방향을 볼 때.
-- [docs/PWA/README.md](https://github.com/100-hours-a-week/3-team-Tasteam-fe/blob/develop/docs/PWA/README.md): SW, 캐시, 업데이트 정책을 다시 맞출 때.
-- [docs/환경-변수/README.md](https://github.com/100-hours-a-week/3-team-Tasteam-fe/blob/develop/docs/환경-변수/README.md): 환경 변수와 도메인 기준을 볼 때.
-- [docs/spec/tech/user-activity/README.md](https://github.com/100-hours-a-week/3-team-Tasteam-fe/blob/develop/docs/spec/tech/user-activity/README.md): FE 이벤트 수집 구조와 전송 정책을 볼 때.
-- [docs/트러블-슈팅/layout-shift.md](https://github.com/100-hours-a-week/3-team-Tasteam-fe/blob/develop/docs/트러블-슈팅/layout-shift.md): CLS 원인과 화면 예약 공간 정책을 다시 볼 때.
-- [docs/트러블-슈팅/csr-caching-problem.md](https://github.com/100-hours-a-week/3-team-Tasteam-fe/blob/develop/docs/트러블-슈팅/csr-caching-problem.md): 배포 후 갱신이 안 붙는 문제를 추적할 때.
+- [FE 문서 매핑표]([FE]-문서-매핑표): FE 원문 문서가 어떤 위키 페이지로 흡수됐는지 확인할 때.
+- [FE 빠른 진입 가이드]([FE]-빠른-진입-가이드): 새로 합류했을 때 어디부터 읽을지 정할 때.
+- [FE 기술 선정]([FE]-기술-선정): 현재 런타임과 빌드 스택을 빠르게 확인할 때.
 
-### 기존 FE 위키 문서
+### 구조와 규칙
 
-- [Service Worker 기반 이미지 캐싱 프록시 전략](%5BFE%5D-Service-Worker-기반-이미지-캐싱-프록시-전략): 이미지 캐시 정책이나 프록시 설계를 다시 볼 때.
-- [성능 최적화 전략](%5BFE%5D---성능-최적화-전략): 번들, 폰트, 이미지, 쿼리 최적화 우선순위를 잡을 때.
-- [BE-FE 이미지 랜더링 작업 개선 사항](%5BBE-FE%5D-이미지-랜더링-작업-개선-사항): API 응답과 렌더링 경계 이슈를 같이 볼 때.
+- [FE 레이어 구조와 FSD]([FE]-레이어-구조와-FSD): `src`, FSD 레이어, 각 레이어 책임을 다시 볼 때.
+- [FE 개발 규칙과 데이터 로딩 정책]([FE]-개발-규칙과-데이터-로딩-정책): 파일 위치, 더미 데이터 금지, 스켈레톤 기준을 볼 때.
+- [FE 디자인 시스템 운영 가이드]([FE]-디자인-시스템-운영-가이드): 토큰, 컴포넌트, 접근성, 운영 원칙을 묶어 볼 때.
+- [FE 디자인 시스템 컴포넌트 레지스트리]([FE]-디자인-시스템-컴포넌트-레지스트리): shadcn, React Bits 사용 기준과 찾는 법을 볼 때.
+
+### 런타임과 운영
+
+- [FE PWA 설정과 캐시 정책]([FE]-PWA-설정과-캐시-정책): SW, precache, 업데이트 정책을 볼 때.
+- [FE 환경 변수와 런타임 설정]([FE]-환경-변수와-런타임-설정): `VITE_*` 설정과 환경별 기본값을 볼 때.
+- [FE 사용자 이벤트 수집 테크 스펙]([FE]-사용자-이벤트-수집-테크-스펙): 관측 이벤트 구조와 큐 전송 정책을 볼 때.
+- [FE 번들 최적화 가이드]([FE]-번들-최적화-가이드): 코드 스플리팅과 청크 전략을 검토할 때.
+
+### 화면/기능 메모
+
+- [FE API 연동 메모]([FE]-API-연동-메모): FE에서 자주 보는 API 계약과 주의점을 볼 때.
+- [FE 스플래시 팝업 구조]([FE]-스플래시-팝업-구조): 메인 팝업 노출 흐름과 localStorage 처리를 볼 때.
+- [FE 찜 기능 구현 메모]([FE]-찜-기능-구현-메모): 찜 기능의 구현 흐름과 남은 판단 포인트를 볼 때.
+- [FE 알림 목록 지원 현황]([FE]-알림-목록-지원-현황): 현재 인앱 알림에서 실제 보이는 타입을 볼 때.
+
+### 트러블슈팅
+
+- [FE CSR 캐싱 문제]([Troubleshooting]-FE-CSR-캐싱-문제): 배포 후 최신 화면이 안 붙을 때.
+- [FE Layout Shift 문제]([Troubleshooting]-FE-Layout-Shift-문제): CLS, 스켈레톤, 비동기 영역 높이 문제를 다시 볼 때.
+- [Service Worker 기반 이미지 캐싱 프록시 전략]([FE]-Service-Worker-기반-이미지-캐싱-프록시-전략): 이미지 캐시 구조를 더 깊게 볼 때.
+- [성능 최적화 전략]([FE]---성능-최적화-전략): 기존 성능 분석 문서를 함께 볼 때.
+- [BE-FE 이미지 랜더링 작업 개선 사항]([BE-FE]-이미지-랜더링-작업-개선-사항): API 응답과 렌더링 경계 이슈를 같이 볼 때.
 
 <br />
 
@@ -100,16 +126,12 @@ flowchart LR
 
 ### 앱 부트스트랩
 
-기준 파일: [main.tsx](https://github.com/100-hours-a-week/3-team-Tasteam-fe/blob/develop/src/main.tsx), [App.tsx](https://github.com/100-hours-a-week/3-team-Tasteam-fe/blob/develop/src/App.tsx), [AppProviders.tsx](https://github.com/100-hours-a-week/3-team-Tasteam-fe/blob/develop/src/app/providers/AppProviders.tsx)
-
 - `main.tsx`에서 `initSentry()`와 `reportWebVitals()`를 시작한 뒤 `BrowserRouter`, `AppProviders`, `ErrorBoundary`로 루트를 감싼다.
 - `App.tsx`는 `useBootstrap()`이 끝날 때까지 `SplashPage`를 먼저 보여준다.
 - 전역 Provider 체인은 `QueryClientProvider -> AuthProvider -> UserActivityProvider -> FcmProvider -> MemberGroupsProvider -> LocationProvider` 순서다.
 - 런타임 에러가 터지면 `ErrorBoundary`가 `ErrorPage` fallback으로 넘긴다.
 
 ### 인증/세션 처리
-
-기준 파일: [http.ts](https://github.com/100-hours-a-week/3-team-Tasteam-fe/blob/develop/src/shared/api/http.ts), [shared/api/README.md](https://github.com/100-hours-a-week/3-team-Tasteam-fe/blob/develop/src/shared/api/README.md)
 
 - access token은 `shared/lib/authToken.ts` 인메모리 저장을 쓴다.
 - refresh token은 httpOnly cookie로 관리하고 프론트에서 직접 읽지 않는다.
@@ -119,16 +141,12 @@ flowchart LR
 
 ### 서버 상태와 클라이언트 상태
 
-기준 파일: [queryClient.ts](https://github.com/100-hours-a-week/3-team-Tasteam-fe/blob/develop/src/app/providers/queryClient.ts)
-
 - 현재 FE는 React Query 도입 검토 단계가 아니라 이미 실제 적용 단계다.
 - 기본 쿼리 정책은 `staleTime`, `gcTime`, `retry`, `refetchOnWindowFocus`를 `QueryClient`에서 공통으로 묶는다.
 - `GroupDetailPage`, `RestaurantDetailPage`, `WriteReviewPage`, `FavoritesPage`, `ProfilePage` 같은 화면이 이미 `useQuery`, `useMutation`, `useQueryClient`를 사용한다.
-- `docs/상태-관리/README.md`는 도입 가이드 성격이 남아 있고, 실제 구현은 그 문서보다 앞서 있다.
+- 상태관리 원문 문서는 도입 가이드 성격이 남아 있고, 실제 구현은 그 문서보다 앞서 있다.
 
 ### PWA / 알림 / 캐시
-
-기준 파일: [vite.config.ts](https://github.com/100-hours-a-week/3-team-Tasteam-fe/blob/develop/vite.config.ts), [sw.ts](https://github.com/100-hours-a-week/3-team-Tasteam-fe/blob/develop/src/app/pwa/sw.ts), [usePwaUpdatePrompt.ts](https://github.com/100-hours-a-week/3-team-Tasteam-fe/blob/develop/src/app/pwa/usePwaUpdatePrompt.ts)
 
 - `vite-plugin-pwa`를 `injectManifest` 전략으로 붙이고 SW 소스는 `src/app/pwa/sw.ts`를 쓴다.
 - SW는 `skipWaiting`, `clientsClaim`, precache, navigation fallback을 같이 처리하는 단일 구조다.
@@ -137,8 +155,6 @@ flowchart LR
 - 새 버전 토스트는 `staging`, `production`에서만 켜고, 사용자가 승인하면 SW를 갱신한 뒤 페이지를 다시 연다.
 
 ### 관측/분석
-
-기준 파일: [sentry.ts](https://github.com/100-hours-a-week/3-team-Tasteam-fe/blob/develop/src/shared/lib/sentry.ts), [webVitals.ts](https://github.com/100-hours-a-week/3-team-Tasteam-fe/blob/develop/src/shared/lib/webVitals.ts), [docs/spec/tech/user-activity/README.md](https://github.com/100-hours-a-week/3-team-Tasteam-fe/blob/develop/docs/spec/tech/user-activity/README.md)
 
 - Sentry는 DSN과 플래그가 있을 때만 동적으로 로드한다.
 - Web Vitals는 `onCLS`, `onINP`, `onLCP`, `onFCP`, `onTTFB`를 받아 Sentry event로 넘긴다.
@@ -189,29 +205,12 @@ sequenceDiagram
 
 <br />
 
-## 문서 작성 기준과 사용한 스킬
-
-- `wiki-write`: 위키 루트 문서 기준으로 정리하고, 허브 역할이 먼저 보이게 구성했다.
-- `wiki-doc-humanize`: 설명문보다 다시 볼 위치와 판단 포인트가 먼저 보이게 문장을 짧게 정리했다.
-- `module-tech-doc`: 실제 코드 기준으로 구조, 런타임 흐름, 관측 경로를 묶어 적었다.
-
-### 이번 문서에서 지킨 기준
-
-- 템플릿 빈칸 채우기 방식 대신 FE 허브 문서로 재구성
-- 과장형 표현, 강의형 문장 제거
-- 백틱은 명령, 경로, 설정키에만 사용
-- Mermaid는 2개만 사용
-- 줄바꿈은 `<br />`만 사용
-- 충돌 가능성이 있는 내용은 문서보다 코드 기준을 우선
-
-<br />
-
 ## 트러블슈팅
 
-- [CSR 캐싱 문제 진단 및 해결](https://github.com/100-hours-a-week/3-team-Tasteam-fe/blob/develop/docs/트러블-슈팅/csr-caching-problem.md): 배포 후 최신 화면이 안 붙을 때 먼저 본다. SW 설정과 서버 캐시 헤더를 같이 확인해야 한다.
-- [Layout Shift 문제와 해결 방법](https://github.com/100-hours-a-week/3-team-Tasteam-fe/blob/develop/docs/트러블-슈팅/layout-shift.md): CLS가 튀거나 화면이 밀릴 때 본다. 이미지 크기, 스켈레톤, 비동기 섹션 높이부터 다시 잡는다.
-- [Service Worker 기반 이미지 캐싱 프록시 전략](%5BFE%5D-Service-Worker-기반-이미지-캐싱-프록시-전략): 이미지 캐시를 단순 재사용이 아니라 프록시 설계까지 포함해 검토할 때 본다.
-- [성능 최적화 전략](%5BFE%5D---성능-최적화-전략): 초기 번들, 폰트, 이미지, React Query 체감 성능을 묶어서 개선 순서를 잡을 때 본다.
+- [FE CSR 캐싱 문제]([Troubleshooting]-FE-CSR-캐싱-문제): 배포 후 최신 화면이 안 붙을 때 먼저 본다. SW 설정과 서버 캐시 헤더를 같이 확인해야 한다.
+- [FE Layout Shift 문제]([Troubleshooting]-FE-Layout-Shift-문제): CLS가 튀거나 화면이 밀릴 때 본다. 이미지 크기, 스켈레톤, 비동기 섹션 높이부터 다시 잡는다.
+- [Service Worker 기반 이미지 캐싱 프록시 전략]([FE]-Service-Worker-기반-이미지-캐싱-프록시-전략): 이미지 캐시를 단순 재사용이 아니라 프록시 설계까지 포함해 검토할 때 본다.
+- [성능 최적화 전략]([FE]---성능-최적화-전략): 초기 번들, 폰트, 이미지, React Query 체감 성능을 묶어서 개선 순서를 잡을 때 본다.
 
 <br />
 
@@ -220,7 +219,8 @@ sequenceDiagram
 - `docs/상태-관리/README.md`는 도입 제안 문서 성격이 남아 있지만, 실제 FE는 TanStack Query를 이미 사용 중이다.
 - `docs/기술-선정/README.md`에는 Tailwind CSS `4.1.x`가 적혀 있지만 현재 `package.json` 기준 버전은 `3.4.19`다.
 - 위키 상단 서비스 링크는 `tasteam.kr`인데 FE 예시 환경 변수는 운영 기준으로 `tasteam.com`, `api.tasteam.com`을 사용하고 있어 도메인 기준 정리가 더 필요하다.
-- 그래서 이 문서는 링크 허브 역할을 하되, 충돌이 있으면 현재 FE 코드를 우선 기준으로 본다.
+- `docs/알림/알림-목록.md`는 푸시 알림 미지원으로 적혀 있지만, 현재 코드는 Firebase Messaging과 FCM Provider를 포함하므로 문서 기준 갱신이 더 필요하다.
+- 그래서 이 Front Wiki 세트는 링크 허브 역할을 하되, 충돌이 있으면 현재 FE 코드와 실제 운영 구성을 우선 기준으로 본다.
 
 <br />
 
@@ -228,4 +228,4 @@ sequenceDiagram
 
 | 버전 | 일자 | 작성자 | 변경 내역 | 비고 |
 |---|---|---|---|---|
-| v2.0 | 2026.03.06 | Tasteam FE Team | Frontend Wiki를 FE 코드 기준 허브 문서로 재정리 | - |
+| v2.1 | 2026.03.06 | Tasteam FE Team | Frontend Wiki를 FE 세부 문서 허브로 확장 | - |
