@@ -56,3 +56,7 @@
 
 - [[Troubleshooting] SearchService - 검색 히스토리 및 그룹 검색 쿼리 트러블슈팅](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-SearchService---%EA%B2%80%EC%83%89-%ED%9E%88%EC%8A%A4%ED%86%A0%EB%A6%AC-%EB%B0%8F-%EA%B7%B8%EB%A3%B9-%EA%B2%80%EC%83%89-%EC%BF%BC%EB%A6%AC-%ED%8A%B8%EB%9F%AC%EB%B8%94%EC%8A%88%ED%8C%85)
 - [[Troubleshooting] PR #453 - 좋아요 동시성, 타임스탬프 이슈 처리](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-PR-%23453---%EC%A2%8B%EC%95%84%EC%9A%94-%EB%8F%99%EC%8B%9C%EC%84%B1,-%ED%83%80%EC%9E%84%EC%8A%A4%ED%83%AC%ED%94%84-%EC%9D%B4%EC%8A%88-%EC%B2%98%EB%A6%AC)
+
+- [[Troubleshooting] STG Spring 기동 실패 - 빈 충돌과 순환 의존 (2026-03-07)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-STG-Spring-%EA%B8%B0%EB%8F%99-%EC%8B%A4%ED%8C%A8---%EB%B9%88-%EC%B6%A9%EB%8F%8C%EA%B3%BC-%EC%88%9C%ED%99%98-%EC%9D%98%EC%A1%B4-%282026-03-07%29)
+- [[Troubleshooting] STG 관측 대시보드 무지표 - Grafana/Prometheus 연동 복구 (2026-03-07)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-STG-%EA%B4%80%EC%B8%A1-%EB%8C%80%EC%8B%9C%EB%B3%B4%EB%93%9C-%EB%AC%B4%EC%A7%80%ED%91%9C---Grafana-Prometheus-%EC%97%B0%EB%8F%99-%EB%B3%B5%EA%B5%AC-%282026-03-07%29)
+- [[Troubleshooting] STG User Activity Dispatch Outbox 스키마 불일치 복구 (2026-03-07)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-STG-User-Activity-Dispatch-Outbox-%EC%8A%A4%ED%82%A4%EB%A7%88-%EB%B6%88%EC%9D%BC%EC%B9%98-%EB%B3%B5%EA%B5%AC-%282026-03-07%29)
