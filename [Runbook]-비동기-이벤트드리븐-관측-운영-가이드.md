@@ -12,7 +12,7 @@
 | 메트릭 (Prometheus) | 타입 | 라벨 | 의미 | 비고 |
 |---|---|---|---|---|
 | `notification_outbox_pending` | gauge | `environment`, `instance` | 알림 Outbox 대기 건수 | 즉시 적체 확인 |
-| `notification_outbox_published` | gauge | `environment`, `instance` | 알림 Outbox 발행 완료 누적 상태 | 상태 스냅샷 |
+| `notification_outbox_published` | gauge | `environment`, `instance` | 알림 Outbox PUBLISHED 상태 건수 | 상태 스냅샷 |
 | `notification_outbox_failed` | gauge | `environment`, `instance` | 알림 Outbox 실패 상태 건수 | 0 유지 목표 |
 | `notification_outbox_retrying` | gauge | `environment`, `instance` | 재시도 대기 중 건수 | 급증 시 장애 전조 |
 | `notification_consumer_process_total` | counter | `environment`, `instance`, `result` | 알림 Consumer 처리 결과 건수 | `result=success|fail` |
