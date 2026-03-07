@@ -7,7 +7,7 @@
 
 [[Docker 컨테이너화 배포]]
 
-[[무중단 마이그레이션]]
+[[K8s기반 오케스트레이션 설계]]
 
 # 구축
 
@@ -19,10 +19,15 @@
 
 [[Service Level Objective]]
 
+[[무중단 마이그레이션]]
+
 ## v2
 [[[Troubleshooting] Docker 컨테이너에서 EC2 IAM Role 자격증명 조회 실패 (IMDSv2 Hop Limit)]]
+
 [[[Troubleshooting] CodeDeploy AfterInstall - docker pull no space left on device]]
+
 [[아키텍처 구성도]]
+
 [[Cloud Map 기반 Caddy Upstream 해석 구조]]
 
 [[배포 (Docker, ECR, CodeDeploy, CI/CD)]]
@@ -59,6 +64,8 @@
 ## v2
 
 [[[Troubleshooting] Docker 컨테이너에서 EC2 IAM Role 자격증명 조회 실패 (IMDSv2 Hop Limit)]]
+
 [[[Troubleshooting] CodeDeploy AfterInstall - docker pull no space left on device]]
+
 [[[Troubleshooting] Cloud Map Private DNS에서 .local 사용 시 systemd-resolved SERVFAIL]]
 [[[Troubleshooting] prod-ec2-caddy 인스턴스 상태 검사 실패 (snapd hang 연쇄 장애)]]

@@ -44,6 +44,19 @@ graph LR
     BA["batch 프로젝트"] --- D3["Domain(복제)"]
   end
 
+%% 레이어/역할 기반 색상
+classDef layerClient fill:#E3F2FD,stroke:#1D4ED8,color:#0F172A,stroke-width:1.2px;
+classDef layerApi fill:#ECFDF3,stroke:#16A34A,color:#0F172A,stroke-width:1.2px;
+classDef layerService fill:#FFF7ED,stroke:#EA580C,color:#0F172A,stroke-width:1.2px;
+classDef layerData fill:#FEF2F2,stroke:#DC2626,color:#0F172A,stroke-width:1.2px;
+classDef layerExternal fill:#F8FAFC,stroke:#475569,color:#0F172A,stroke-width:1.2px;
+classDef layerDecision fill:#FFF1F2,stroke:#E11D48,color:#0F172A,stroke-width:1.2px;
+classDef layerCore fill:#F1F5F9,stroke:#334155,color:#0F172A,stroke-width:1.2px;
+class EA,EA2,IA,IA2 layerApi;
+class BA,BA2 layerService;
+class DOM layerExternal;
+
+linkStyle default stroke:#64748B,stroke-width:1.1px;
 ```
 
 ---
@@ -61,6 +74,19 @@ graph TB
     BA["batch(app)"] --> COM
   end
 
+%% 레이어/역할 기반 색상
+classDef layerClient fill:#E3F2FD,stroke:#1D4ED8,color:#0F172A,stroke-width:1.2px;
+classDef layerApi fill:#ECFDF3,stroke:#16A34A,color:#0F172A,stroke-width:1.2px;
+classDef layerService fill:#FFF7ED,stroke:#EA580C,color:#0F172A,stroke-width:1.2px;
+classDef layerData fill:#FEF2F2,stroke:#DC2626,color:#0F172A,stroke-width:1.2px;
+classDef layerExternal fill:#F8FAFC,stroke:#475569,color:#0F172A,stroke-width:1.2px;
+classDef layerDecision fill:#FFF1F2,stroke:#E11D48,color:#0F172A,stroke-width:1.2px;
+classDef layerCore fill:#F1F5F9,stroke:#334155,color:#0F172A,stroke-width:1.2px;
+class EA,IA layerApi;
+class BA layerService;
+class COM layerExternal;
+
+linkStyle default stroke:#64748B,stroke-width:1.1px;
 ```
 
 ### 2-1. 스파게티 코드
@@ -185,6 +211,19 @@ graph TB
   APP --> COM
   APP --> IND
 
+%% 레이어/역할 기반 색상
+classDef layerClient fill:#E3F2FD,stroke:#1D4ED8,color:#0F172A,stroke-width:1.2px;
+classDef layerApi fill:#ECFDF3,stroke:#16A34A,color:#0F172A,stroke-width:1.2px;
+classDef layerService fill:#FFF7ED,stroke:#EA580C,color:#0F172A,stroke-width:1.2px;
+classDef layerData fill:#FEF2F2,stroke:#DC2626,color:#0F172A,stroke-width:1.2px;
+classDef layerExternal fill:#F8FAFC,stroke:#475569,color:#0F172A,stroke-width:1.2px;
+classDef layerDecision fill:#FFF1F2,stroke:#E11D48,color:#0F172A,stroke-width:1.2px;
+classDef layerCore fill:#F1F5F9,stroke:#334155,color:#0F172A,stroke-width:1.2px;
+class APP layerClient;
+class DOM,INT layerService;
+class COM,IND layerExternal;
+
+linkStyle default stroke:#64748B,stroke-width:1.1px;
 ```
 
 ---
@@ -268,12 +307,25 @@ dependencies {
 그래서 원문은 인프라별로 분리하는 방향을 권한다(이름은 예시).
 
 ```mermaid
-graph TB
+graph LR
   APPB["statistics-app-batch"] --> DOMRDB["statistics-domain-rdb"]
   APPB --> DOMREDIS["statistics-domain-redis"]
   DOMRDB --> COM["common"]
   DOMREDIS --> COM
 
+%% 레이어/역할 기반 색상
+classDef layerClient fill:#E3F2FD,stroke:#1D4ED8,color:#0F172A,stroke-width:1.2px;
+classDef layerApi fill:#ECFDF3,stroke:#16A34A,color:#0F172A,stroke-width:1.2px;
+classDef layerService fill:#FFF7ED,stroke:#EA580C,color:#0F172A,stroke-width:1.2px;
+classDef layerData fill:#FEF2F2,stroke:#DC2626,color:#0F172A,stroke-width:1.2px;
+classDef layerExternal fill:#F8FAFC,stroke:#475569,color:#0F172A,stroke-width:1.2px;
+classDef layerDecision fill:#FFF1F2,stroke:#E11D48,color:#0F172A,stroke-width:1.2px;
+classDef layerCore fill:#F1F5F9,stroke:#334155,color:#0F172A,stroke-width:1.2px;
+class APPB layerService;
+class DOMRDB,DOMREDIS layerData;
+class COM layerExternal;
+
+linkStyle default stroke:#64748B,stroke-width:1.1px;
 ```
 
 ### 6-3-2. 도메인 모듈 내부 구성 요소(개념)
@@ -415,6 +467,19 @@ graph LR
   C["C(app)"] --> B["B(module)"]
   B --> A["A(module)"]
 
+%% 레이어/역할 기반 색상
+classDef layerClient fill:#E3F2FD,stroke:#1D4ED8,color:#0F172A,stroke-width:1.2px;
+classDef layerApi fill:#ECFDF3,stroke:#16A34A,color:#0F172A,stroke-width:1.2px;
+classDef layerService fill:#FFF7ED,stroke:#EA580C,color:#0F172A,stroke-width:1.2px;
+classDef layerData fill:#FEF2F2,stroke:#DC2626,color:#0F172A,stroke-width:1.2px;
+classDef layerExternal fill:#F8FAFC,stroke:#475569,color:#0F172A,stroke-width:1.2px;
+classDef layerDecision fill:#FFF1F2,stroke:#E11D48,color:#0F172A,stroke-width:1.2px;
+classDef layerCore fill:#F1F5F9,stroke:#334155,color:#0F172A,stroke-width:1.2px;
+class C layerClient;
+class B layerService;
+class A layerExternal;
+
+linkStyle default stroke:#64748B,stroke-width:1.1px;
 ```
 
 `B`가 `A`를 `api`로 노출하면 `C`는 `A` 타입을 직접 사용할 수 있고,
@@ -566,6 +631,19 @@ graph LR
     BA["batch 프로젝트"] --- D3["Domain(복제)"]
   end
 
+%% 레이어/역할 기반 색상
+classDef layerClient fill:#E3F2FD,stroke:#1D4ED8,color:#0F172A,stroke-width:1.2px;
+classDef layerApi fill:#ECFDF3,stroke:#16A34A,color:#0F172A,stroke-width:1.2px;
+classDef layerService fill:#FFF7ED,stroke:#EA580C,color:#0F172A,stroke-width:1.2px;
+classDef layerData fill:#FEF2F2,stroke:#DC2626,color:#0F172A,stroke-width:1.2px;
+classDef layerExternal fill:#F8FAFC,stroke:#475569,color:#0F172A,stroke-width:1.2px;
+classDef layerDecision fill:#FFF1F2,stroke:#E11D48,color:#0F172A,stroke-width:1.2px;
+classDef layerCore fill:#F1F5F9,stroke:#334155,color:#0F172A,stroke-width:1.2px;
+class EA,EA2,IA,IA2 layerApi;
+class BA,BA2 layerService;
+class DOM layerExternal;
+
+linkStyle default stroke:#64748B,stroke-width:1.1px;
 ```
 
 ---
@@ -583,6 +661,19 @@ graph TB
     BA["batch(app)"] --> COM
   end
 
+%% 레이어/역할 기반 색상
+classDef layerClient fill:#E3F2FD,stroke:#1D4ED8,color:#0F172A,stroke-width:1.2px;
+classDef layerApi fill:#ECFDF3,stroke:#16A34A,color:#0F172A,stroke-width:1.2px;
+classDef layerService fill:#FFF7ED,stroke:#EA580C,color:#0F172A,stroke-width:1.2px;
+classDef layerData fill:#FEF2F2,stroke:#DC2626,color:#0F172A,stroke-width:1.2px;
+classDef layerExternal fill:#F8FAFC,stroke:#475569,color:#0F172A,stroke-width:1.2px;
+classDef layerDecision fill:#FFF1F2,stroke:#E11D48,color:#0F172A,stroke-width:1.2px;
+classDef layerCore fill:#F1F5F9,stroke:#334155,color:#0F172A,stroke-width:1.2px;
+class EA,IA layerApi;
+class BA layerService;
+class COM layerExternal;
+
+linkStyle default stroke:#64748B,stroke-width:1.1px;
 ```
 
 ### 2-1. 스파게티 코드
@@ -707,6 +798,19 @@ graph TB
   APP --> COM
   APP --> IND
 
+%% 레이어/역할 기반 색상
+classDef layerClient fill:#E3F2FD,stroke:#1D4ED8,color:#0F172A,stroke-width:1.2px;
+classDef layerApi fill:#ECFDF3,stroke:#16A34A,color:#0F172A,stroke-width:1.2px;
+classDef layerService fill:#FFF7ED,stroke:#EA580C,color:#0F172A,stroke-width:1.2px;
+classDef layerData fill:#FEF2F2,stroke:#DC2626,color:#0F172A,stroke-width:1.2px;
+classDef layerExternal fill:#F8FAFC,stroke:#475569,color:#0F172A,stroke-width:1.2px;
+classDef layerDecision fill:#FFF1F2,stroke:#E11D48,color:#0F172A,stroke-width:1.2px;
+classDef layerCore fill:#F1F5F9,stroke:#334155,color:#0F172A,stroke-width:1.2px;
+class APP layerClient;
+class DOM,INT layerService;
+class COM,IND layerExternal;
+
+linkStyle default stroke:#64748B,stroke-width:1.1px;
 ```
 
 ---
@@ -790,12 +894,25 @@ dependencies {
 그래서 원문은 인프라별로 분리하는 방향을 권한다(이름은 예시).
 
 ```mermaid
-graph TB
+graph LR
   APPB["statistics-app-batch"] --> DOMRDB["statistics-domain-rdb"]
   APPB --> DOMREDIS["statistics-domain-redis"]
   DOMRDB --> COM["common"]
   DOMREDIS --> COM
 
+%% 레이어/역할 기반 색상
+classDef layerClient fill:#E3F2FD,stroke:#1D4ED8,color:#0F172A,stroke-width:1.2px;
+classDef layerApi fill:#ECFDF3,stroke:#16A34A,color:#0F172A,stroke-width:1.2px;
+classDef layerService fill:#FFF7ED,stroke:#EA580C,color:#0F172A,stroke-width:1.2px;
+classDef layerData fill:#FEF2F2,stroke:#DC2626,color:#0F172A,stroke-width:1.2px;
+classDef layerExternal fill:#F8FAFC,stroke:#475569,color:#0F172A,stroke-width:1.2px;
+classDef layerDecision fill:#FFF1F2,stroke:#E11D48,color:#0F172A,stroke-width:1.2px;
+classDef layerCore fill:#F1F5F9,stroke:#334155,color:#0F172A,stroke-width:1.2px;
+class APPB layerService;
+class DOMRDB,DOMREDIS layerData;
+class COM layerExternal;
+
+linkStyle default stroke:#64748B,stroke-width:1.1px;
 ```
 
 ### 6-3-2. 도메인 모듈 내부 구성 요소(개념)
@@ -937,6 +1054,19 @@ graph LR
   C["C(app)"] --> B["B(module)"]
   B --> A["A(module)"]
 
+%% 레이어/역할 기반 색상
+classDef layerClient fill:#E3F2FD,stroke:#1D4ED8,color:#0F172A,stroke-width:1.2px;
+classDef layerApi fill:#ECFDF3,stroke:#16A34A,color:#0F172A,stroke-width:1.2px;
+classDef layerService fill:#FFF7ED,stroke:#EA580C,color:#0F172A,stroke-width:1.2px;
+classDef layerData fill:#FEF2F2,stroke:#DC2626,color:#0F172A,stroke-width:1.2px;
+classDef layerExternal fill:#F8FAFC,stroke:#475569,color:#0F172A,stroke-width:1.2px;
+classDef layerDecision fill:#FFF1F2,stroke:#E11D48,color:#0F172A,stroke-width:1.2px;
+classDef layerCore fill:#F1F5F9,stroke:#334155,color:#0F172A,stroke-width:1.2px;
+class C layerClient;
+class B layerService;
+class A layerExternal;
+
+linkStyle default stroke:#64748B,stroke-width:1.1px;
 ```
 
 `B`가 `A`를 `api`로 노출하면 `C`는 `A` 타입을 직접 사용할 수 있고,

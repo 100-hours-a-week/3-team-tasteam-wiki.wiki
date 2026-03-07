@@ -74,14 +74,14 @@ flowchart LR
     classDef sinkNode fill:#FEF9C3,stroke:#CA8A04,stroke-width:2px,color:#78350F
     classDef extNode  fill:#FFF7ED,stroke:#EA580C,stroke-width:2px,color:#7C2D12,font-weight:bold
 
-    FE["프론트엔드\n(ActivityDispatcher)"]:::feNode
-    API["ClientActivityIngestController\nPOST /api/v1/analytics/events"]:::beNode
-    SVC["ClientActivityIngestService\n· 화이트리스트 검증\n· 레이트 제한 · 정규화"]:::beNode
-    STORE["UserActivityEventStoreService\n· 멱등 저장 · 아웃박스 등록"]:::beNode
-    DB[("user_activity_event\n+ outbox 테이블")]:::dbNode
-    LISTENER["ActivityDomainEventListener\n도메인 이벤트 감청"]:::beNode
-    ORCH["ActivityEventOrchestrator\n매퍼 레지스트리"]:::beNode
-    SINK["ActivitySink\n(PosthogSink 등)"]:::sinkNode
+    FE["프론트엔드<br />(ActivityDispatcher)"]:::feNode
+    API["ClientActivityIngestController<br />POST /api/v1/analytics/events"]:::beNode
+    SVC["ClientActivityIngestService<br />· 화이트리스트 검증<br />· 레이트 제한 · 정규화"]:::beNode
+    STORE["UserActivityEventStoreService<br />· 멱등 저장 · 아웃박스 등록"]:::beNode
+    DB[("user_activity_event<br />+ outbox 테이블")]:::dbNode
+    LISTENER["ActivityDomainEventListener<br />도메인 이벤트 감청"]:::beNode
+    ORCH["ActivityEventOrchestrator<br />매퍼 레지스트리"]:::beNode
+    SINK["ActivitySink<br />(PosthogSink 등)"]:::sinkNode
     PH["PostHog API"]:::extNode
 
     FE       -->|"배치 POST"| API
@@ -115,35 +115,35 @@ flowchart TD
     subgraph FE["프론트엔드  ·  PWA / ActivityDispatcher"]
         direction TB
         UA(["사용자 행동"]):::trigger
-        TRACK["track(eventName, props)\n· allowlist 검증\n· 필수 속성 검증\n· 민감 속성 sanitize"]:::service
-        FE_DROP["이벤트 무시\n(로그만 출력)"]:::drop
-        FE_QUEUE[("localStorage 큐\nactivity:queue:v1\nActivityQueue")]:::storage
+        TRACK["track(eventName, props)<br />· allowlist 검증<br />· 필수 속성 검증<br />· 민감 속성 sanitize"]:::service
+        FE_DROP["이벤트 무시<br />(로그만 출력)"]:::drop
+        FE_QUEUE[("localStorage 큐<br />activity:queue:v1<br />ActivityQueue")]:::storage
         FE_FLUSH["flush()"]:::service
-        FE_RETRY["requeueFront(batch)\n지수 백오프\n3s → 6s → 12s … max 60s"]:::service
-        FE_BATCH_DROP["배치 폐기\n(재시도 불가)"]:::drop
-        FE_DISABLE["큐 비우기\n수집 비활성화"]:::drop
+        FE_RETRY["requeueFront(batch)<br />지수 백오프<br />3s → 6s → 12s … max 60s"]:::service
+        FE_BATCH_DROP["배치 폐기<br />(재시도 불가)"]:::drop
+        FE_DISABLE["큐 비우기<br />수집 비활성화"]:::drop
 
         UA          --> TRACK
         TRACK       -->|reject| FE_DROP
         TRACK       -->|pass| FE_QUEUE
-        FE_QUEUE    -->|"maxBatch 도달 · flush interval\n페이지 숨김 · 언로드"| FE_FLUSH
+        FE_QUEUE    -->|"maxBatch 도달 · flush interval<br />페이지 숨김 · 언로드"| FE_FLUSH
         FE_FLUSH    -->|"429 · 5xx · offline"| FE_RETRY
         FE_FLUSH    -->|"4xx (429 제외)"| FE_BATCH_DROP
         FE_FLUSH    -->|"CLIENT_TRANSPORT_BLOCKED"| FE_DISABLE
         FE_RETRY    --> FE_QUEUE
     end
 
-    FE_FLUSH -->|"POST /api/v1/analytics/events\nBearer · X-Anonymous-Id"| BE_CTRL
+    FE_FLUSH -->|"POST /api/v1/analytics/events<br />Bearer · X-Anonymous-Id"| BE_CTRL
 
     %% ── BE 수집 계층 ─────────────────────────────────────────────
     subgraph BE_INGEST["BE  ·  수집 계층 (Ingest)"]
         direction TB
-        BE_CTRL["ClientActivityIngestController\nPOST /api/v1/analytics/events"]:::service
+        BE_CTRL["ClientActivityIngestController<br />POST /api/v1/analytics/events"]:::service
         BE_SVC["ClientActivityIngestService"]:::service
-        ALLOW{"Allowlist 검증\n13개 이벤트명\n(AnalyticsIngestProperties)"}:::decision
+        ALLOW{"Allowlist 검증<br />13개 이벤트명<br />(AnalyticsIngestProperties)"}:::decision
         ALLOW_DROP["해당 이벤트 무시"]:::drop
-        RATE{"Rate Limit\n120 req/min per key\nCaffeine 슬라이딩 윈도우\nmember:{id} / anon:{id}"}:::decision
-        RATE_ERR["HTTP 429\nANALYTICS_RATE_LIMIT_EXCEEDED"]:::drop
+        RATE{"Rate Limit<br />120 req/min per key<br />Caffeine 슬라이딩 윈도우<br />member:{id} / anon:{id}"}:::decision
+        RATE_ERR["HTTP 429<br />ANALYTICS_RATE_LIMIT_EXCEEDED"]:::drop
 
         BE_CTRL --> BE_SVC
         BE_SVC  --> ALLOW
@@ -156,9 +156,9 @@ flowchart TD
     %% ── BE 저장 계층 ─────────────────────────────────────────────
     subgraph BE_PERSIST["BE  ·  저장 계층 (Persist)"]
         direction TB
-        STORE_SVC["UserActivityEventStoreService\n.store(event)"]:::service
-        JDBC["UserActivityEventJdbcRepository\nINSERT … ON CONFLICT event_id DO NOTHING"]:::service
-        DB_EVT[("user_activity_event\nPostgreSQL · JSONB\n멱등 저장 · event_id UNIQUE")]:::storage
+        STORE_SVC["UserActivityEventStoreService<br />.store(event)"]:::service
+        JDBC["UserActivityEventJdbcRepository<br />INSERT … ON CONFLICT event_id DO NOTHING"]:::service
+        DB_EVT[("user_activity_event<br />PostgreSQL · JSONB<br />멱등 저장 · event_id UNIQUE")]:::storage
 
         STORE_SVC --> JDBC
         JDBC      --> DB_EVT
@@ -167,23 +167,23 @@ flowchart TD
     %% ── Hook 체인 ────────────────────────────────────────────────
     DB_EVT -->|"저장 성공 · UserActivityStoredHook 체인"| H1 & H2
 
-    H1["Source Outbox Hook\nUserActivitySourceOutboxService\n.enqueue(event)"]:::hook
-    H2["Dispatch Outbox Hook\nUserActivityDispatchOutboxService\n.enqueue(event, POSTHOG)"]:::hook
+    H1["Source Outbox Hook<br />UserActivitySourceOutboxService<br />.enqueue(event)"]:::hook
+    H2["Dispatch Outbox Hook<br />UserActivityDispatchOutboxService<br />.enqueue(event, POSTHOG)"]:::hook
 
     H1 --> SRC_TBL
     H2 --> DSP_TBL
 
-    SRC_TBL[("user_activity_source_outbox\nstatus = PENDING  ·  event_id UNIQUE")]:::storage
-    DSP_TBL[("user_activity_dispatch_outbox\nstatus = PENDING\n(event_id, dispatch_target) UNIQUE")]:::storage
+    SRC_TBL[("user_activity_source_outbox<br />status = PENDING  ·  event_id UNIQUE")]:::storage
+    DSP_TBL[("user_activity_dispatch_outbox<br />status = PENDING<br />(event_id, dispatch_target) UNIQUE")]:::storage
 
     %% ── Source Outbox Replay ──────────────────────────────────────
     subgraph SRC_REPLAY["Source Outbox Replay  ·  UserActivityReplayService"]
         direction TB
         SRC_SCHED(["스케줄 태스크"]):::trigger
-        SRC_CAND["findReplayCandidates(limit)\nstatus IN (PENDING, FAILED)\nnext_retry_at IS NULL OR ≤ NOW()"]:::service
-        SRC_PUB["UserActivityMessageQueuePublisher\n.sink(event)"]:::service
-        SRC_OK["markPublished(eventId)\nstatus = PUBLISHED"]:::success
-        SRC_FAIL["markFailed(eventId, ex)\nretry_count++\nnext_retry_at = NOW() + 2^min(n,6) × 10s\nmax ≈ 640s"]:::drop
+        SRC_CAND["findReplayCandidates(limit)<br />status IN (PENDING, FAILED)<br />next_retry_at IS NULL OR ≤ NOW()"]:::service
+        SRC_PUB["UserActivityMessageQueuePublisher<br />.sink(event)"]:::service
+        SRC_OK["markPublished(eventId)<br />status = PUBLISHED"]:::success
+        SRC_FAIL["markFailed(eventId, ex)<br />retry_count++<br />next_retry_at = NOW() + 2^min(n,6) × 10s<br />max ≈ 640s"]:::drop
 
         SRC_SCHED --> SRC_CAND
         SRC_CAND  --> SRC_PUB
@@ -192,20 +192,20 @@ flowchart TD
     end
 
     SRC_TBL  --> SRC_SCHED
-    SRC_FAIL -->|"retry_count > 6"| SRC_DLQ[["DLQ 상당\nstatus = FAILED  ·  retry_count > 6\nUserActivitySourceOutboxSummary\n모니터링 알람"]]:::dlq
+    SRC_FAIL -->|"retry_count > 6"| SRC_DLQ[["DLQ 상당<br />status = FAILED  ·  retry_count > 6<br />UserActivitySourceOutboxSummary<br />모니터링 알람"]]:::dlq
     SRC_FAIL -.->|"다음 폴링 주기에 재처리"| SRC_CAND
-    SRC_OK   ==> MQ[("Kafka\nevt.activity.v1")]:::mq
+    SRC_OK   ==> MQ[("Kafka<br />evt.activity.v1")]:::mq
 
     %% ── Dispatch Outbox Dispatcher ───────────────────────────────
     subgraph DSP_DISPATCH["Dispatch Outbox Dispatcher  ·  1분 주기 · 배치 100건"]
         direction TB
         DSP_SCHED(["스케줄 태스크"]):::trigger
-        CB{"Circuit Breaker\nUserActivityDispatchCircuitBreaker"}:::decision
-        CB_SKIP["전송 전량 스킵\ncircuitOpen = true"]:::drop
-        DSP_CAND["findDispatchCandidates(POSTHOG, limit)\nstatus IN (PENDING, FAILED)\nnext_retry_at IS NULL OR ≤ NOW()"]:::service
-        DSP_SINK["UserActivityDispatchSink\n.dispatch(event)\n→ PostHog HTTP API"]:::service
-        DSP_OK["markDispatched(id)\nstatus = DISPATCHED\ncircuitBreaker.recordSuccess()"]:::success
-        DSP_FAIL["markFailed(id, ex)\nretry_count++  ·  circuitBreaker.recordFailure()\nnext_retry_at = NOW() + LEAST(600s, 10s × 2^min(n,10))"]:::drop
+        CB{"Circuit Breaker<br />UserActivityDispatchCircuitBreaker"}:::decision
+        CB_SKIP["전송 전량 스킵<br />circuitOpen = true"]:::drop
+        DSP_CAND["findDispatchCandidates(POSTHOG, limit)<br />status IN (PENDING, FAILED)<br />next_retry_at IS NULL OR ≤ NOW()"]:::service
+        DSP_SINK["UserActivityDispatchSink<br />.dispatch(event)<br />→ PostHog HTTP API"]:::service
+        DSP_OK["markDispatched(id)<br />status = DISPATCHED<br />circuitBreaker.recordSuccess()"]:::success
+        DSP_FAIL["markFailed(id, ex)<br />retry_count++  ·  circuitBreaker.recordFailure()<br />next_retry_at = NOW() + LEAST(600s, 10s × 2^min(n,10))"]:::drop
 
         DSP_SCHED --> CB
         CB        -->|"OPEN  ·  연속 5회 실패 → 1분 차단"| CB_SKIP
@@ -216,19 +216,19 @@ flowchart TD
     end
 
     DSP_TBL  --> DSP_SCHED
-    DSP_FAIL -->|"retry_count > 10  또는  Circuit OPEN"| DSP_DLQ[["DLQ 상당\nstatus = FAILED\nCircuit OPEN 시 자동 복구 대기\n또는 수동 재처리"]]:::dlq
+    DSP_FAIL -->|"retry_count > 10  또는  Circuit OPEN"| DSP_DLQ[["DLQ 상당<br />status = FAILED<br />Circuit OPEN 시 자동 복구 대기<br />또는 수동 재처리"]]:::dlq
     DSP_FAIL -.->|"다음 폴링 주기에 재처리"| DSP_CAND
-    DSP_OK   ==> POSTHOG["PostHog API\nhttps://app.posthog.com/capture/"]:::extapi
+    DSP_OK   ==> POSTHOG["PostHog API<br />https://app.posthog.com/capture/"]:::extapi
 
     %% ── 서버 도메인 이벤트 경로 ──────────────────────────────────
     subgraph DOMAIN["서버 도메인 이벤트 경로"]
         direction TB
         DE1(["ReviewCreatedEvent"]):::trigger
         DE2(["GroupMemberJoinedEvent"]):::trigger
-        LISTENER["ActivityDomainEventListener\n@TransactionalEventListener\nphase = AFTER_COMMIT"]:::service
+        LISTENER["ActivityDomainEventListener<br />@TransactionalEventListener<br />phase = AFTER_COMMIT"]:::service
         ORCH["ActivityEventOrchestrator"]:::service
-        MAPPER_REG["ActivityEventMapperRegistry\n도메인 이벤트 → ActivityEvent 변환"]:::service
-        ASINK["ActivitySink 체인\n(Source Outbox Sink · Dispatch Outbox Sink)"]:::hook
+        MAPPER_REG["ActivityEventMapperRegistry<br />도메인 이벤트 → ActivityEvent 변환"]:::service
+        ASINK["ActivitySink 체인<br />(Source Outbox Sink · Dispatch Outbox Sink)"]:::hook
 
         DE1 & DE2  --> LISTENER
         LISTENER   --> ORCH

@@ -17,6 +17,7 @@
 - [ERD 설계]([ERD]-ERD-설계서)
 - [API 명세서]([BE-‐-API]-API-명세서)
 - [스킬 스택]([Skill-Stack]-BE-기술-선정)
+- [병목/장애 탐색 마스터]([BE]-백엔드-병목-장애-예상지점-탐색-마스터-플랜)
 - [트러블슈팅](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE%5D-%ED%8A%B8%EB%9F%AC%EB%B8%94%EC%8A%88%ED%8C%85-%EB%A1%9C%EA%B7%B8)
 
 ### [Cloud Wiki](Cloud-Wiki)
@@ -41,6 +42,7 @@
 **장애 대응**
 - [HikariCP 커넥션 풀 고갈 장애](hikaricp-connection-pool-exhaustion)
 - [prod-ec2-caddy 인스턴스 상태 검사 실패 (snapd hang 연쇄 장애)]([Troubleshooting]-prod-ec2-caddy-인스턴스-상태-검사-실패-(snapd-hang-연쇄-장애))
+- [Redis 모니터링 지표 해석 가이드](Redis-모니터링-지표-해석-가이드)
 
 ### [AI Wiki](AI-Wiki)
 
