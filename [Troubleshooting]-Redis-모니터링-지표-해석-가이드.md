@@ -1,4 +1,4 @@
-# Redis 모니터링 지표 해석 가이드
+# [Troubleshooting] Redis 모니터링 지표 해석 가이드
 
 ## 전제
 - 첨부된 스크린샷 패널명은 Grafana 공개 템플릿 `Redis Dashboard for Prometheus Redis Exporter 1.x`(ID 763) 구성과 동일하다.

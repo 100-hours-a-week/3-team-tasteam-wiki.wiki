@@ -58,5 +58,5 @@ Get "http://host.docker.internal:18081/actuator/prometheus": EOF
 
 ## 7. 참고자료
 - 운영 런북: https://github.com/100-hours-a-week/3-team-tasteam-wiki.wiki/blob/master/[Runbook]-비동기-이벤트드리븐-관측-운영-가이드.md
-- Redis 모니터링 가이드: https://github.com/100-hours-a-week/3-team-tasteam-wiki.wiki/blob/master/Redis-모니터링-지표-해석-가이드.md
+- Redis 모니터링 가이드: https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-Redis-%EB%AA%A8%EB%8B%88%ED%84%B0%EB%A7%81-%EC%A7%80%ED%91%9C-%ED%95%B4%EC%84%9D-%EA%B0%80%EC%9D%B4%EB%93%9C
 - RDS 모니터링 가이드: https://github.com/100-hours-a-week/3-team-tasteam-wiki.wiki/blob/master/RDS-PostgreSQL-모니터링-장애-대응-가이드-DevOps.md
