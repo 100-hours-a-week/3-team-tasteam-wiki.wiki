@@ -1,4 +1,3 @@
-# [BE] 트러블슈팅 로그
 
 
 ### 검색 API 최적화 트러블슈팅 (2026-03-08) [링크](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EA%B2%80%EC%83%89-API-%EC%B5%9C%EC%A0%81%ED%99%94-%ED%8A%B8%EB%9F%AC%EB%B8%94%EC%8A%88%ED%8C%85-2026-03-08)
