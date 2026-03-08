@@ -1,8 +1,12 @@
 # [BE] 트러블슈팅 로그
 
 
-### 검색 API 최적화 - Hibernate 6 Spatial 함수와 병렬 트랜잭션 테스트 (2026-03-08) [링크](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EA%B2%80%EC%83%89-API-%EC%B5%9C%EC%A0%81%ED%99%94-Hibernate-6-Spatial-%ED%95%A8%EC%88%98%EC%99%80-%EB%B3%91%EB%A0%AC-%ED%8A%B8%EB%9E%9C%EC%9E%AD%EC%85%98-%ED%85%8C%EC%8A%A4%ED%8A%B8-2026-03-08)
-- Hibernate 6 Spatial 함수 반환 타입 처리와 병렬 조회 테스트 트랜잭션 분리 문제를 함께 정리한 문서.
+### Hibernate 6 JPQL에서 ST_DWithin geography predicate 처리 (2026-03-08) [링크](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-Hibernate-6-JPQL%EC%97%90%EC%84%9C-ST_DWithin-geography-predicate-%EC%B2%98%EB%A6%AC-2026-03-08)
+- Hibernate 6 JPQL이 `ST_DWithin(geography(...))` 를 boolean predicate로 인식하지 못하던 문제를 정리한 문서.
+- 정리한 사람: devon.woo (2026-03-08)
+
+### CompletableFuture 병렬 실행과 @Transactional 테스트 미커밋 데이터 조회 문제 (2026-03-08) [링크](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-CompletableFuture-%EB%B3%91%EB%A0%AC-%EC%8B%A4%ED%96%89%EA%B3%BC-Transactional-%ED%85%8C%EC%8A%A4%ED%8A%B8-%EB%AF%B8%EC%BB%A4%EB%B0%8B-%EB%8D%B0%EC%9D%B4%ED%84%B0-%EC%A1%B0%ED%9A%8C-%EB%AC%B8%EC%A0%9C-2026-03-08)
+- `CompletableFuture.supplyAsync` 병렬 실행이 `@Transactional` 테스트의 미커밋 데이터를 읽지 못하던 문제를 정리한 문서.
 - 정리한 사람: devon.woo (2026-03-08)
 
 ### STG 채팅 Redis Stream 구독 이상 - BUSYGROUP 반복, 스레드 급증, Hikari 풀 이상 (2026-03-08) [링크](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-STG-%EC%B1%84%ED%8C%85-Redis-Stream-%EA%B5%AC%EB%8F%85-%EC%9D%B4%EC%83%81-2026-03-08)
