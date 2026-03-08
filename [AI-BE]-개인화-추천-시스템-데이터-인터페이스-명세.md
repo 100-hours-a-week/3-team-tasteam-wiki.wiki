@@ -55,7 +55,8 @@ AI 서버는 다음을 수행하지 않는다.
 
 # 3. 전체 데이터 흐름
 
-<img width="4913" height="986" alt="mermaid-diagram (2)" src="https://github.com/user-attachments/assets/2cf6dc63-7e3b-4c3c-8e9e-1656bc8131dc" />
+<img alt="mermaid-diagram" src="https://github.com/user-attachments/assets/289894f7-33f3-4cb0-9a99-ff6374356e8f" />
+
 
 ---
 
