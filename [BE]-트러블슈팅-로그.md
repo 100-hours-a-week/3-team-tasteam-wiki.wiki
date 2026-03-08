@@ -1,6 +1,10 @@
 # [BE] 트러블슈팅 로그
 
 
+### 검색 API 최적화 - Hibernate 6 Spatial 함수와 병렬 트랜잭션 테스트 (2026-03-08) [링크](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EA%B2%80%EC%83%89-API-%EC%B5%9C%EC%A0%81%ED%99%94-Hibernate-6-Spatial-%ED%95%A8%EC%88%98%EC%99%80-%EB%B3%91%EB%A0%AC-%ED%8A%B8%EB%9E%9C%EC%9E%AD%EC%85%98-%ED%85%8C%EC%8A%A4%ED%8A%B8-2026-03-08)
+- Hibernate 6 Spatial 함수 반환 타입 처리와 병렬 조회 테스트 트랜잭션 분리 문제를 함께 정리한 문서.
+- 정리한 사람: devon.woo (2026-03-08)
+
 ### STG 채팅 Redis Stream 구독 이상 - BUSYGROUP 반복, 스레드 급증, Hikari 풀 이상 (2026-03-08) [링크](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-STG-%EC%B1%84%ED%8C%85-Redis-Stream-%EA%B5%AC%EB%8F%85-%EC%9D%B4%EC%83%81-2026-03-08)
 - STG 채팅 Redis Stream 구독 구조, BUSYGROUP 반복 예외, 스레드 급증 지표를 함께 추적한 문서.
 - 정리한 사람: devon.woo (2026-03-08)
