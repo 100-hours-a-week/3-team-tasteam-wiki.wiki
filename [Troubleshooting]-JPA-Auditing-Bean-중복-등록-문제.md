@@ -1,3 +1,4 @@
+# JPA Auditing Bean 중복 등록 문제
 
 ## 문제 상황
 
