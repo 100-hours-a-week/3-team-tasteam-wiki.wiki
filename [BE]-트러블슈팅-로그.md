@@ -13,8 +13,8 @@
 - `CompletableFuture.supplyAsync` 병렬 실행이 `@Transactional` 테스트의 미커밋 데이터를 읽지 못하던 문제를 정리한 문서.
 - 정리한 사람: Devon.woo(@ImGdevel) (2026-03-08)
 
-### STG 채팅 Redis Stream 구독 이상 - BUSYGROUP 반복, 스레드 급증, Hikari 풀 이상 (2026-03-08) [링크](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-STG-%EC%B1%84%ED%8C%85-Redis-Stream-%EA%B5%AC%EB%8F%85-%EC%9D%B4%EC%83%81-2026-03-08)
-- STG 채팅 Redis Stream 구독 구조, BUSYGROUP 반복 예외, 스레드 급증 지표를 함께 추적한 문서.
+### STG ChatStreamSubscriber 부팅 시 OOM: unable to create native thread (2026-03-08) [링크](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-STG-%EC%B1%84%ED%8C%85-Redis-Stream-%EA%B5%AC%EB%8F%85-%EC%9D%B4%EC%83%81-2026-03-08)
+- 기존 Flyway 원인 결론을 교체하고, 실제 원인이었던 ChatStreamSubscriber 부팅 시 native thread OOM 이슈를 기준으로 정리한 문서.
 - 정리한 사람: Devon.woo(@ImGdevel) (2026-03-08)
 
 ### 검색 API 병목 포인트 정리 [링크](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EA%B2%80%EC%83%89-API-%EB%B3%91%EB%AA%A9-%ED%8F%AC%EC%9D%B8%ED%8A%B8-%EC%A0%95%EB%A6%AC)
