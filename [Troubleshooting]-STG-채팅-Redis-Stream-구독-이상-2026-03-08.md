@@ -6,7 +6,7 @@
 - `2026-03-08 17:40 KST` 이후 `Hikari Total Connections`가 `10 -> 0`으로 내려갔고, `Acquire Time`은 `10s`에 붙었다.
 - 앱 로그에서는 아래 스케줄러 에러가 반복됐다.
 
-```text
+```shell
 Unexpected error occurred in scheduled task
 org.springframework.data.redis.RedisSystemException: Error in execution
 Caused by: io.lettuce.core.RedisBusyException: BUSYGROUP Consumer Group name already exists
