@@ -1,4 +1,4 @@
-# [Troubleshooting] STG ChatStreamSubscriber 부팅 시 OOM: unable to create native thread (2026-03-08)
+# [Troubleshooting] ChatStreamSubscriber 부팅 시 OOM: unable to create native thread (2026-03-08)
 
 ## 증상
 
