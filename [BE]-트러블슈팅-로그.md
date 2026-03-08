@@ -1,6 +1,5 @@
 # [BE] 트러블슈팅 로그
 
-BE 트러블슈팅 문서를 제목, 요약, 해결한 사람 기준으로 정리한 인덱스다.
 
 - [STG 채팅 Redis Stream 구독 이상 - BUSYGROUP 반복, 스레드 급증, Hikari 풀 이상 (2026-03-08)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-STG-%EC%B1%84%ED%8C%85-Redis-Stream-%EA%B5%AC%EB%8F%85-%EC%9D%B4%EC%83%81-2026-03-08)
   - STG 채팅 Redis Stream 구독 구조, BUSYGROUP 반복 예외, 스레드 급증 지표를 함께 추적한 문서.
