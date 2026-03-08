@@ -1,4 +1,3 @@
-# [Troubleshooting] STG 채팅 Redis Stream 구독 이상 - BUSYGROUP 반복, 스레드 급증, Hikari 풀 이상 (2026-03-08)
 
 ## 문제 상황
 - `2026-03-08 17:11 KST` 전후부터 JVM `Live Threads`가 `641 -> 2.26K`로 급증했다.
@@ -12,6 +11,11 @@ Unexpected error occurred in scheduled task
 org.springframework.data.redis.RedisSystemException: Error in execution
 Caused by: io.lettuce.core.RedisBusyException: BUSYGROUP Consumer Group name already exists
 ```
+<img width="1920" height="728" alt="스크린샷 2026-03-08 19 06 49" src="https://github.com/user-attachments/assets/e98d6eb9-d52c-4b72-b811-c59c43e4e584" />
+<img width="1911" height="696" alt="스크린샷 2026-03-08 19 06 40" src="https://github.com/user-attachments/assets/aed9d1fc-48b7-4423-95eb-e9c5f7821371" />
+
+
+
 
 - Heap, Old Gen, GC pause만 보면 즉시 OOM으로 무너진 패턴은 아니었다.
 
