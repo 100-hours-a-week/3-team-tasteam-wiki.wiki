@@ -39,11 +39,11 @@
 
 ### 채팅 프로필 이미지/이미지 메시지 URL 만료 이슈 [링크](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EC%B1%84%ED%8C%85-%ED%94%84%EB%A1%9C%ED%95%84-%EC%9D%B4%EB%AF%B8%EC%A7%80-%EC%9D%B4%EB%AF%B8%EC%A7%80-%EB%A9%94%EC%8B%9C%EC%A7%80-URL-%EB%A7%8C%EB%A3%8C-%EC%9D%B4%EC%8A%88)
 - 채팅 화면에서 프로필 이미지와 이미지 메시지 URL이 만료되어 재진입 시 깨지던 문제를 정리한 문서.
-- 해결한 사람: Sei (2026-02-22)
+- 해결한 사람: Sei.Jang(@Y0unse0) (2026-02-22)
 
 ### WebSocket/STOMP 채팅에서 Principal null 이슈 해결 [링크](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-WebSocket-STOMP-%EC%B1%84%ED%8C%85%EC%97%90%EC%84%9C-Principal-null-%EC%9D%B4%EC%8A%88-%ED%95%B4%EA%B2%B0)
 - WebSocket/STOMP 채팅 연결에서 인증 주체가 전달되지 않아 Principal이 null로 들어오던 문제를 해결한 문서.
-- 해결한 사람: Sei (2026-02-20)
+- 해결한 사람: Sei.Jang(@Y0unse0) (2026-02-20)
 
 ### 이미지 최적화 배치 작업 트러블슈팅 [링크](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EC%9D%B4%EB%AF%B8%EC%A7%80-%EC%B5%9C%EC%A0%81%ED%99%94-%EB%B0%B0%EC%B9%98-%EC%9E%91%EC%97%85-%ED%8A%B8%EB%9F%AC%EB%B8%94%EC%8A%88%ED%8C%85)
 - 기존 이미지를 스캔해 리사이즈와 WebP 변환을 수행하는 배치 작업 중 발생한 이슈를 정리한 문서.
@@ -127,4 +127,4 @@
 
 ### 이미지 업로드 500 에러 및 상세 조회 시 URL Null 반환 이슈 해결 [링크](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EC%9D%B4%EB%AF%B8%EC%A7%80-%EC%97%85%EB%A1%9C%EB%93%9C-500-%EC%97%90%EB%9F%AC-%EB%B0%8F-%EC%83%81%EC%84%B8-%EC%A1%B0%ED%9A%8C-%EC%8B%9C-URL-Null-%EB%B0%98%ED%99%98-%EC%9D%B4%EC%8A%88-%ED%95%B4%EA%B2%B0)
 - 이미지 업로드 API 연동 중 발생한 DB 제약 조건 오류와 상세 조회 시 URL 누락 문제를 함께 정리한 문서.
-- 해결한 사람: Sei (2026-02-10)
+- 해결한 사람: Sei.Jang(@Y0unse0) (2026-02-10)
