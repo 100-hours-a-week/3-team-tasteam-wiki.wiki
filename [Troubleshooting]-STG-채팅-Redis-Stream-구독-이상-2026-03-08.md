@@ -1,3 +1,4 @@
+# [Troubleshooting] STG 채팅 Redis Stream 구독 이상 - BUSYGROUP 반복, 스레드 급증, Hikari 풀 이상 (2026-03-08)
 
 ## 문제 상황
 - `2026-03-08 17:11 KST` 전후부터 JVM `Live Threads`가 `641 -> 2.26K`로 급증했다.
@@ -71,6 +72,29 @@ Caused by: io.lettuce.core.RedisBusyException: BUSYGROUP Consumer Group name alr
 - 이 구간은 별도 DB connectivity 문제이거나, 앱이 이미 자원 압박 상태에 들어간 뒤 pool 회복이 실패한 2차 증상일 가능성이 있다.
 - 현재까지는 채팅 Redis Stream 구독 구조 문제는 확인됐고, Hikari 이상은 별도 로그 확인이 더 필요하다.
 
+## 해결과정 2단계
+1. 추가 기동 실패 로그를 확보했다.
+2. 로그에서 공통적으로 아래 순서를 확인했다.
+   - `Migration of schema "public" to version "202602101130 - create subgroup favorite restaurant" failed`
+   - `Cannot resolve reference to bean 'jpaSharedEM_entityManagerFactory'`
+   - `Unable to start web server`
+3. 이 순서를 기준으로 보면 직접 기동 실패 원인은 Redis 스케줄러가 아니라 Flyway 마이그레이션 실패다.
+4. 문제 파일을 다시 대조했다.
+   - `V1__init.sql`에는 `subgroup_favorite_restaurant` 테이블이 이미 존재한다.
+   - `V202602101130__create_subgroup_favorite_restaurant.sql`은 기존 테이블 위에 `UNIQUE` 2개와 `FK` 3개를 뒤늦게 추가한다.
+   - `V202602101220__alter_subgroup_favorite_restaurant_soft_delete.sql`은 바로 다음 단계에서 그 `UNIQUE` 2개를 다시 내리고 최종 unique index를 `(member_id, restaurant_id, subgroup_id)` 기준으로 바꾼다.
+5. STG/PROD 설정은 `baseline-on-migrate: true`, `out-of-order: true`다.
+   - 늦게 추가된 `202602101130` migration이 이미 데이터가 쌓인 DB 위에서 뒤늦게 실행될 수 있다.
+6. 현재 가장 유력한 실패 조건은 운영 데이터가 `202602101130`의 중간 제약을 만족하지 않는 경우다.
+   - `(subgroup_id, restaurant_id)` 중복
+   - `(restaurant_id, member_id)` 중복
+   - `member`, `subgroup`, `restaurant` 중 하나를 참조하는 orphan 행
+7. 더미 데이터 삽입 코드도 같이 확인했다.
+   - `subgroup_favorite_restaurant` 삽입은 `ON CONFLICT DO NOTHING`을 사용한다.
+   - 하지만 당시 unique 제약이 없었다면 충돌 자체가 발생하지 않아 중복 행이 그대로 들어갈 수 있다.
+8. 정리하면 이번 추가 로그 기준 직접 장애는 Flyway다.
+   - Redis `BUSYGROUP` 반복과 thread/direct memory 급증은 별도 문제이거나, 같은 시간대에 겹친 2차 증상으로 분리해서 봐야 한다.
+
 ## 인과 관계
 ```mermaid
 flowchart LR
@@ -108,8 +132,36 @@ flowchart LR
   - `Failed to validate connection`
   - `PSQLException`
 
+운영 DB 확인 SQL:
+
+```sql
+select subgroup_id, restaurant_id, count(*)
+from subgroup_favorite_restaurant
+group by 1, 2
+having count(*) > 1;
+
+select restaurant_id, member_id, count(*)
+from subgroup_favorite_restaurant
+group by 1, 2
+having count(*) > 1;
+
+select sfr.*
+from subgroup_favorite_restaurant sfr
+left join member m on m.id = sfr.member_id
+where m.id is null;
+
+select sfr.*
+from subgroup_favorite_restaurant sfr
+left join subgroup s on s.id = sfr.subgroup_id
+left join restaurant r on r.id = sfr.restaurant_id
+where s.id is null or r.id is null;
+```
+
 ## 현재 판단
-- Spring 프로세스가 즉시 죽었다기보다, 채팅 Redis Stream 구독 구조 문제로 리소스가 비정상적으로 커지고 있었다.
-- `BUSYGROUP` 로그는 그 구조 위에서 반복된 스케줄러 에러다.
-- Hikari 이상은 같은 시간대에 겹친 추가 장애 신호로 보이지만, 최종 원인 확정은 아니다.
-- 우선순위는 `BUSYGROUP` 문자열 처리 보완보다, room 전체 선구독 구조를 줄이는 쪽이 더 크다.
+- 1차 진단에서는 채팅 Redis Stream 구독 구조와 `BUSYGROUP` 반복 예외를 주된 원인 후보로 봤다.
+- 2차 로그 확보 후 직접 기동 실패 원인은 Flyway `V202602101130` 마이그레이션 실패로 좁혀졌다.
+- 현재 가장 유력한 실제 데이터 원인은 `subgroup_favorite_restaurant`의 중복 행 또는 FK orphan 행이다.
+- Redis `BUSYGROUP` 로그와 thread/direct memory 급증은 여전히 별도 운영 이슈로 남아 있다.
+- 따라서 우선순위는 두 갈래다.
+  - 기동 복구: Flyway 실패 원인이 되는 운영 데이터 정합성 확인
+  - 구조 개선: room 전체 선구독 구조와 `BUSYGROUP` 예외 처리 보완
