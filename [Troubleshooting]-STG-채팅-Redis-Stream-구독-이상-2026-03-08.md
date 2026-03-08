@@ -165,3 +165,95 @@ where s.id is null or r.id is null;
 - 따라서 우선순위는 두 갈래다.
   - 기동 복구: Flyway 실패 원인이 되는 운영 데이터 정합성 확인
   - 구조 개선: room 전체 선구독 구조와 `BUSYGROUP` 예외 처리 보완
+
+## 복구 실행 절차
+### 1. 우선순위 분리
+- 기동 복구는 Flyway 실패를 먼저 다룬다.
+- Redis `BUSYGROUP` 반복과 thread/direct memory 급증은 기동 복구 이후 별도 후속 작업으로 분리한다.
+- 같은 시간대에 겹쳤더라도, 이번 추가 로그 기준 직접 기동 실패 원인은 `V202602101130`이다.
+
+### 2. 복구 전 고정
+- 반복 재기동과 자동 재배포를 먼저 멈춘다.
+- 운영 DB 스냅샷 또는 백업을 먼저 확보한다.
+- `flyway_schema_history` 상태를 먼저 캡처한다.
+
+```sql
+select installed_rank, version, description, success, installed_on
+from flyway_schema_history
+where version in ('202602101130', '202602101220')
+order by installed_rank;
+```
+
+### 3. 데이터 진단
+- 먼저 현재 데이터가 최종 코드 계약을 깨는지 확인한다.
+- 그 다음 `202602101130`의 중간 제약만 깨는지 확인한다.
+
+최종 코드 계약 기준 중복:
+
+```sql
+select member_id, subgroup_id, restaurant_id, count(*)
+from subgroup_favorite_restaurant
+where deleted_at is null
+group by 1, 2, 3
+having count(*) > 1;
+```
+
+중간 migration 기준 중복:
+
+```sql
+select subgroup_id, restaurant_id, count(*)
+from subgroup_favorite_restaurant
+group by 1, 2
+having count(*) > 1;
+
+select restaurant_id, member_id, count(*)
+from subgroup_favorite_restaurant
+group by 1, 2
+having count(*) > 1;
+```
+
+FK orphan 확인:
+
+```sql
+select sfr.*
+from subgroup_favorite_restaurant sfr
+left join member m on m.id = sfr.member_id
+where m.id is null;
+
+select sfr.*
+from subgroup_favorite_restaurant sfr
+left join subgroup s on s.id = sfr.subgroup_id
+left join restaurant r on r.id = sfr.restaurant_id
+where s.id is null or r.id is null;
+```
+
+### 4. 판정 기준
+- `(member_id, subgroup_id, restaurant_id)` 중복이 있으면 현재 코드 계약 기준으로도 데이터 정리가 필요하다.
+- FK orphan가 있으면 FK 추가 전에 orphan 정리가 먼저다.
+- `(subgroup_id, restaurant_id)` 또는 `(restaurant_id, member_id)` 중복만 있고 최종 3컬럼 중복은 없다면, 운영 데이터를 삭제해서 `202602101130`에 억지로 맞추는 것은 위험하다.
+- 이유:
+  - 현재 코드와 다음 migration(`202602101220`)의 최종 계약은 `(member_id, restaurant_id, subgroup_id)` unique이기 때문이다.
+  - `202602101130`의 두 `UNIQUE`는 중간 상태 제약으로 보이며, 현재 모델과 장기적으로 맞지 않는다.
+
+### 5. 권장 복구 경로
+- 권장 경로는 운영 데이터를 `202602101130`의 임시 제약에 맞추는 것이 아니라, 최종 코드 계약에 맞춰 복구하는 방식이다.
+- 기준은 아래와 같다.
+  - `deleted_at` 컬럼 존재
+  - 최종 unique index: `(member_id, restaurant_id, subgroup_id) WHERE deleted_at IS NULL`
+  - orphan 정리 후 필요한 FK 추가
+- 배포 브랜치에서는 `202602101130`와 `202602101220`가 현재 운영 DB에서도 실패하지 않도록 적용 전략을 함께 정리한다.
+- 선택지는 두 가지다.
+  - 권장: 두 migration의 운영 적용 경로를 final contract 기준 idempotent하게 교정한 핫픽스 배포
+  - 차선: 운영 DB를 final contract에 먼저 맞춘 뒤, 승인 하에 `flyway_schema_history` 정합화
+- 수동 `flyway_schema_history` 조작은 최후 수단으로 본다.
+
+### 6. 복구 후 검증
+- Flyway 로그에 `Migration failed`가 더 이상 나오지 않아야 한다.
+- 앱 기동 시 `entityManagerFactory` 생성 오류가 없어야 한다.
+- `/actuator/health`가 `UP`이어야 한다.
+- `subgroup_favorite_restaurant` 관련 중복/orphan 점검 SQL이 모두 비정상 건수 0이어야 한다.
+- 기동 복구 이후에는 별도 후속으로 Redis `BUSYGROUP` 반복과 thread/direct memory 급증 문제를 다시 본다.
+
+### 7. 후속 작업
+- `subgroup_favorite_restaurant` migration 경로는 중간 제약과 최종 제약이 어긋난 상태라, 운영 재현성과 가독성 기준으로 정리할 필요가 있다.
+- `out-of-order: true` 환경에서는 늦게 들어온 migration이 기존 운영 데이터에 다시 적용될 수 있으므로, 이후 migration은 중간 상태 제약보다 최종 계약 기준 idempotent SQL로 유지하는 편이 안전하다.
