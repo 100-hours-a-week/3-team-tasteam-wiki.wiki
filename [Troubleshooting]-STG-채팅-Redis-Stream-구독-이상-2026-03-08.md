@@ -1,0 +1,111 @@
+# [Troubleshooting] STG 채팅 Redis Stream 구독 이상 - BUSYGROUP 반복, 스레드 급증, Hikari 풀 이상 (2026-03-08)
+
+## 문제 상황
+- `2026-03-08 17:11 KST` 전후부터 JVM `Live Threads`가 `641 -> 2.26K`로 급증했다.
+- 같은 구간에 `Direct Buffer Memory`가 `43 MiB -> 152 MiB`, `Direct Buffer Count`가 `29 -> 55` 수준으로 늘었다.
+- CPU는 약 `0.12 core -> 0.5 core` 수준으로 올라갔고, `2 vCPU` 기준 `Load 1m`은 순간 `7.25`까지 치솟았다.
+- `2026-03-08 17:40 KST` 이후 `Hikari Total Connections`가 `10 -> 0`으로 내려갔고, `Acquire Time`은 `10s`에 붙었다.
+- 앱 로그에서는 아래 스케줄러 에러가 반복됐다.
+
+```text
+Unexpected error occurred in scheduled task
+org.springframework.data.redis.RedisSystemException: Error in execution
+Caused by: io.lettuce.core.RedisBusyException: BUSYGROUP Consumer Group name already exists
+```
+
+- Heap, Old Gen, GC pause만 보면 즉시 OOM으로 무너진 패턴은 아니었다.
+
+## 시간축
+- 로그 타임스탬프는 UTC로 출력된다. `2026-03-08 08:54:37 UTC`는 `2026-03-08 17:54:37 KST`다.
+- `08:11 UTC / 17:11 KST`
+  - JVM thread, direct buffer, CPU, load가 계단형으로 상승했다.
+- `08:40 UTC / 17:40 KST`
+  - Hikari pool total connection이 줄기 시작했고 acquire time이 급등했다.
+- `08:54 UTC / 17:54 KST`
+  - `BUSYGROUP Consumer Group name already exists` 예외가 스케줄러 에러로 확인됐다.
+
+## 확인된 원인 1. BUSYGROUP를 정상 케이스로 흡수하지 못함
+- 채팅 구독 경로는 consumer group 생성 시 `XGROUP CREATE`를 먼저 호출한다.
+- 이미 group이 있으면 Redis는 `BUSYGROUP`를 반환한다.
+- 현재 코드는 예외 메시지 문자열에 `BUSYGROUP`가 들어 있으면 무시하려고 작성되어 있다.
+- 실제 런타임에서는 바깥 예외가 `RedisSystemException("Error in execution")`로 감싸져 올라오고, `BUSYGROUP`는 내부 cause에 있다.
+- 결과적으로 정상적으로 무시돼야 할 케이스가 스케줄러 에러로 다시 던져진다.
+- 이 경로는 `30초 fixedDelay` 스케줄러에서 반복 호출된다.
+
+관련 코드:
+- `ChatStreamSubscriber.ensureGroupExists()`
+  - https://github.com/100-hours-a-week/3-team-Tasteam-be/blob/develop/app-api/src/main/java/com/tasteam/domain/chat/stream/ChatStreamSubscriber.java
+
+## 확인된 원인 2. 활성 방 전체를 선구독하는 구조가 thread/direct memory 급증과 맞물림
+- 앱 시작 시 `ChatStreamSubscriber.start()`가 `refreshSubscriptions()`를 바로 호출한다.
+- `refreshSubscriptions()`는 `deleted_at is null`인 `chat_room` 전체 ID를 조회한다.
+- 각 room마다 `container.receive(...)`로 Redis Stream subscription을 등록한다.
+- `StreamMessageListenerContainer`는 executor를 별도로 넣지 않으면 기본 executor를 사용한다.
+- Spring Data Redis 3.5.7 소스 기준 기본 executor는 `SimpleAsyncTaskExecutor`다.
+- 이 구조에서는 room 수만큼 장기 poll task가 생길 수 있고, active room이 많으면 thread/direct buffer가 room 수에 비례해 커질 수 있다.
+- `17:11 KST` 전후 지표에서 thread와 direct buffer가 동시에 계단형으로 튄 패턴은 이 구조와 잘 맞는다.
+
+관련 코드:
+- `ChatStreamSubscriber.start()`, `refreshSubscriptions()`, `registerRoomSubscription()`
+  - https://github.com/100-hours-a-week/3-team-Tasteam-be/blob/develop/app-api/src/main/java/com/tasteam/domain/chat/stream/ChatStreamSubscriber.java
+- `ChatRoomRepository.findActiveRoomIds()`
+  - https://github.com/100-hours-a-week/3-team-Tasteam-be/blob/develop/app-api/src/main/java/com/tasteam/domain/chat/repository/ChatRoomRepository.java
+- `ChatStreamConfig.chatStreamListenerContainer()`
+  - https://github.com/100-hours-a-week/3-team-Tasteam-be/blob/develop/app-api/src/main/java/com/tasteam/domain/chat/stream/ChatStreamConfig.java
+
+## 보조 확인 사항
+- `ChatStreamGroupNameProvider`는 앱 시작마다 랜덤 UUID를 붙여 consumer group 이름을 만든다.
+- 이번 `BUSYGROUP`의 직접 원인은 아니지만, 재기동이 반복되면 Redis에 이전 group이 누적될 수 있다.
+- 장기적으로는 group/consumer naming 전략도 운영 관점에서 다시 정리할 필요가 있다.
+
+관련 코드:
+- `ChatStreamGroupNameProvider`
+  - https://github.com/100-hours-a-week/3-team-Tasteam-be/blob/develop/app-api/src/main/java/com/tasteam/domain/chat/stream/ChatStreamGroupNameProvider.java
+
+## 추가 의심 지점
+- `17:40 KST` 이후 `Hikari Total Connections = 0`, `Acquire Time = 10s`는 `BUSYGROUP`만으로는 설명되지 않는다.
+- 이 구간은 별도 DB connectivity 문제이거나, 앱이 이미 자원 압박 상태에 들어간 뒤 pool 회복이 실패한 2차 증상일 가능성이 있다.
+- 현재까지는 채팅 Redis Stream 구독 구조 문제는 확인됐고, Hikari 이상은 별도 로그 확인이 더 필요하다.
+
+## 인과 관계
+```mermaid
+flowchart LR
+    A["활성 chat_room 전체 조회"] --> B["room별 Redis Stream 구독 등록"]
+    B --> C["기본 SimpleAsyncTaskExecutor 사용"]
+    C --> D["subscription마다 장기 poll task 생성"]
+    D --> E["Live Threads / Direct Buffer 증가"]
+    E --> F["CPU / Load 상승"]
+
+    G["기존 consumer group 존재"] --> H["XGROUP CREATE 재호출"]
+    H --> I["RedisSystemException wrapper"]
+    I --> J["BUSYGROUP cause 누락"]
+    J --> K["30초 주기 scheduled error 반복"]
+
+    E --> L["앱 자원 압박"]
+    L --> M["Hikari total 0 / acquire 10s"]
+
+    classDef primary fill:#f8fafc,stroke:#334155,color:#0f172a,stroke-width:1px
+    classDef accent fill:#dbeafe,stroke:#1d4ed8,color:#1e3a8a,stroke-width:1px
+    classDef note fill:#eff6ff,stroke:#60a5fa,color:#1e3a8a,stroke-dasharray:3 2
+
+    class A,B,C,D,G,H,I,J,K primary
+    class E,F accent
+    class L,M note
+```
+
+## 다음 확인
+- DB에서 활성 chat room 수 확인
+  - `select count(*) from chat_room where deleted_at is null;`
+- 문제 시간대 thread dump 확인
+  - `StreamPollTask`, `SimpleAsyncTaskExecutor`, `lettuce`, `epoll` 관련 thread 수 확인
+- `17:40 KST ~ 17:50 KST` 애플리케이션 로그 추가 확인
+  - `HikariPool`
+  - `Connection is not available`
+  - `Failed to validate connection`
+  - `PSQLException`
+
+## 현재 판단
+- Spring 프로세스가 즉시 죽었다기보다, 채팅 Redis Stream 구독 구조 문제로 리소스가 비정상적으로 커지고 있었다.
+- `BUSYGROUP` 로그는 그 구조 위에서 반복된 스케줄러 에러다.
+- Hikari 이상은 같은 시간대에 겹친 추가 장애 신호로 보이지만, 최종 원인 확정은 아니다.
+- 우선순위는 `BUSYGROUP` 문자열 처리 보완보다, room 전체 선구독 구조를 줄이는 쪽이 더 크다.
