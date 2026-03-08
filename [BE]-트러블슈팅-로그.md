@@ -1,6 +1,10 @@
 # [BE] 트러블슈팅 로그
 
 
+### 검색 API 최적화 트러블슈팅 (2026-03-08) [링크](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EA%B2%80%EC%83%89-API-%EC%B5%9C%EC%A0%81%ED%99%94-%ED%8A%B8%EB%9F%AC%EB%B8%94%EC%8A%88%ED%8C%85-2026-03-08)
+- Hibernate 6 Spatial 함수 처리와 병렬 트랜잭션 테스트 이슈를 한 문서로 정리한 트러블슈팅 기록.
+- 정리한 사람: Devon.woo(@ImGdevel) (2026-03-08)
+
 ### Hibernate 6 JPQL에서 ST_DWithin geography predicate 처리 (2026-03-08) [링크](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-Hibernate-6-JPQL%EC%97%90%EC%84%9C-ST_DWithin-geography-predicate-%EC%B2%98%EB%A6%AC-2026-03-08)
 - Hibernate 6 JPQL이 `ST_DWithin(geography(...))` 를 boolean predicate로 인식하지 못하던 문제를 정리한 문서.
 - 정리한 사람: Devon.woo(@ImGdevel) (2026-03-08)
