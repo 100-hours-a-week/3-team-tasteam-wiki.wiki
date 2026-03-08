@@ -1,4 +1,4 @@
-# [Troubleshooting] ChatStreamSubscriber 부팅 시 OOM: unable to create native thread (2026-03-08)
+# ChatStreamSubscriber 부팅 시 OOM: unable to create native thread
 
 ## 증상
 
@@ -38,6 +38,10 @@ Spring 빈 초기화 단계 (@PostConstruct)
 ### 문제 3: 단일 방 실패가 전체 구독 루프를 중단
 
 `refreshSubscriptions()` 루프에 예외 격리가 없어서, 한 채팅방의 `ensureGroupExists` 실패(BUSYGROUP 외 예외)가 나머지 방 등록 전체를 막았다.
+
+### 문제 4: executor 생명주기 미관리 (추가 발견)
+
+`Executors.newFixedThreadPool(4)`로 생성한 스레드풀은 Spring이 관리하지 않아, 컨테이너 종료 시(`@PreDestroy` / JVM shutdown) 스레드가 정리되지 않고 잔류한다. 이로 인해 graceful shutdown이 지연되거나 프로세스가 행(hang) 상태에 빠질 수 있다.
 
 ## 조치 (2026-03-08)
 
@@ -79,13 +83,25 @@ for (Long roomId : currentRoomIds) {
 
 한 방의 Redis/DB 오류가 나머지 방 등록을 막지 않는다. 실패한 방은 30초 후 `@Scheduled` 재시도로 복구된다.
 
-### 3. `StreamMessageListenerContainer`에 bounded executor 설정
+### 3. `StreamMessageListenerContainer`에 Spring 관리 executor 설정
 
 ```java
+// 변경 전 — Spring이 생명주기를 관리하지 않아 컨테이너 종료 시 스레드 누수
 .executor(Executors.newFixedThreadPool(4))
+
+// 변경 후 — Spring이 destroyMethod=shutdown으로 관리
+@Bean(destroyMethod = "shutdown")
+public ThreadPoolTaskExecutor chatStreamExecutor() {
+    ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+    executor.setCorePoolSize(4);
+    executor.setMaxPoolSize(4);
+    executor.setThreadNamePrefix("chat-stream-");
+    executor.initialize();
+    return executor;
+}
 ```
 
-기본 unbounded executor 대신 4개 고정 스레드로 폴링을 처리한다. 채팅방 수에 관계없이 스레드 수가 증가하지 않는다.
+`Executors.newFixedThreadPool`은 Spring 컨텍스트가 종료될 때 자동으로 정리되지 않는다. `ThreadPoolTaskExecutor`를 별도 `@Bean`으로 등록하고 `destroyMethod = "shutdown"`을 지정하면 컨테이너 종료 시 스레드풀이 안전하게 종료된다.
 
 ### 4. Dockerfile에 JVM 플래그 추가
 
@@ -113,5 +129,6 @@ ENTRYPOINT ["java", \
 
 - `@PostConstruct`에서 DB 쿼리·외부 연결·대량 스레드 생성 금지. 인프라 의존 초기화는 `ApplicationReadyEvent` 또는 `SmartLifecycle`로 이동.
 - `StreamMessageListenerContainer` 생성 시 항상 bounded executor 명시.
+- executor는 반드시 Spring `@Bean`으로 등록하고 `destroyMethod = "shutdown"` 지정. `Executors.newFixedThreadPool` 직접 사용 금지.
 - 루프 내 외부 자원(DB, Redis) 접근은 반드시 방별 예외 격리 적용.
 - 컨테이너 배포 시 `-XX:+UseContainerSupport` + `-Xss256k` 기본 포함.
