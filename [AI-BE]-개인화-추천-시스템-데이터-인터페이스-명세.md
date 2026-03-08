@@ -1,3 +1,24 @@
+# 목차
+
+* [[1. 문서 목적](https://chatgpt.com/c/69abd11c-9720-83a6-b709-c35cb14394f1#1-%EB%AC%B8%EC%84%9C-%EB%AA%A9%EC%A0%81)](#1-문서-목적)
+* [[2. 시스템 역할 정의](https://chatgpt.com/c/69abd11c-9720-83a6-b709-c35cb14394f1#2-%EC%8B%9C%EC%8A%A4%ED%85%9C-%EC%97%AD%ED%95%A0-%EC%A0%95%EC%9D%98)](#2-시스템-역할-정의)
+
+  * [[API 서버 책임](https://chatgpt.com/c/69abd11c-9720-83a6-b709-c35cb14394f1#api-%EC%84%9C%EB%B2%84-%EC%B1%85%EC%9E%84)](#api-서버-책임)
+  * [[AI 서버 책임](https://chatgpt.com/c/69abd11c-9720-83a6-b709-c35cb14394f1#ai-%EC%84%9C%EB%B2%84-%EC%B1%85%EC%9E%84)](#ai-서버-책임)
+* [[3. 전체 데이터 흐름](https://chatgpt.com/c/69abd11c-9720-83a6-b709-c35cb14394f1#3-%EC%A0%84%EC%B2%B4-%EB%8D%B0%EC%9D%B4%ED%84%B0-%ED%9D%90%EB%A6%84)](#3-전체-데이터-흐름)
+* [[4. Raw Data 계약](https://chatgpt.com/c/69abd11c-9720-83a6-b709-c35cb14394f1#4-raw-data-%EA%B3%84%EC%95%BD)](#4-raw-data-계약)
+
+  * [[4-1. 사용자 행동 이벤트](https://chatgpt.com/c/69abd11c-9720-83a6-b709-c35cb14394f1#4-1-%EC%82%AC%EC%9A%A9%EC%9E%90-%ED%96%89%EB%8F%99-%EC%9D%B4%EB%B2%A4%ED%8A%B8)](#4-1-사용자-행동-이벤트)
+  * [[4-2. 음식점 데이터](https://chatgpt.com/c/69abd11c-9720-83a6-b709-c35cb14394f1#4-2-%EC%9D%8C%EC%8B%9D%EC%A0%90-%EB%8D%B0%EC%9D%B4%ED%84%B0)](#4-2-음식점-데이터)
+  * [[4-3. 메뉴 집계 데이터](https://chatgpt.com/c/69abd11c-9720-83a6-b709-c35cb14394f1#4-3-%EB%A9%94%EB%89%B4-%EC%A7%91%EA%B3%84-%EB%8D%B0%EC%9D%B4%ED%84%B0)](#4-3-메뉴-집계-데이터)
+* [[5. 추천 결과 계약](https://chatgpt.com/c/69abd11c-9720-83a6-b709-c35cb14394f1#5-%EC%B6%94%EC%B2%9C-%EA%B2%B0%EA%B3%BC-%EA%B3%84%EC%95%BD)](#5-추천-결과-계약)
+* [[6. 추천 결과 Import 계약](https://chatgpt.com/c/69abd11c-9720-83a6-b709-c35cb14394f1#6-%EC%B6%94%EC%B2%9C-%EA%B2%B0%EA%B3%BC-import-%EA%B3%84%EC%95%BD)](#6-추천-결과-import-계약)
+* [[7. 모델 버전 관리](https://chatgpt.com/c/69abd11c-9720-83a6-b709-c35cb14394f1#7-%EB%AA%A8%EB%8D%B8-%EB%B2%84%EC%A0%84-%EA%B4%80%EB%A6%AC)](#7-모델-버전-관리)
+* [[8. 추천 조회](https://chatgpt.com/c/69abd11c-9720-83a6-b709-c35cb14394f1#8-%EC%B6%94%EC%B2%9C-%EC%A1%B0%ED%9A%8C)](#8-추천-조회)
+* [[9. 추가 논의가 필요한 사항](https://chatgpt.com/c/69abd11c-9720-83a6-b709-c35cb14394f1#9-%EC%B6%94%EA%B0%80-%EB%85%BC%EC%9D%98%EA%B0%80-%ED%95%84%EC%9A%94%ED%95%9C-%EC%82%AC%ED%95%AD)](#9-추가-논의가-필요한-사항)
+
+---
+
 # 1. 문서 목적
 
 본 문서는 **개인화 음식점 추천 시스템에서 AI 서버와 API 서버 간의 역할과 데이터 교환 방식**을 정의한다.
