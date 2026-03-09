@@ -2,9 +2,15 @@
 
 ---
 
-## Frontend [Wiki](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/Frontend-Wiki) [Repo](https://github.com/100-hours-a-week/3-team-Tasteam-fe)
+## Frontend
+- **Wiki**: [Frontend Wiki](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/Frontend-Wiki)
+- **Repo**: [Frontend Repository](https://github.com/100-hours-a-week/3-team-Tasteam-fe)
 
-## Backend [Wiki](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/Backend-Wiki) [Repo](https://github.com/100-hours-a-week/3-team-tasteam-be)
+---
+
+## Backend
+- **Wiki**: [Backend Wiki](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/Backend-Wiki)
+- **Repo**: [Backend Repository](https://github.com/100-hours-a-week/3-team-tasteam-be)
 - [Backend Workspace](Backend-Workspace)
 - [컨벤션]([BE]-Code-스타일-컨벤션)
 - [ERD 설계]([ERD]-ERD-설계서)
@@ -12,7 +18,11 @@
 - [스킬 스택]([Skill-Stack]-BE-기술-선정)
 - [트러블슈팅](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE%5D-%ED%8A%B8%EB%9F%AC%EB%B8%94%EC%8A%88%ED%8C%85-%EB%A1%9C%EA%B7%B8)
 
-## Cloud [Wiki](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/Cloud-Wiki) [Repo](https://github.com/100-hours-a-week/3-team-Tasteam-cloud)
+---
+
+## Cloud
+- **Wiki**: [Cloud Wiki](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/Cloud-Wiki)
+- **Repo**: [Cloud Repository](https://github.com/100-hours-a-week/3-team-Tasteam-cloud)
 **설계**
 - [Big Bang & 수작업 배포](Big-Bang-방식-&-수작업-배포-설계)
 - [CI 파이프라인 구축](CI(지속적-통합)-파이프라인-구축-설계)
@@ -36,7 +46,11 @@
 - [prod-ec2-caddy 인스턴스 상태 검사 실패 (snapd hang 연쇄 장애)]([Troubleshooting]-prod-ec2-caddy-인스턴스-상태-검사-실패-(snapd-hang-연쇄-장애))
 
 
-## AI [Wiki](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/AI-Wiki) [Repo](https://github.com/100-hours-a-week/3-team-tasteam-ai)
+---
+
+## AI
+- **Wiki**: [AI Wiki](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/AI-Wiki)
+- **Repo**: [AI Repository](https://github.com/100-hours-a-week/3-team-tasteam-ai)
 
 **설계**
 - [서비스 아키텍처 모듈화]([AI]-서비스-아키텍처-모듈화)
