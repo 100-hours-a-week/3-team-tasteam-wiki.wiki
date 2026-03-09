@@ -1,4 +1,19 @@
-# [Troubleshooting] CompletableFuture 병렬 실행과 @Transactional 테스트 미커밋 데이터 조회 문제 (2026-03-08)
+| 항목 | 내용 |
+|---|---|
+| 문서 제목 | 비동기 테스트 미커밋 데이터 조회 문제 |
+| 문서 목적 | 검색 API 병렬 조회를 `CompletableFuture.supplyAsync`로 분리한 뒤, `@Transactional` 통합 테스트에서 저장 직후 데이터가 조회되지 않던 문제를 기록한다. |
+| 책임자 | Devon.woo(@ImGdevel) |
+| 최초 작성일 | 2026.03.08 |
+| 최종 수정일 | 2026.03.08 |
+| 문서 버전 | v1.1 |
+
+<br>
+
+---
+
+<br>
+
+# 비동기 테스트 미커밋 데이터 조회 문제
 
 검색 API 병렬 조회를 `CompletableFuture.supplyAsync`로 분리한 뒤, `@Transactional` 통합 테스트에서 저장 직후 데이터가 조회되지 않던 문제를 기록한다.
 
@@ -90,3 +105,15 @@ flowchart TB
 - `Runnable::run` Executor는 비동기 병렬 실행의 이점을 제거한다. 테스트 전용으로만 사용해야 한다.
 - 실제로 병렬 성능이 필요한 통합 테스트라면 `@Transactional` 을 제거하고 `@BeforeEach`, `@AfterEach` 에서 명시적으로 커밋과 정리를 수행해야 한다.
 - 이 패턴(`@ConditionalOnMissingBean` + 테스트 오버라이드)은 Executor 외에 `Clock`, `IdGenerator` 같은 인프라 빈을 테스트에서 교체할 때도 동일하게 적용할 수 있다.
+
+<br>
+
+---
+
+<br>
+
+## 변경이력
+
+| 버전 | 일자 | 작성자 | 변경 내역 | 비고 |
+|---|---|---|---|---|
+| v1.1 | 2026.03.08 | Devon.woo - BE | 문서 템플릿(헤더/하단) 반영 및 제목 간소화 | - |

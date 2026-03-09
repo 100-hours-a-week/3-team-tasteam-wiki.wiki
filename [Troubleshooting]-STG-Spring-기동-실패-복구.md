@@ -1,4 +1,19 @@
-# [Troubleshooting] STG Spring 기동 실패 - 빈 충돌과 순환 의존 (2026-03-07)
+| 항목 | 내용 |
+|---|---|
+| 문서 제목 | STG Spring 기동 실패 복구 |
+| 문서 목적 | 해당 트러블슈팅 이슈의 원인과 해결 과정을 기록한다. |
+| 책임자 | Devon.woo(@ImGdevel) |
+| 최초 작성일 | 2026.03.07 |
+| 최종 수정일 | 2026.03.07 |
+| 문서 버전 | v1.1 |
+
+<br>
+
+---
+
+<br>
+
+# STG Spring 기동 실패 복구
 
 ## 1. 어떤 문제가 외부적으로 발생했는지
 - STG 앱 컨테이너 2개(`18080`, `18081`)가 기동 직후 `Exited (1)`로 종료됨.
@@ -75,3 +90,15 @@ No default constructor found
 - 비동기 설계 문서: https://github.com/100-hours-a-week/3-team-tasteam-wiki.wiki/blob/master/[BE]-비동기-설계-테크-스펙-초안.md
 - 이벤트드리븐 설계 문서: https://github.com/100-hours-a-week/3-team-tasteam-wiki.wiki/blob/master/[Tech-Specs]-이벤트-드리븐-아키텍처-설계.md
 - 비동기 아키텍처 문서: https://github.com/100-hours-a-week/3-team-tasteam-wiki.wiki/blob/master/[Tech-Specs]-비동기(Async)-아키택처-설계.md
+
+<br>
+
+---
+
+<br>
+
+## 변경이력
+
+| 버전 | 일자 | 작성자 | 변경 내역 | 비고 |
+|---|---|---|---|---|
+| v1.1 | 2026.03.07 | Devon.woo - BE | 문서 템플릿(헤더/하단) 반영 및 제목 간소화 | - |

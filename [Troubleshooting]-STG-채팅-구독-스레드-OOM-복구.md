@@ -1,4 +1,21 @@
-# ChatStreamSubscriber 부팅 시 OOM: unable to create native thread
+| 항목 | 내용 |
+|---|---|
+| 문서 제목 | STG 채팅 구독 스레드 OOM 복구 |
+| 문서 목적 | 요약: STG ChatStreamSubscriber 부팅 시 OOM: unable to create native thread |
+| 책임자 | Devon.woo(@ImGdevel) |
+| 최초 작성일 | 2026.03.08 |
+| 최종 수정일 | 2026.03.08 |
+| 문서 버전 | v1.1 |
+
+<br>
+
+---
+
+<br>
+
+# STG 채팅 구독 스레드 OOM 복구
+
+요약: STG ChatStreamSubscriber 부팅 시 OOM: unable to create native thread
 
 ## 증상
 
@@ -132,3 +149,15 @@ ENTRYPOINT ["java", \
 - executor는 반드시 Spring `@Bean`으로 등록하고 `destroyMethod = "shutdown"` 지정. `Executors.newFixedThreadPool` 직접 사용 금지.
 - 루프 내 외부 자원(DB, Redis) 접근은 반드시 방별 예외 격리 적용.
 - 컨테이너 배포 시 `-XX:+UseContainerSupport` + `-Xss256k` 기본 포함.
+
+<br>
+
+---
+
+<br>
+
+## 변경이력
+
+| 버전 | 일자 | 작성자 | 변경 내역 | 비고 |
+|---|---|---|---|---|
+| v1.1 | 2026.03.08 | Devon.woo - BE | 문서 템플릿(헤더/하단) 반영 및 제목 간소화 | - |

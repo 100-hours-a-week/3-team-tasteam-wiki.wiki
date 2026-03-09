@@ -1,4 +1,19 @@
-# [Troubleshooting] STG User Activity Dispatch Outbox 스키마 불일치 복구 (2026-03-07)
+| 항목 | 내용 |
+|---|---|
+| 문서 제목 | STG User Activity Outbox 스키마 불일치 복구 |
+| 문서 목적 | 해당 트러블슈팅 이슈의 원인과 해결 과정을 기록한다. |
+| 책임자 | Devon.woo(@ImGdevel) |
+| 최초 작성일 | 2026.03.07 |
+| 최종 수정일 | 2026.03.07 |
+| 문서 버전 | v1.1 |
+
+<br>
+
+---
+
+<br>
+
+# STG User Activity Outbox 스키마 불일치 복구
 
 ## 1. 어떤 문제가 외부적으로 발생했는지
 - 앱은 기동되더라도 User Activity Dispatch 관련 메트릭 수집 로그에서 예외가 반복.
@@ -54,3 +69,15 @@ column "dispatch_target" does not exist
 - Flyway 가이드: https://github.com/100-hours-a-week/3-team-tasteam-wiki.wiki/blob/master/[Tech-Specs]-Flyway-사용-가이드.md
 - Flyway 컨벤션: https://github.com/100-hours-a-week/3-team-tasteam-wiki.wiki/blob/master/[Tech-Specs]-Flyway-컨벤션.md
 - 사용자 이벤트 구현 현황: https://github.com/100-hours-a-week/3-team-tasteam-wiki.wiki/blob/master/[Tech-Specs]-사용자-이벤트-수집(User-Activity)-구현-현황.md
+
+<br>
+
+---
+
+<br>
+
+## 변경이력
+
+| 버전 | 일자 | 작성자 | 변경 내역 | 비고 |
+|---|---|---|---|---|
+| v1.1 | 2026.03.07 | Devon.woo - BE | 문서 템플릿(헤더/하단) 반영 및 제목 간소화 | - |

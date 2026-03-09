@@ -1,4 +1,19 @@
-# [Troubleshooting] SearchQueryRepositoryTest 트러블슈팅 로그 - 2026-02-08
+| 항목 | 내용 |
+|---|---|
+| 문서 제목 | SearchQueryRepositoryTest 쿼리 타입 오류 정리 |
+| 문서 목적 | 해당 트러블슈팅 이슈의 원인과 해결 과정을 기록한다. |
+| 책임자 | Devon.woo(@ImGdevel) |
+| 최초 작성일 | 2026.02.08 |
+| 최종 수정일 | 2026.02.08 |
+| 문서 버전 | v1.1 |
+
+<br>
+
+---
+
+<br>
+
+# SearchQueryRepositoryTest 쿼리 타입 오류 정리
 
 ## 1) `%` 연산자 오류 (mod)
 - **증상**: `FunctionArgumentException: Parameter 1 of function 'mod()' has type 'INTEGER'`
@@ -21,3 +36,15 @@
 ## 4) 재실행 결과
 - **테스트**: `./gradlew :app-api:test --tests com.tasteam.domain.search.repository.SearchQueryRepositoryTest`
 - **결과**: BUILD SUCCESSFUL
+
+<br>
+
+---
+
+<br>
+
+## 변경이력
+
+| 버전 | 일자 | 작성자 | 변경 내역 | 비고 |
+|---|---|---|---|---|
+| v1.1 | 2026.02.08 | Devon.woo - BE | 문서 템플릿(헤더/하단) 반영 및 제목 간소화 | - |

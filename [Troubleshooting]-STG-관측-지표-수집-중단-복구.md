@@ -1,4 +1,19 @@
-# [Troubleshooting] STG 관측 대시보드 무지표 - Grafana/Prometheus 연동 복구 (2026-03-07)
+| 항목 | 내용 |
+|---|---|
+| 문서 제목 | STG 관측 지표 수집 중단 복구 |
+| 문서 목적 | 해당 트러블슈팅 이슈의 원인과 해결 과정을 기록한다. |
+| 책임자 | Devon.woo(@ImGdevel) |
+| 최초 작성일 | 2026.03.07 |
+| 최종 수정일 | 2026.03.07 |
+| 문서 버전 | v1.1 |
+
+<br>
+
+---
+
+<br>
+
+# STG 관측 지표 수집 중단 복구
 
 ## 1. 어떤 문제가 외부적으로 발생했는지
 - Grafana 대시보드는 로드되지만 주요 패널이 비어 보임.
@@ -60,3 +75,15 @@ Get "http://host.docker.internal:18081/actuator/prometheus": EOF
 - 운영 런북: https://github.com/100-hours-a-week/3-team-tasteam-wiki.wiki/blob/master/[Runbook]-비동기-이벤트드리븐-관측-운영-가이드.md
 - Redis 모니터링 가이드: https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-Redis-%EB%AA%A8%EB%8B%88%ED%84%B0%EB%A7%81-%EC%A7%80%ED%91%9C-%ED%95%B4%EC%84%9D-%EA%B0%80%EC%9D%B4%EB%93%9C
 - RDS 모니터링 가이드: https://github.com/100-hours-a-week/3-team-tasteam-wiki.wiki/blob/master/RDS-PostgreSQL-모니터링-장애-대응-가이드-DevOps.md
+
+<br>
+
+---
+
+<br>
+
+## 변경이력
+
+| 버전 | 일자 | 작성자 | 변경 내역 | 비고 |
+|---|---|---|---|---|
+| v1.1 | 2026.03.07 | Devon.woo - BE | 문서 템플릿(헤더/하단) 반영 및 제목 간소화 | - |

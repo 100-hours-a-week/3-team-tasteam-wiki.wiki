@@ -1,4 +1,19 @@
-# [Troubleshooting] Hibernate 6 JPQL에서 ST_DWithin geography predicate 처리 (2026-03-08)
+| 항목 | 내용 |
+|---|---|
+| 문서 제목 | Hibernate 6 ST_DWithin 조건식 처리 문제 |
+| 문서 목적 | 검색 API 반경 필터를 JPQL과 QueryDSL로 구성하는 과정에서 Hibernate 6이 `ST_DWithin(geography(...))` 호출을 boolean predicate로 해석하지 못한 문제를 기록한다. |
+| 책임자 | Devon.woo(@ImGdevel) |
+| 최초 작성일 | 2026.03.08 |
+| 최종 수정일 | 2026.03.08 |
+| 문서 버전 | v1.1 |
+
+<br>
+
+---
+
+<br>
+
+# Hibernate 6 ST_DWithin 조건식 처리 문제
 
 검색 API 반경 필터를 JPQL과 QueryDSL로 구성하는 과정에서 Hibernate 6이 `ST_DWithin(geography(...))` 호출을 boolean predicate로 해석하지 못한 문제를 기록한다.
 
@@ -68,3 +83,15 @@ private BooleanExpression distanceFilter(QRestaurant r, Double latitude, Double 
 | `CASE WHEN ST_DWithin(...) THEN 1 ELSE 0 END` + `.eq(1)` | 정상 동작 |
 
 Hibernate 6 JPQL에서 PostGIS 공간 함수를 boolean 조건으로 사용하려면 `FunctionContributor` SPI로 함수를 등록하거나 INTEGER 래핑을 통해 우회해야 한다.
+
+<br>
+
+---
+
+<br>
+
+## 변경이력
+
+| 버전 | 일자 | 작성자 | 변경 내역 | 비고 |
+|---|---|---|---|---|
+| v1.1 | 2026.03.08 | Devon.woo - BE | 문서 템플릿(헤더/하단) 반영 및 제목 간소화 | - |
