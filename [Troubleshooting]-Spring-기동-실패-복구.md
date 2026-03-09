@@ -1,6 +1,6 @@
 | 항목 | 내용 |
 |---|---|
-| 문서 제목 | STG Spring 기동 실패 복구 |
+| 문서 제목 | Spring 기동 실패 복구 |
 | 문서 목적 | 해당 트러블슈팅 이슈의 원인과 해결 과정을 기록한다. |
 | 책임자 | Devon.woo(@ImGdevel) |
 | 최초 작성일 | 2026.03.07 |
@@ -13,10 +13,10 @@
 
 <br>
 
-# STG Spring 기동 실패 복구
+# Spring 기동 실패 복구
 
 ## 1. 어떤 문제가 외부적으로 발생했는지
-- STG 앱 컨테이너 2개(`18080`, `18081`)가 기동 직후 `Exited (1)`로 종료됨.
+- 앱 컨테이너 2개(`18080`, `18081`)가 기동 직후 `Exited (1)`로 종료됨.
 - Prometheus `spring` 타깃이 `connection refused`로 `down`.
 - Grafana 대시보드에서 Spring 계열 패널이 비어 보임.
 
@@ -69,7 +69,7 @@ No default constructor found
 - 대안으로 Metrics 이벤트를 별도 `ApplicationEvent`로 분리하면 결합도를 더 낮출 수 있으나, 구현량/복잡도가 증가한다.
 
 ## 4. 해결과정
-1. STG 컨테이너 재기동 시도 -> 즉시 종료 확인.
+1. 컨테이너 재기동 시도 -> 즉시 종료 확인.
 2. 컨테이너 로그에서 `StreamMessageListenerContainer` 2개 충돌 확인.
 3. chat/message-queue 빈 분리 주입(`@Qualifier`) 적용.
 4. 재기동 후 추가 실패 확인: Outbox Service-MetricsCollector 순환 참조 발생.
@@ -78,7 +78,7 @@ No default constructor found
 7. 이미지 재빌드 및 컨테이너 재생성 후 정상 기동 확인.
 
 ## 5. 결과 / 성과
-- STG Spring 인스턴스 2개 정상 기동.
+- Spring 인스턴스 2개 정상 기동.
 - `/actuator/health` 2개 인스턴스 모두 `UP`.
 - Prometheus `job=spring` 타깃 2개 모두 `up` 상태로 회복.
 

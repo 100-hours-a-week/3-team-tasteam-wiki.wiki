@@ -27,24 +27,24 @@
 - `CompletableFuture.supplyAsync` 병렬 실행이 `@Transactional` 테스트의 미커밋 데이터를 읽지 못하던 문제를 정리한 문서.
 - 책임자: Devon.woo(@ImGdevel) (2026-03-08)
 
-### STG 채팅 구독 스레드 OOM 복구 [링크](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-STG-%EC%B1%84%ED%8C%85-%EA%B5%AC%EB%8F%85-%EC%8A%A4%EB%A0%88%EB%93%9C-OOM-%EB%B3%B5%EA%B5%AC)
-- STG ChatStreamSubscriber 부팅 시 OOM: unable to create native thread 이슈의 원인과 복구 조치를 정리한 문서.
+### 채팅 구독 스레드 OOM 복구 [링크](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EC%B1%84%ED%8C%85-%EA%B5%AC%EB%8F%85-%EC%8A%A4%EB%A0%88%EB%93%9C-OOM-%EB%B3%B5%EA%B5%AC)
+- ChatStreamSubscriber 부팅 시 OOM: unable to create native thread 이슈의 원인과 복구 조치를 정리한 문서.
 - 책임자: Devon.woo(@ImGdevel) (2026-03-08)
 
 ### 검색 API 병목 포인트 정리 [링크](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EA%B2%80%EC%83%89-API-%EB%B3%91%EB%AA%A9-%ED%8F%AC%EC%9D%B8%ED%8A%B8-%EC%A0%95%EB%A6%AC)
 - 검색 API의 본문 쿼리와 검색어 기록 경로에서 병목이 생기는 지점을 빠르게 확인하려는 인덱스 문서.
 - 책임자: Devon.woo(@ImGdevel) (2026-03-08)
 
-### STG 관측 지표 수집 중단 복구 [링크](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-STG-%EA%B4%80%EC%B8%A1-%EC%A7%80%ED%91%9C-%EC%88%98%EC%A7%91-%EC%A4%91%EB%8B%A8-%EB%B3%B5%EA%B5%AC)
-- Grafana 대시보드에 주요 패널이 비어 보이던 STG 관측 연동 문제를 복구한 문서.
+### 스테이징 관측 지표 수집 중단 복구 [링크](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EC%8A%A4%ED%85%8C%EC%9D%B4%EC%A7%95-%EA%B4%80%EC%B8%A1-%EC%A7%80%ED%91%9C-%EC%88%98%EC%A7%91-%EC%A4%91%EB%8B%A8-%EB%B3%B5%EA%B5%AC)
+- Grafana 대시보드에 주요 패널이 비어 보이던 스테이징 관측 연동 문제를 복구한 문서.
 - 책임자: Devon.woo(@ImGdevel) (2026-03-07)
 
-### STG User Activity Outbox 스키마 불일치 복구 [링크](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-STG-User-Activity-Outbox-%EC%8A%A4%ED%82%A4%EB%A7%88-%EB%B6%88%EC%9D%BC%EC%B9%98-%EB%B3%B5%EA%B5%AC)
+### User Activity Outbox 스키마 불일치 복구 [링크](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-User-Activity-Outbox-%EC%8A%A4%ED%82%A4%EB%A7%88-%EB%B6%88%EC%9D%BC%EC%B9%98-%EB%B3%B5%EA%B5%AC)
 - User Activity Dispatch Outbox 스키마 불일치로 메트릭 수집 예외가 반복되던 문제를 복구한 문서.
 - 책임자: Devon.woo(@ImGdevel) (2026-03-07)
 
-### STG Spring 기동 실패 복구 [링크](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-STG-Spring-%EA%B8%B0%EB%8F%99-%EC%8B%A4%ED%8C%A8-%EB%B3%B5%EA%B5%AC)
-- STG 앱 컨테이너가 빈 충돌과 순환 의존으로 기동 직후 종료되던 문제를 복구한 문서.
+### Spring 기동 실패 복구 [링크](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-Spring-%EA%B8%B0%EB%8F%99-%EC%8B%A4%ED%8C%A8-%EB%B3%B5%EA%B5%AC)
+- 앱 컨테이너가 빈 충돌과 순환 의존으로 기동 직후 종료되던 문제를 복구한 문서.
 - 책임자: Devon.woo(@ImGdevel) (2026-03-07)
 
 ### Redis 모니터링 지표 해석 가이드 [링크](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-Redis-%EB%AA%A8%EB%8B%88%ED%84%B0%EB%A7%81-%EC%A7%80%ED%91%9C-%ED%95%B4%EC%84%9D-%EA%B0%80%EC%9D%B4%EB%93%9C)

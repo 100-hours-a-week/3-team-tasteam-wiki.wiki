@@ -1,7 +1,7 @@
 | 항목 | 내용 |
 |---|---|
-| 문서 제목 | STG 채팅 구독 스레드 OOM 복구 |
-| 문서 목적 | 요약: STG ChatStreamSubscriber 부팅 시 OOM: unable to create native thread |
+| 문서 제목 | 채팅 구독 스레드 OOM 복구 |
+| 문서 목적 | 요약: ChatStreamSubscriber 부팅 시 OOM: unable to create native thread |
 | 책임자 | Devon.woo(@ImGdevel) |
 | 최초 작성일 | 2026.03.08 |
 | 최종 수정일 | 2026.03.08 |
@@ -13,9 +13,9 @@
 
 <br>
 
-# STG 채팅 구독 스레드 OOM 복구
+# 채팅 구독 스레드 OOM 복구
 
-요약: STG ChatStreamSubscriber 부팅 시 OOM: unable to create native thread
+요약: ChatStreamSubscriber 부팅 시 OOM: unable to create native thread
 
 ## 증상
 
