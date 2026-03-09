@@ -15,6 +15,10 @@
 
 ## 트러블슈팅 문서 목록
 
+### 메인 API 성능 최적화 로그 [링크](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EB%A9%94%EC%9D%B8-API-%EC%84%B1%EB%8A%A5-%EC%B5%9C%EC%A0%81%ED%99%94-%EB%A1%9C%EA%B7%B8)
+- `/api/v1/main/home`, `/api/v1/main/ai-recommend` 경로에서 위치 해석, 리뷰 집계, 섹션 병렬화, 캐시 적용으로 병목을 줄인 내용을 정리한 문서.
+- 책임자: Devon.woo(@ImGdevel) (2026-03-09)
+
 ### 검색 API 최적화 이슈 정리 [링크](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EA%B2%80%EC%83%89-API-%EC%B5%9C%EC%A0%81%ED%99%94-%EC%9D%B4%EC%8A%88-%EC%A0%95%EB%A6%AC)
 - Hibernate 6 Spatial 함수 처리와 병렬 트랜잭션 테스트 이슈를 한 문서로 정리한 트러블슈팅 기록.
 - 책임자: Devon.woo(@ImGdevel) (2026-03-08)
