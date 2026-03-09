@@ -3,9 +3,10 @@
 ### [🍽️ Tasteam 서비스 바로가기](https://tasteam.kr)
 #### [ -> Backend Repository](https://github.com/100-hours-a-week/3-team-tasteam-be)
 
+<br />
+
 ## 목차
 
-> - [Backend Workspace](#backend-workspace)
 > - [스프린트](#스프린트)
 > - [도메인 테크 스팩](#도메인-테크-스팩)
 > - [트러블슈팅 문서](#트러블슈팅-문서)
@@ -16,10 +17,7 @@
 > - [컨벤션 룰](#컨벤션-룰)
 > - [참여자](#참여자)
 
-## Backend Workspace
-
-- [Backend Workspace](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/Backend-Workspace)
-- 백엔드 문서 작업 허브이며, 클라우드/DevOps 인프라 구축 문서는 범위에서 제외한다.
+<br />
 
 ## 스프린트
 
@@ -28,6 +26,8 @@
 스프린트 1 | 2026.01.19 ~ 01.30 | 핵심 도메인 구축, 기본 API, 인증/권한 | MVP 동작 가능 상태
 스프린트 2 | 2026.02.09 ~ 02.27 | 그룹 기반 추천 로직, 데이터 활용, 성능 개선 | 추천 서비스로서 가치 확보
 스프린트 3 | 2026.03.09 ~ 03.20 | 개인화 추천, 반복 방지 로직, 운영 준비 | 완성도 및 확장성 확보
+
+<br />
 
 ## 도메인 테크 스팩
 
@@ -49,6 +49,8 @@
 | [바로가기](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTech-Specs%5D-%ED%8C%8C%EC%9D%BC%28File%29-%EB%8F%84%EB%A9%94%EC%9D%B8) | 파일(File) 도메인 |
 | [바로가기](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTech-Specs%5D-%EB%B6%84%EC%84%9D%28Analytics%29-%ED%85%8C%ED%81%AC-%EC%8A%A4%ED%8E%99) | 분석(Analytics) 테크 스펙 |
 | [바로가기](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTech-Specs%5D-%EC%82%AC%EC%9A%A9%EC%9E%90-%EC%9D%B4%EB%B2%A4%ED%8A%B8-%EC%88%98%EC%A7%91%28User-Activity%29-%ED%85%8C%ED%81%AC-%EC%8A%A4%ED%8E%99) | 사용자 이벤트 수집(User-Activity) 테크 스펙 |
+
+<br />
 
 ## 트러블슈팅 문서
 
@@ -101,34 +103,19 @@
 
 </details>
 
+<br />
+
 ## ERD 및 테이블 정의서
 
-### ERD (Entity Relationship Diagram)
+| 구분 | 문서 | 링크 |
+|---|---|---|
+| ERD | ERD 설계 컨벤션 / 도메인 설계 가이드 | [바로가기](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBackend%5D-ERD-%EC%84%A4%EA%B3%84--%EA%B7%9C%EC%95%BD-%EB%B0%8F-%EC%BB%A8%EB%B2%A4%EC%85%98-%EB%AC%B8%EC%84%9C) |
+| ERD | Tasteam ERD (ERDCloud) | [바로가기](https://www.erdcloud.com/d/TXZ3CApePpKwEyacT) |
+| 테이블 정의서 | 설계 규약 및 작성 가이드 | [바로가기](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%ED%85%8C%EC%9D%B4%EB%B8%94-%EC%A0%95%EC%9D%98%EC%84%9C-%EC%84%A4%EA%B3%84-%EA%B7%9C%EC%95%BD-%EB%B0%8F-%EC%9E%91%EC%84%B1-%EA%B0%80%EC%9D%B4%EB%93%9C) |
+| 테이블 정의서 | Tasteam 테이블 정의서 (Wiki) | [바로가기](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BERD%5D-%ED%85%8C%EC%9D%B4%EB%B8%94-%EC%A0%95%EC%9D%98%EC%84%9C) |
+| SQL | SQL | [바로가기](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BERD%5D-SQL) |
 
-#### [ERD 설계 컨벤션 / 도메인 설계 가이드](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBackend%5D-ERD-%EC%84%A4%EA%B3%84--%EA%B7%9C%EC%95%BD-%EB%B0%8F-%EC%BB%A8%EB%B2%A4%EC%85%98-%EB%AC%B8%EC%84%9C)
-
-#### ERD 링크
-
-URL [Tasteam ERD (ERDCloud)](https://www.erdcloud.com/d/TXZ3CApePpKwEyacT)
-
-#### ERD 이미지
-
-<img width="4150" alt="Tasteam ERD" src="https://github.com/user-attachments/assets/5fa1d8a0-aa26-4bf2-8339-58ddf697f2ee" />
-
-최신 ERD는 ERDCloud 링크를 기준으로 한다.  
-이미지는 참고용 스냅샷이다.
-
-### 테이블 정의서
-
-#### [테이블 정의서 설계 규약 및 작성 가이드](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%ED%85%8C%EC%9D%B4%EB%B8%94-%EC%A0%95%EC%9D%98%EC%84%9C-%EC%84%A4%EA%B3%84-%EA%B7%9C%EC%95%BD-%EB%B0%8F-%EC%9E%91%EC%84%B1-%EA%B0%80%EC%9D%B4%EB%93%9C)
-
-#### 테이블 정의서 링크
-
-- [Tasteam 테이블 정의서 (Wiki)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BERD%5D-%ED%85%8C%EC%9D%B4%EB%B8%94-%EC%A0%95%EC%9D%98%EC%84%9C)
-
-#### SQL
-
-- [SQL](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BERD%5D-SQL)
+<br />
 
 ## API
 
@@ -136,12 +123,16 @@ URL [Tasteam ERD (ERDCloud)](https://www.erdcloud.com/d/TXZ3CApePpKwEyacT)
 - [API 설계 문서](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EC%84%A4%EA%B3%84-%EB%AC%B8%EC%84%9C)
 - [API 설계 컨벤션 인터페이스 규약](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EC%84%A4%EA%B3%84-%EC%BB%A8%EB%B2%A4%EC%85%98-%EC%9D%B8%ED%84%B0%ED%8E%98%EC%9D%B4%EC%8A%A4-%EA%B7%9C%EC%95%BD)
 
+<br />
+
 ## 배포 환경 및 CI/CD 파이프라인
 
 - [배포 (Docker, ECR, CodeDeploy, CI-CD)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%EB%B0%B0%ED%8F%AC-%28Docker%2C-ECR%2C-CodeDeploy%2C-CI-CD%29)
 - [CI (지속적 통합) 파이프라인 구축 설계](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/CI%28%EC%A7%80%EC%86%8D%EC%A0%81-%ED%86%B5%ED%95%A9%29-%ED%8C%8C%EC%9D%B4%ED%94%84%EB%9D%BC%EC%9D%B8-%EA%B5%AC%EC%B6%95-%EC%84%A4%EA%B3%84)
 - [CD (지속적 배포) 파이프라인 구축 설계](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/CD%28%EC%A7%80%EC%86%8D%EC%A0%81-%EB%B0%B0%ED%8F%AC%29-%ED%8C%8C%EC%9D%B4%ED%94%84%EB%9D%BC%EC%9D%B8-%EA%B5%AC%EC%B6%95-%EC%84%A4%EA%B3%84)
 - [현재 상태 기준 배포 운영 런북](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%ED%98%84%EC%9E%AC-%EC%83%81%ED%83%9C-%EA%B8%B0%EC%A4%80-%EB%B0%B0%ED%8F%AC-%EC%9A%B4%EC%98%81-%EB%9F%B0%EB%B6%81)
+
+<br />
 
 ## 코드 품질 관리 도구
 
@@ -176,6 +167,8 @@ URL [Tasteam ERD (ERDCloud)](https://www.erdcloud.com/d/TXZ3CApePpKwEyacT)
 - [테스트 픽스처 컨벤션](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE%5D-%ED%85%8C%EC%8A%A4%ED%8A%B8-%ED%94%BD%EC%8A%A4%EC%B2%98-%EC%BB%A8%EB%B2%A4%EC%85%98)
 - [테스트 코드 (참고)](https://github.com/ImGdevel/TIL/wiki/%ED%85%8C%EC%8A%A4%ED%8A%B8-%EC%BD%94%EB%93%9C)
 
+<br />
+
 ## 컨벤션 룰
 
 ### 코드 스타일
@@ -191,6 +184,8 @@ URL [Tasteam ERD (ERDCloud)](https://www.erdcloud.com/d/TXZ3CApePpKwEyacT)
 - [도메인 계약 테스트 컨벤션](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE%5D-%EB%8F%84%EB%A9%94%EC%9D%B8-%EA%B3%84%EC%95%BD-%ED%85%8C%EC%8A%A4%ED%8A%B8-%EC%BB%A8%EB%B2%A4%EC%85%98)
 - [Repository 테스트 컨벤션](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE%5D-Repository-%ED%85%8C%EC%8A%A4%ED%8A%B8-%EC%BB%A8%EB%B2%A4%EC%85%98)
 - [테스트 픽스처 컨벤션](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE%5D-%ED%85%8C%EC%8A%A4%ED%8A%B8-%ED%94%BD%EC%8A%A4%EC%B2%98-%EC%BB%A8%EB%B2%A4%EC%85%98)
+
+<br />
 
 ## 참여자
 
