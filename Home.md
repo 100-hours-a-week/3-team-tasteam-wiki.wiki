@@ -9,43 +9,30 @@
 
 <br>
 
-##  목차
-> - [프로젝트 소개](#프로젝트-소개)
-> - [주요 기능](#주요-기능)
-> - [팀원 소개](#팀원-소개)
-> - [기술 스택](#기술-스택)
-> - [개발 일정](#개발-일정)
-> - [아키텍처 구조](#아키텍처-구조)
-> - [API 명세서](#api-명세서)
-> - [하위 위키 보기](#하위-위키-보기)
-> - [저장소(GitHub)](#저장소github)
-
-<br>
-
 ## 프로젝트 소개
 - **이름**: 테이스팀
 - **목표**: 팀·조직 단위로 축적된 음식점 리뷰 데이터를 바탕으로 현실적이고 신뢰할 수 있는 음식점 선택지를 제공해 매일 반복되는 메뉴 결정의 피로도를 줄입니다.
+- **소개 장표**: 추후 삽입 예정
 
 <br>
 
-## 주요 기능
-- 기능 1: 리뷰 작성
-- 기능 2: 팀, 조직 단위의 리뷰 열람
-- 기능 3: 음식점 AI 한 줄 평가
-- 기능 4: AI 한 줄 리뷰
+## 과정별 Wiki / Repo
+
+| 구분 | Frontend | Backend | Cloud | AI |
+|------|----------|---------|-------|----|
+| Wiki | [바로가기](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/Frontend-Wiki) | [바로가기](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/Backend-Wiki) | [바로가기](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/Cloud-Wiki) | [바로가기](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/AI-Wiki) |
+| Repo | [바로가기](https://github.com/100-hours-a-week/3-team-Tasteam-fe) | [바로가기](https://github.com/100-hours-a-week/3-team-tasteam-be) | [바로가기](https://github.com/100-hours-a-week/3-team-Tasteam-cloud) | [바로가기](https://github.com/100-hours-a-week/3-team-tasteam-ai) |
 
 <br>
 
-## 팀원 소개
+## 프로젝트 기여자
 
-| 이름 | 역할 | 주요 업무 |
-|------------------|------|------------|
-| sei.jang(장윤서) | 풀스택 | 대표자, BE, FE |
-| devon.woo(우승화) | 풀스택 | BE, FE |
-| jian.lee(이가연) | 풀스택 | BE, FE |
-| clay.kim(김선준) | 클라우드 | Cloud |
-| marcus.chae(채범수) | 클라우드 | Cloud |
-| jayvi.oh(오진수) | AI | AI |
+| sei.jang | devon.woo | jian.lee | clay.kim | marcus.chae | jayvi.oh |
+|---|---|---|---|---|---|
+| sei.jang (장윤서) | devon.woo (우승화) | jian.lee (이가연) | clay.kim (김선준) | marcus.chae (채범수) | jayvi.oh (오진수) |
+| <img src="https://github.com/Y0unse0.png" width="128" alt="Y0unse0" /> | <img src="https://github.com/ImGdevel.png" width="128" alt="ImGdevel" /> | <img src="https://github.com/GY102912.png" width="128" alt="GY102912" /> | <img src="https://github.com/kimseonj.png" width="128" alt="kimseonj" /> | 추가 예정 | 추가 예정 |
+| [@Y0unse0](https://github.com/Y0unse0) | [@ImGdevel](https://github.com/ImGdevel) | [@GY102912](https://github.com/GY102912) | [@kimseonj](https://github.com/kimseonj) | @marcus.chae | @jayvi.oh |
+| 풀스택 | 풀스택 | 풀스택 | 클라우드 | 클라우드 | AI |
 
 
 <br>
@@ -54,10 +41,10 @@
 
 | 분류 | 기술 |
 |------|------|
-| Frontend | React, TypeScript |
-| Backend | Spring Boot |
-| DevOps | GitHub Actions, Docker, Nginx, AWS |
-| AI | - |
+| Frontend | React 19, TypeScript 5.9, Vite 7, Tailwind CSS 3.4, Emotion 11, TanStack Query 5, Firebase Messaging, Sentry, vite-plugin-pwa |
+| Backend | Spring Boot, Hibernate 6, Redis, WebSocket/STOMP, Testcontainers |
+| DevOps | AWS, Docker, Amazon ECR, AWS CodeDeploy, Terraform, GitHub Actions |
+| AI | 문서 보강 예정 |
 
 <br>
 
