@@ -132,9 +132,9 @@ URL [Tasteam ERD (ERDCloud)](https://www.erdcloud.com/d/TXZ3CApePpKwEyacT)
 
 ## API
 
-- [BE API 명세서](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C)
-- [BE API 설계 문서](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EC%84%A4%EA%B3%84-%EB%AC%B8%EC%84%9C)
-- [BE API 설계 컨벤션 인터페이스 규약](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EC%84%A4%EA%B3%84-%EC%BB%A8%EB%B2%A4%EC%85%98-%EC%9D%B8%ED%84%B0%ED%8E%98%EC%9D%B4%EC%8A%A4-%EA%B7%9C%EC%95%BD)
+- [API 명세서](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C)
+- [API 설계 문서](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EC%84%A4%EA%B3%84-%EB%AC%B8%EC%84%9C)
+- [API 설계 컨벤션 인터페이스 규약](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE-%E2%80%90-API%5D-API-%EC%84%A4%EA%B3%84-%EC%BB%A8%EB%B2%A4%EC%85%98-%EC%9D%B8%ED%84%B0%ED%8E%98%EC%9D%B4%EC%8A%A4-%EA%B7%9C%EC%95%BD)
 
 ## 배포 환경 및 CI/CD 파이프라인
 
@@ -170,17 +170,17 @@ URL [Tasteam ERD (ERDCloud)](https://www.erdcloud.com/d/TXZ3CApePpKwEyacT)
 
 ### 연관 문서
 
-- [BE Code 스타일 컨벤션](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE%5D-Code-%EC%8A%A4%ED%83%80%EC%9D%BC-%EC%BB%A8%EB%B2%A4%EC%85%98)
-- [BE 도메인 계약 테스트 컨벤션](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE%5D-%EB%8F%84%EB%A9%94%EC%9D%B8-%EA%B3%84%EC%95%BD-%ED%85%8C%EC%8A%A4%ED%8A%B8-%EC%BB%A8%EB%B2%A4%EC%85%98)
-- [BE Repository 테스트 컨벤션](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE%5D-Repository-%ED%85%8C%EC%8A%A4%ED%8A%B8-%EC%BB%A8%EB%B2%A4%EC%85%98)
-- [BE 테스트 픽스처 컨벤션](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE%5D-%ED%85%8C%EC%8A%A4%ED%8A%B8-%ED%94%BD%EC%8A%A4%EC%B2%98-%EC%BB%A8%EB%B2%A4%EC%85%98)
+- [Code 스타일 컨벤션](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE%5D-Code-%EC%8A%A4%ED%83%80%EC%9D%BC-%EC%BB%A8%EB%B2%A4%EC%85%98)
+- [도메인 계약 테스트 컨벤션](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE%5D-%EB%8F%84%EB%A9%94%EC%9D%B8-%EA%B3%84%EC%95%BD-%ED%85%8C%EC%8A%A4%ED%8A%B8-%EC%BB%A8%EB%B2%A4%EC%85%98)
+- [Repository 테스트 컨벤션](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE%5D-Repository-%ED%85%8C%EC%8A%A4%ED%8A%B8-%EC%BB%A8%EB%B2%A4%EC%85%98)
+- [테스트 픽스처 컨벤션](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE%5D-%ED%85%8C%EC%8A%A4%ED%8A%B8-%ED%94%BD%EC%8A%A4%EC%B2%98-%EC%BB%A8%EB%B2%A4%EC%85%98)
 - [테스트 코드 (참고)](https://github.com/ImGdevel/TIL/wiki/%ED%85%8C%EC%8A%A4%ED%8A%B8-%EC%BD%94%EB%93%9C)
 
 ## 컨벤션 룰
 
 ### 코드 스타일
 
-- [BE Code 스타일 컨벤션](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE%5D-Code-%EC%8A%A4%ED%83%80%EC%9D%BC-%EC%BB%A8%EB%B2%A4%EC%85%98)
+- [Code 스타일 컨벤션](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE%5D-Code-%EC%8A%A4%ED%83%80%EC%9D%BC-%EC%BB%A8%EB%B2%A4%EC%85%98)
 
 ### Git/브랜치
 
@@ -188,9 +188,9 @@ URL [Tasteam ERD (ERDCloud)](https://www.erdcloud.com/d/TXZ3CApePpKwEyacT)
 
 ### 테스트 컨벤션
 
-- [BE 도메인 계약 테스트 컨벤션](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE%5D-%EB%8F%84%EB%A9%94%EC%9D%B8-%EA%B3%84%EC%95%BD-%ED%85%8C%EC%8A%A4%ED%8A%B8-%EC%BB%A8%EB%B2%A4%EC%85%98)
-- [BE Repository 테스트 컨벤션](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE%5D-Repository-%ED%85%8C%EC%8A%A4%ED%8A%B8-%EC%BB%A8%EB%B2%A4%EC%85%98)
-- [BE 테스트 픽스처 컨벤션](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE%5D-%ED%85%8C%EC%8A%A4%ED%8A%B8-%ED%94%BD%EC%8A%A4%EC%B2%98-%EC%BB%A8%EB%B2%A4%EC%85%98)
+- [도메인 계약 테스트 컨벤션](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE%5D-%EB%8F%84%EB%A9%94%EC%9D%B8-%EA%B3%84%EC%95%BD-%ED%85%8C%EC%8A%A4%ED%8A%B8-%EC%BB%A8%EB%B2%A4%EC%85%98)
+- [Repository 테스트 컨벤션](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE%5D-Repository-%ED%85%8C%EC%8A%A4%ED%8A%B8-%EC%BB%A8%EB%B2%A4%EC%85%98)
+- [테스트 픽스처 컨벤션](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE%5D-%ED%85%8C%EC%8A%A4%ED%8A%B8-%ED%94%BD%EC%8A%A4%EC%B2%98-%EC%BB%A8%EB%B2%A4%EC%85%98)
 
 ## 참여자
 
