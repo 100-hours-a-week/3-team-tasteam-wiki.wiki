@@ -1,5 +1,8 @@
 # [Troubleshooting] 검색 API 병목 포인트 정리
 
+문서 식별자: SQ-002-01
+
+
 ## 범위
 - `POST /api/v1/search`
 - `SearchService.search`

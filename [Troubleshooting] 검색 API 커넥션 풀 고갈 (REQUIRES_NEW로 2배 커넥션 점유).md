@@ -1,5 +1,8 @@
 # [Troubleshooting] 검색 API 커넥션 풀 고갈 (REQUIRES_NEW로 2배 커넥션 점유)
 
+문서 식별자: SQ-011-01
+
+
 ## 증상
 - 2026-02-05 15:20:50 KST, Production `/api/v1/search` 전 요청 실패(429/504).
 - Hikari 로그: `Connection is not available ... (total=50, active=50, idle=0, waiting=199)` – 풀 고갈.

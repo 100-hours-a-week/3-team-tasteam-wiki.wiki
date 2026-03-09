@@ -1,6 +1,7 @@
 | 항목 | 내용 |
 |---|---|
 | 문서 제목 | Hibernate 6 ST_DWithin 조건식 처리 문제 |
+| 문서 식별자 | DB-001-01 |
 | 문서 목적 | 검색 API 반경 필터를 JPQL과 QueryDSL로 구성하는 과정에서 Hibernate 6이 `ST_DWithin(geography(...))` 호출을 boolean predicate로 해석하지 못한 문제를 기록한다. |
 | 책임자 | Devon.woo(@ImGdevel) |
 | 최초 작성일 | 2026.03.08 |

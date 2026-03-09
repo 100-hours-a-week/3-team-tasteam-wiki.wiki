@@ -1,5 +1,8 @@
 # [Troubleshooting] RestaurantQueryRepositoryImpl - Map.of() NullPointerException
 
+문서 식별자: SQ-009-01
+
+
 ## 에러
 
 ```

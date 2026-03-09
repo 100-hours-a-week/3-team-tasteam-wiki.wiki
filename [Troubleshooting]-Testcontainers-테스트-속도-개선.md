@@ -1,5 +1,8 @@
 # Testcontainers 테스트 속도 개선
 
+문서 식별자: TS-003-01
+
+
 ## 문제 상황
 
 `@ServiceIntegrationTest` 실행 시 테스트가 매우 느림 (30초 이상).

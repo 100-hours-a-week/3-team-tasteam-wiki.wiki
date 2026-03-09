@@ -1,5 +1,8 @@
 # [Troubleshooting] PR #453 - 좋아요 동시성, 타임스탬프 이슈 처리
 
+문서 식별자: AP-002-01
+
+
 - PR: https://github.com/100-hours-a-week/3-team-Tasteam-be/pull/453
 - 브랜치: `feat/swagger-docs-order` -> `develop`
 - 커밋:

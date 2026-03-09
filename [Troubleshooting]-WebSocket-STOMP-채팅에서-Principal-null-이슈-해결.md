@@ -1,3 +1,5 @@
+문서 식별자: CH-003-01
+
 WebSocket + STOMP 기반 실시간 채팅 구현 과정에서 발생한
 
 `Principal == null` 문제에 대한 트러블슈팅 로그

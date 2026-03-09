@@ -1,5 +1,8 @@
 # [Troubleshooting] S3StorageClient - AWSCredentialsProvider 빈 누락
 
+문서 식별자: IM-003-01
+
+
 ## 에러
 
 ```

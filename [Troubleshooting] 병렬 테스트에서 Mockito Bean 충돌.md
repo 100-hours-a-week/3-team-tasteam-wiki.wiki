@@ -1,5 +1,8 @@
 # [Troubleshooting] 병렬 테스트에서 Mockito Bean 충돌
 
+문서 식별자: TS-002-01
+
+
 ### 상황
 `@ControllerWebMvcTest` 기반의 컨트롤러 테스트(`RestaurantControllerTest`)가 하나의 `@MockitoBean ReviewService`를 공유하고 있으며, Gradle이 테스트를 CPU 코어 수만큼 병렬로 돌리도록 설정되어 있습니다. 이 상태에서 서로 다른 테스트가 `ReviewService`의 서로 다른 메서드를 모킹하면, Mockito 내부에서 어떤 스텁이 어떤 메서드에 대한 것인지 혼란이 생기고 `WrongTypeOfReturnValue` 예외가 발생합니다.
 

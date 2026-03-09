@@ -1,5 +1,8 @@
 # JPA Auditing Bean 중복 등록 문제
 
+문서 식별자: DB-005-01
+
+
 ## 문제 상황
 
 `@ServiceIntegrationTest` 사용 시 다음 에러 발생:

@@ -1,5 +1,8 @@
 # [Troubleshooting] Redis 모니터링 지표 해석 가이드
 
+문서 식별자: OB-002-01
+
+
 ## 전제
 - 첨부된 스크린샷 패널명은 Grafana 공개 템플릿 `Redis Dashboard for Prometheus Redis Exporter 1.x`(ID 763) 구성과 동일하다.
 - `monitoring/redis-monito.json`의 패널 구조도 동일 기준으로 작성되어 있다.

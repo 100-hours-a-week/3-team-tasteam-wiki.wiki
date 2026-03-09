@@ -1,5 +1,8 @@
 # [Troubleshooting] Enum 수정 시 CHECK 제약 자동 반영이 안 되던 문제
 
+문서 식별자: DB-004-01
+
+
 ## 에러/증상
 - `DomainType`, `FilePurpose` enum 값을 추가/변경하면 DB의 CHECK 제약이 그대로라서 `INSERT/UPDATE` 시 `violates check constraint` 오류 발생.
 - 로컬/테스트 환경마다 수동 DDL을 적용해야 해 누락이 잦았음.
