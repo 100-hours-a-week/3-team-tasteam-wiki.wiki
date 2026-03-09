@@ -169,12 +169,6 @@
 
 ## 컨벤션 룰
 
-### 위키 링크 표기 규칙
-
-- 링크 문법은 `[표시 텍스트](링크)`를 사용한다.
-- `[]` 안 표시 텍스트는 공백 기반 자연어로 작성하고 `-` 연결 표기는 사용하지 않는다.
-- 페이지 슬러그/URL은 `()` 안에 그대로 유지한다. (예: `%5BBE%5D-...`)
-
 ### 코드 스타일
 
 - [Code 스타일 컨벤션](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE%5D-Code-%EC%8A%A4%ED%83%80%EC%9D%BC-%EC%BB%A8%EB%B2%A4%EC%85%98)
@@ -195,6 +189,6 @@
 
 | Devon.woo | Sei.Jang | Gayeon Lee |
 |---|---|---|
-| <img src="https://github.com/ImGdevel.png" width="200" alt="ImGdevel" /> | <img src="https://github.com/Y0unse0.png" width="200" alt="Y0unse0" /> | <img src="https://github.com/GY102912.png" width="200" alt="GY102912" /> |
+| <img src="https://github.com/ImGdevel.png" width="128" alt="ImGdevel" /> | <img src="https://github.com/Y0unse0.png" width="128" alt="Y0unse0" /> | <img src="https://github.com/GY102912.png" width="128" alt="GY102912" /> |
 | [@ImGdevel](https://github.com/ImGdevel) | [@Y0unse0](https://github.com/Y0unse0) | [@GY102912](https://github.com/GY102912) |
 | Backend | Backend | Backend |
