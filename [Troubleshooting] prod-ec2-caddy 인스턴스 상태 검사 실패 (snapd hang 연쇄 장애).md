@@ -1,4 +1,3 @@
-# [Troubleshooting] prod-ec2-caddy 인스턴스 상태 검사 실패 (snapd hang 연쇄 장애)
 
 ## 1) 장애 개요
 - 대상 인스턴스: `i-02c0c6c9320441d0a` (`prod-ec2-caddy`)

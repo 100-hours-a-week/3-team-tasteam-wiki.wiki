@@ -1,4 +1,3 @@
-# [Troubleshooting] Spring 테스트 컨텍스트 최적화 — 실행 시간 76s → 51s
 
 > **작성일**: 2026-03-01
 > **대상 브랜치**: `perf/test-code-optimization`

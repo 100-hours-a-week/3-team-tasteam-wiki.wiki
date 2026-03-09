@@ -1,4 +1,3 @@
-# [Troubleshooting] Enum 수정 시 CHECK 제약 자동 반영이 안 되던 문제
 
 문서 식별자: DB-004-01
 

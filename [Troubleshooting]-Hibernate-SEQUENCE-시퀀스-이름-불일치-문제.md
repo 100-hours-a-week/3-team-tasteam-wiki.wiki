@@ -1,4 +1,3 @@
-# Hibernate SEQUENCE 시퀀스 이름 불일치 문제
 
 문서 식별자: DB-003-01
 

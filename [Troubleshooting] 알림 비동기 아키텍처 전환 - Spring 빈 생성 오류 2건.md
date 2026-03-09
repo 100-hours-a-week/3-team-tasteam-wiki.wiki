@@ -1,4 +1,3 @@
-# [Troubleshooting] 알림 비동기 아키텍처 전환 - Spring 빈 생성 오류 2건
 
 - **발생일**: 2026-02-27
 - **관련 브랜치**: `feat/notification-outbox-event-driven`

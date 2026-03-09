@@ -1,4 +1,3 @@
-# Instant to PostgreSQL TIMESTAMPTZ 타입 캐스팅 오류
 
 ## 증상
 

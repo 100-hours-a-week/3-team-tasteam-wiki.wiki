@@ -1,4 +1,3 @@
-# [Troubleshooting] Redis 모니터링 지표 해석 가이드
 
 문서 식별자: OB-002-01
 

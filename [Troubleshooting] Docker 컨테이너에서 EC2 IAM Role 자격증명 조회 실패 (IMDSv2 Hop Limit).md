@@ -1,4 +1,3 @@
-# [Troubleshooting] Docker 컨테이너에서 EC2 IAM Role 자격증명 조회 실패 (IMDSv2 Hop Limit)
 
 작성일: 2026-02-26 (KST)
 

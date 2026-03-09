@@ -1,4 +1,3 @@
-# [Troubleshooting] FE CSR 캐싱 문제
 
 배포했는데 예전 화면이 계속 보일 때 먼저 보는 문서다.
 

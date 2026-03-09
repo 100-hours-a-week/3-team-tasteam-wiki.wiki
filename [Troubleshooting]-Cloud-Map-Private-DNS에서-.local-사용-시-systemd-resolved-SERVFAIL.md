@@ -1,4 +1,3 @@
-# [Troubleshooting] Cloud Map Private DNS에서 .local 사용 시 systemd-resolved SERVFAIL
 
 작성일: 2026-03-03 (KST)
 

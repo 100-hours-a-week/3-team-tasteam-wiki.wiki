@@ -194,9 +194,8 @@ URL [Tasteam ERD (ERDCloud)](https://www.erdcloud.com/d/TXZ3CApePpKwEyacT)
 
 ## 참여자
 
-| 구분 | Devon.woo | Sei.Jang | Seonjun Kim | Gayeon Lee |
-|---|---|---|---|---|
-| 이름 | Devon.woo | Sei.Jang | Seonjun Kim | LEE GAYEON |
-| Github 사진 | <img src="https://github.com/ImGdevel.png" width="64" alt="ImGdevel" /> | <img src="https://github.com/Y0unse0.png" width="64" alt="Y0unse0" /> | <img src="https://github.com/kimseonj.png" width="64" alt="kimseonj" /> | <img src="https://github.com/GY102912.png" width="64" alt="GY102912" /> |
-| 깃허브 Id이름 | [@ImGdevel](https://github.com/ImGdevel) | [@Y0unse0](https://github.com/Y0unse0) | [@kimseonj](https://github.com/kimseonj) | [@GY102912](https://github.com/GY102912) |
-| 직책/담당 파트 | Backend | Backend | Backend | Backend |
+| Devon.woo | Sei.Jang | Gayeon Lee |
+|---|---|---|
+| <img src="https://github.com/ImGdevel.png" width="100%" alt="ImGdevel" /> | <img src="https://github.com/Y0unse0.png" width="100%" alt="Y0unse0" /> | <img src="https://github.com/GY102912.png" width="100%" alt="GY102912" /> |
+| [@ImGdevel](https://github.com/ImGdevel) | [@Y0unse0](https://github.com/Y0unse0) | [@GY102912](https://github.com/GY102912) |
+| Backend | Backend | Backend |

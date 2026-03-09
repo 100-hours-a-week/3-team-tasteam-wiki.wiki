@@ -1,4 +1,3 @@
-# [Troubleshooting] SearchService - 검색 히스토리 및 그룹 검색 쿼리 트러블슈팅
 
 문서 식별자: SQ-007-01
 

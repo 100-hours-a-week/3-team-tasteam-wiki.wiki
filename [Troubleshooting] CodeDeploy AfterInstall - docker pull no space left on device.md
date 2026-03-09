@@ -1,4 +1,3 @@
-# [Troubleshooting] CodeDeploy AfterInstall - docker pull no space left on device
 
 ## 증상
 

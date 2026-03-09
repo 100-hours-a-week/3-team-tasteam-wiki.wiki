@@ -1,4 +1,3 @@
-# [Troubleshooting] 검색 API 커넥션 풀 고갈 (REQUIRES_NEW로 2배 커넥션 점유)
 
 문서 식별자: SQ-011-01
 

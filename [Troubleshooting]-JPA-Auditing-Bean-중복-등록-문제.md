@@ -1,4 +1,3 @@
-# JPA Auditing Bean 중복 등록 문제
 
 문서 식별자: DB-005-01
 

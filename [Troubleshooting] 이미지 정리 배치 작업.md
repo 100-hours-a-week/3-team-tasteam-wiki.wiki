@@ -1,4 +1,3 @@
-# [Troubleshooting] 이미지 정리 배치 작업
 
 문서 식별자: IM-002-01
 

@@ -1,4 +1,3 @@
-# [Troubleshooting] FE Layout Shift 문제
 
 화면이 밀리거나 CLS가 튈 때 보는 문서다.
 

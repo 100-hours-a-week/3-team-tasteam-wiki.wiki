@@ -1,4 +1,3 @@
-# Testcontainers 테스트 속도 개선
 
 문서 식별자: TS-003-01
 

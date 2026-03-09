@@ -1,4 +1,3 @@
-# [Troubleshooting] 부하 테스트 종료 후 DB CPU가 계속 높은 문제 (잔존 거리 쿼리)
 
 ## 증상
 - 부하 테스트를 중단한 뒤에도 PostgreSQL CPU가 계속 높게 유지됐다.

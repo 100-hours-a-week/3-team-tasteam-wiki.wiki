@@ -1,4 +1,3 @@
-# [Troubleshooting] SecurityConfig CGLIB + DevTools 클래스로더 충돌
 
 문서 식별자: AP-003-01
 
