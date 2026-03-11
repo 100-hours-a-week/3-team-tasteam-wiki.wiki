@@ -46,19 +46,13 @@ user-activity-events
 ### Partition Key
 
 ```
-member_id
-```
-
-또는
-
-```
-anonymous_id
+null
 ```
 
 목적
 
-- 동일 사용자 이벤트 순서 유지
-- downstream에서 user timeline 분석 가능
+- 동일 사용자 이벤트 순서 유지 불필요
+- 라운드 로빈 방식으로 부하 분산
 
 ---
 
@@ -66,7 +60,7 @@ anonymous_id
 
 | 항목 | 값 |
 | --- | --- |
-| partition | 6 |
+| partition | 8 |
 | replication factor | 3 |
 | retention | 7일 |
 
