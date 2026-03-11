@@ -81,3 +81,7 @@
 - [Backend Repository](https://github.com/100-hours-a-week/3-team-tasteam-be)
 - [Cloud Repository](https://github.com/100-hours-a-week/3-team-Tasteam-cloud)
 - [AI Repository](https://github.com/100-hours-a-week/3-team-tasteam-ai)
+
+## 아키텍처 다이어그램
+
+- [시스템 아키텍처 초안](시스템-아키텍처-초안)
