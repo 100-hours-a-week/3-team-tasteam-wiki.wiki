@@ -185,8 +185,8 @@
 
 ## 참여자
 
-| Devon.woo | Sei.Jang | Gayeon Lee |
+| Sei.Jang | Devon.woo | Gayeon Lee |
 |---|---|---|
-| <img src="https://github.com/ImGdevel.png" width="128" alt="ImGdevel" /> | <img src="https://github.com/Y0unse0.png" width="128" alt="Y0unse0" /> | <img src="https://github.com/GY102912.png" width="128" alt="GY102912" /> |
-| [@ImGdevel](https://github.com/ImGdevel) | [@Y0unse0](https://github.com/Y0unse0) | [@GY102912](https://github.com/GY102912) |
+| <img src="https://github.com/Y0unse0.png" width="128" alt="Y0unse0" /> | <img src="https://github.com/ImGdevel.png" width="128" alt="ImGdevel" /> | <img src="https://github.com/GY102912.png" width="128" alt="GY102912" /> |
+| [@Y0unse0](https://github.com/Y0unse0) | [@ImGdevel](https://github.com/ImGdevel)  | [@GY102912](https://github.com/GY102912) |
 | Backend | Backend | Backend |
