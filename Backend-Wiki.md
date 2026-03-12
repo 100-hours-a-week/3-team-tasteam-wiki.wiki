@@ -162,9 +162,7 @@
 - [Code 스타일 컨벤션](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE%5D-Code-%EC%8A%A4%ED%83%80%EC%9D%BC-%EC%BB%A8%EB%B2%A4%EC%85%98)
 - [도메인 계약 테스트 컨벤션](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE%5D-%EB%8F%84%EB%A9%94%EC%9D%B8-%EA%B3%84%EC%95%BD-%ED%85%8C%EC%8A%A4%ED%8A%B8-%EC%BB%A8%EB%B2%A4%EC%85%98)
 - [Repository 테스트 컨벤션](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE%5D-Repository-%ED%85%8C%EC%8A%A4%ED%8A%B8-%EC%BB%A8%EB%B2%A4%EC%85%98)
-- [테스트 픽스처 컨벤션](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE%5D-%ED%85%8C%EC%8A%A4%ED%8A%B8-%ED%94%BD%EC%8A%A4%EC%B2%98-%EC%BB%A8%EB%B2%A4%EC%85%98)
-- [테스트 코드 (참고)](https://github.com/ImGdevel/TIL/wiki/%ED%85%8C%EC%8A%A4%ED%8A%B8-%EC%BD%94%EB%93%9C)
-
+- [테스트 픽스처 컨벤션](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE%5D-%ED%85%8C%EC%8A%A4%ED%8A%B8
 <br />
 
 ## 컨벤션 룰
