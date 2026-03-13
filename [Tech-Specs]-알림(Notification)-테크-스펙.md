@@ -1297,5 +1297,5 @@ templates/email/
 | v1.4 | 2026.01.13 | Tasteam BE | `notification_delivery/outbox` 확장 설계 초안 추가 |
 | v1.5 | 2026.01.15 | Tasteam BE | 템플릿([1]~[8]) 구조 정렬 + API 명세서 링크/경로 반영 + 리뷰 작성 알림 카탈로그 추가 |
 | v2.0 | 2026.02.26 | Tasteam BE | `@Async @EventListener` 방식 → Redis Stream + Outbox 기반 아키텍처로 전면 전환. `NotificationEventPublisher`, `notification_outbox`, `consumed_notification_event`, DLQ 스트림, 이메일 템플릿 설계 추가. 미구현 항목 추적([6]) 신설. |
-| v2.2 | 2026.03.13 | Tasteam BE | Kafka EOS 전환 반영. [1-3] Exactly-once Non-goal 항목을 Kafka/Redis 분기 설명으로 수정. [3] MQ 플로우 participant를 브로커 추상화 표기로 수정. [운영] 인프라 및 MQ 재사용 항목에 Kafka 구현체 명시. |
+| v2.2 | 2026.03.13 | Tasteam BE | Kafka EOS 전환 전면 반영. [1-2] 신규 방식에 Kafka 병기. [1-3] Exactly-once Non-goal 항목을 provider별 분기 설명으로 수정. [3-1] MQ 시퀀스 participant 브로커 추상화 표기. [3-2] 메시지 계약/헤더 공통·Redis 전용 구분. [3-5] "Redis Stream 파이프라인" → "MQ 파이프라인(provider별)" — Kafka 재시도/DLT 전략 신규 추가. [5] Kafka EOS 테스트 케이스 2개 추가. [7] 용어 정의 provider-neutral 표기로 통일. [운영] 인프라 및 MQ 재사용 항목에 Kafka 구현체 명시. |
 | v2.1 | 2026.02.28 | Tasteam BE | 실제 구현 반영(as-built). [2-1] EMAIL SES 완전 구현으로 업데이트. [2-3] 이벤트 카탈로그 정정(MemberRegistered 추가, 미구현 이벤트 제거). [3-1] 시퀀스 다이어그램(MQ on/off, 채팅 전용), 클래스 다이어그램 4개 추가. [3-3] Publisher 인터페이스 → 조건부 리스너 2종 구조로 수정. [3-7] SmtpEmailSender → SesEmailSender. [3-8] 실제 템플릿 파일 목록으로 수정. [6] 구현 완료 항목 제거(채팅 알림, event_id 마이그레이션, GroupRequestSubmitted, 이메일 발송). |
