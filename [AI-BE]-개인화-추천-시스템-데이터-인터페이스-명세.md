@@ -110,6 +110,7 @@ s3://tasteam-{env}-analytics/
 | --- | --- |
 | event_id | 이벤트 UUID |
 | event_name | 이벤트 타입 (view / click / review 등) |
+| event_version | 이벤트 스키마 버전 |
 | occurred_at | 이벤트 발생 시각 |
 | dining_type | 식사 유형 (SOLO / GROUP) |
 | distance_bucket | 사용자-음식점 거리 버킷 |
