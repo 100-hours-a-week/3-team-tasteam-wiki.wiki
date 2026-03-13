@@ -131,6 +131,7 @@ sequenceDiagram
 
 ## 3. `app-api/src/main/java` 전체 패키지 트리
 
+- 표기 규칙: 파일명 뒤 설명은 선언 종류가 아니라 파일 책임과 용도를 적었다.
 ```text
 java/
 ├── com/
@@ -139,1693 +140,1695 @@ java/
 │       │   ├── ai/
 │       │   │   ├── comparison/
 │       │   │   │   ├── broker/
-│       │   │   │   │   └── SyncRestaurantComparisonJobBroker.java [class SyncRestaurantComparisonJobBroker]
+│       │   │   │   │   └── SyncRestaurantComparisonJobBroker.java - 동기식 음식점 비교 작업 중개
 │       │   │   │   ├── config/
-│       │   │   │   │   ├── RestaurantComparisonBatchConfig.java [class RestaurantComparisonBatchConfig]
-│       │   │   │   │   └── RestaurantComparisonBatchProperties.java [class RestaurantComparisonBatchProperties]
+│       │   │   │   │   ├── RestaurantComparisonBatchConfig.java - 음식점 비교 배치 설정
+│       │   │   │   │   └── RestaurantComparisonBatchProperties.java - 음식점 비교 배치 설정 프로퍼티
 │       │   │   │   ├── runner/
-│       │   │   │   │   └── RestaurantComparisonBatchRunner.java [class RestaurantComparisonBatchRunner]
+│       │   │   │   │   └── RestaurantComparisonBatchRunner.java - 음식점 비교 배치 실행
 │       │   │   │   ├── service/
-│       │   │   │   │   └── RestaurantComparisonJobProducer.java [class RestaurantComparisonJobProducer]
+│       │   │   │   │   └── RestaurantComparisonJobProducer.java - 음식점 비교 작업 발행/전송
 │       │   │   │   └── worker/
-│       │   │   │       └── RestaurantComparisonJobWorker.java [class RestaurantComparisonJobWorker]
+│       │   │   │       └── RestaurantComparisonJobWorker.java - 음식점 비교 작업 처리
 │       │   │   ├── event/
-│       │   │   │   └── BatchExecutionFinishedEvent.java [record BatchExecutionFinishedEvent]
+│       │   │   │   └── BatchExecutionFinishedEvent.java - 배치 실행 종료 데이터 모델
 │       │   │   ├── report/
-│       │   │   │   ├── BatchReportDiscordMessageFactory.java [class BatchReportDiscordMessageFactory, class TypeCount]
-│       │   │   │   └── BatchReportWebhookEventListener.java [class BatchReportWebhookEventListener]
+│       │   │   │   ├── BatchReportDiscordMessageFactory.java - 배치 신고 Discord 메시지 생성기
+│       │   │   │   └── BatchReportWebhookEventListener.java - 배치 신고 웹훅 리스너
 │       │   │   ├── review/
 │       │   │   │   ├── broker/
-│       │   │   │   │   └── SyncReviewAnalysisJobBroker.java [class SyncReviewAnalysisJobBroker]
+│       │   │   │   │   └── SyncReviewAnalysisJobBroker.java - 동기식 리뷰 분석 작업 중개
 │       │   │   │   ├── config/
-│       │   │   │   │   ├── ReviewAnalysisBatchConfig.java [class ReviewAnalysisBatchConfig]
-│       │   │   │   │   └── ReviewAnalysisBatchProperties.java [class ReviewAnalysisBatchProperties]
+│       │   │   │   │   ├── ReviewAnalysisBatchConfig.java - 리뷰 분석 배치 설정
+│       │   │   │   │   └── ReviewAnalysisBatchProperties.java - 리뷰 분석 배치 설정 프로퍼티
 │       │   │   │   ├── runner/
-│       │   │   │   │   ├── AnalysisRunResult.java [interface AnalysisRunResult, record Success, record Failure]
-│       │   │   │   │   ├── ReviewAnalysisBatchRunner.java [class ReviewAnalysisBatchRunner]
-│       │   │   │   │   └── ReviewAnalysisRunner.java [class ReviewAnalysisRunner]
+│       │   │   │   │   ├── AnalysisRunResult.java - 분석 실행 결과 모델
+│       │   │   │   │   ├── ReviewAnalysisBatchRunner.java - 리뷰 분석 배치 실행
+│       │   │   │   │   └── ReviewAnalysisRunner.java - 리뷰 분석 실행기
 │       │   │   │   ├── service/
-│       │   │   │   │   └── ReviewAnalysisJobProducer.java [class ReviewAnalysisJobProducer]
+│       │   │   │   │   └── ReviewAnalysisJobProducer.java - 리뷰 분석 작업 발행/전송
 │       │   │   │   └── worker/
-│       │   │   │       └── ReviewAnalysisJobWorker.java [class ReviewAnalysisJobWorker]
+│       │   │   │       └── ReviewAnalysisJobWorker.java - 리뷰 분석 작업 처리
 │       │   │   ├── scheduler/
-│       │   │   │   ├── DailyAiBatchScheduler.java [class DailyAiBatchScheduler]
-│       │   │   │   └── WeeklyRestaurantComparisonScheduler.java [class WeeklyRestaurantComparisonScheduler]
+│       │   │   │   ├── DailyAiBatchScheduler.java - 일간 AI 배치 스케줄 실행
+│       │   │   │   └── WeeklyRestaurantComparisonScheduler.java - 주간 음식점 비교 스케줄 실행
 │       │   │   ├── service/
-│       │   │   │   ├── AiBatchFinishService.java [class AiBatchFinishService, record Counts]
-│       │   │   │   ├── AiJobBroker.java [interface AiJobBroker]
-│       │   │   │   ├── AiJobClaimService.java [class AiJobClaimService]
-│       │   │   │   └── UnclosedAiJobStatusCorrectionService.java [class UnclosedAiJobStatusCorrectionService, record CorrectionResult]
+│       │   │   │   ├── AiBatchFinishService.java - AI 배치 종료 업무 로직
+│       │   │   │   ├── AiJobBroker.java - AI 작업 중개 계약
+│       │   │   │   ├── AiJobClaimService.java - AI 작업 선점 업무 로직
+│       │   │   │   └── UnclosedAiJobStatusCorrectionService.java - 미종료 AI 작업 상태 보정 업무 로직
 │       │   │   └── vector/
 │       │   │       ├── broker/
-│       │   │       │   └── SyncVectorUploadJobBroker.java [class SyncVectorUploadJobBroker]
+│       │   │       │   └── SyncVectorUploadJobBroker.java - 동기식 벡터 업로드 작업 중개
 │       │   │       ├── config/
-│       │   │       │   ├── VectorUploadBatchConfig.java [class VectorUploadBatchConfig]
-│       │   │       │   └── VectorUploadBatchProperties.java [class VectorUploadBatchProperties]
+│       │   │       │   ├── VectorUploadBatchConfig.java - 벡터 업로드 배치 설정
+│       │   │       │   └── VectorUploadBatchProperties.java - 벡터 업로드 배치 설정 프로퍼티
 │       │   │       ├── runner/
-│       │   │       │   ├── VectorUploadBatchRunner.java [class VectorUploadBatchRunner]
-│       │   │       │   ├── VectorUploadInvokeResult.java [interface VectorUploadInvokeResult, record Success, record Failure]
-│       │   │       │   ├── VectorUploadRunner.java [class VectorUploadRunner]
-│       │   │       │   └── VectorUploadRunResult.java [interface VectorUploadRunResult, record Success, record DataMissing, record InvokeFailed, record SyncSkipped]
+│       │   │       │   ├── VectorUploadBatchRunner.java - 벡터 업로드 배치 실행
+│       │   │       │   ├── VectorUploadInvokeResult.java - 벡터 업로드 호출 결과 모델
+│       │   │       │   ├── VectorUploadRunner.java - 벡터 업로드 실행기
+│       │   │       │   └── VectorUploadRunResult.java - 벡터 업로드 실행 결과 모델
 │       │   │       ├── service/
-│       │   │       │   ├── VectorUploadDataLoadService.java [class VectorUploadDataLoadService, record RestaurantWithReviews]
-│       │   │       │   ├── VectorUploadEpochSyncService.java [class VectorUploadEpochSyncService]
-│       │   │       │   └── VectorUploadJobProducer.java [class VectorUploadJobProducer]
+│       │   │       │   ├── VectorUploadDataLoadService.java - 벡터 업로드 데이터 로드 업무 로직
+│       │   │       │   ├── VectorUploadEpochSyncService.java - 벡터 업로드 에폭 동기식 업무 로직
+│       │   │       │   └── VectorUploadJobProducer.java - 벡터 업로드 작업 발행/전송
 │       │   │       └── worker/
-│       │   │           └── VectorUploadJobWorker.java [class VectorUploadJobWorker]
+│       │   │           └── VectorUploadJobWorker.java - 벡터 업로드 작업 처리
 │       │   ├── analytics/
 │       │   │   └── scheduler/
-│       │   │       ├── RawDataExportScheduler.java [class RawDataExportScheduler]
-│       │   │       └── UserActivityS3SuccessMarkerScheduler.java [class UserActivityS3SuccessMarkerScheduler]
+│       │   │       ├── RawDataExportScheduler.java - 원본 데이터 내보내기 스케줄 실행
+│       │   │       └── UserActivityS3SuccessMarkerScheduler.java - 사용자 활동 S3 성공 마커 스케줄 실행
 │       │   ├── dummy/
 │       │   │   ├── repository/
-│       │   │   │   └── DummyDataJdbcRepository.java [class DummyDataJdbcRepository]
+│       │   │   │   └── DummyDataJdbcRepository.java - 더미 데이터 저장소 구현
 │       │   │   ├── service/
-│       │   │   │   └── DummyDataSeedService.java [class DummyDataSeedService, class SeedCancelledException, record GroupSeedResult, class DummySeedStepException, class LongIdBuffer]
-│       │   │   └── DummySeedJobTracker.java [class DummySeedJobTracker, enum Status]
+│       │   │   │   └── DummyDataSeedService.java - 더미 데이터 시드 업무 로직
+│       │   │   └── DummySeedJobTracker.java - 더미 시드 작업 추적기 구현
 │       │   ├── image/
 │       │   │   └── optimization/
 │       │   │       ├── entity/
-│       │   │       │   ├── ImageOptimizationJob.java [class ImageOptimizationJob]
-│       │   │       │   └── OptimizationJobStatus.java [enum OptimizationJobStatus]
+│       │   │       │   ├── ImageOptimizationJob.java - 이미지 최적화 작업 영속 엔티티
+│       │   │       │   └── OptimizationJobStatus.java - 최적화 작업 값 정의
 │       │   │       ├── repository/
-│       │   │       │   └── ImageOptimizationJobRepository.java [interface ImageOptimizationJobRepository]
+│       │   │       │   └── ImageOptimizationJobRepository.java - 이미지 최적화 작업 저장소 계약
 │       │   │       ├── scheduler/
-│       │   │       │   └── ImageOptimizationScheduler.java [class ImageOptimizationScheduler]
+│       │   │       │   └── ImageOptimizationScheduler.java - 이미지 최적화 스케줄 실행
 │       │   │       └── service/
-│       │   │           └── ImageOptimizationService.java [class ImageOptimizationService, enum OptimizationOutcome, record OptimizationResult]
+│       │   │           └── ImageOptimizationService.java - 이미지 최적화 업무 로직
 │       │   └── recommendation/
 │       │       └── runner/
-│       │           └── RecommendationImportBatchRunner.java [class RecommendationImportBatchRunner]
+│       │           └── RecommendationImportBatchRunner.java - 추천 적재 배치 실행
 │       ├── domain/
 │       │   ├── admin/
 │       │   │   ├── controller/
 │       │   │   │   ├── docs/
-│       │   │   │   │   ├── AdminAnnouncementControllerDocs.java [interface AdminAnnouncementControllerDocs]
-│       │   │   │   │   ├── AdminAuthControllerDocs.java [interface AdminAuthControllerDocs]
-│       │   │   │   │   ├── AdminDummyControllerDocs.java [interface AdminDummyControllerDocs]
-│       │   │   │   │   ├── AdminFoodCategoryControllerDocs.java [interface AdminFoodCategoryControllerDocs]
-│       │   │   │   │   ├── AdminGeocodingControllerDocs.java [interface AdminGeocodingControllerDocs]
-│       │   │   │   │   ├── AdminGroupControllerDocs.java [interface AdminGroupControllerDocs]
-│       │   │   │   │   ├── AdminJobControllerDocs.java [interface AdminJobControllerDocs]
-│       │   │   │   │   ├── AdminMenuControllerDocs.java [interface AdminMenuControllerDocs]
-│       │   │   │   │   ├── AdminPromotionControllerDocs.java [interface AdminPromotionControllerDocs]
-│       │   │   │   │   ├── AdminRawDataExportControllerDocs.java [interface AdminRawDataExportControllerDocs]
-│       │   │   │   │   ├── AdminRecommendationImportControllerDocs.java [interface AdminRecommendationImportControllerDocs]
-│       │   │   │   │   ├── AdminReportControllerDocs.java [interface AdminReportControllerDocs]
-│       │   │   │   │   ├── AdminRestaurantControllerDocs.java [interface AdminRestaurantControllerDocs]
-│       │   │   │   │   ├── AdminReviewControllerDocs.java [interface AdminReviewControllerDocs]
-│       │   │   │   │   └── AdminScheduleControllerDocs.java [interface AdminScheduleControllerDocs]
-│       │   │   │   ├── AdminAnnouncementController.java [class AdminAnnouncementController]
-│       │   │   │   ├── AdminAuthController.java [class AdminAuthController]
-│       │   │   │   ├── AdminDummyController.java [class AdminDummyController]
-│       │   │   │   ├── AdminFoodCategoryController.java [class AdminFoodCategoryController]
-│       │   │   │   ├── AdminGeocodingController.java [class AdminGeocodingController]
-│       │   │   │   ├── AdminGroupController.java [class AdminGroupController]
-│       │   │   │   ├── AdminJobController.java [class AdminJobController]
-│       │   │   │   ├── AdminMenuController.java [class AdminMenuController]
-│       │   │   │   ├── AdminPromotionController.java [class AdminPromotionController]
-│       │   │   │   ├── AdminRawDataExportController.java [class AdminRawDataExportController]
-│       │   │   │   ├── AdminRecommendationImportController.java [class AdminRecommendationImportController]
-│       │   │   │   ├── AdminReportController.java [class AdminReportController]
-│       │   │   │   ├── AdminRestaurantController.java [class AdminRestaurantController]
-│       │   │   │   ├── AdminReviewController.java [class AdminReviewController]
-│       │   │   │   ├── AdminScheduleController.java [class AdminScheduleController]
-│       │   │   │   └── AdminSpaFallbackController.java [class AdminSpaFallbackController]
+│       │   │   │   │   ├── AdminAnnouncementControllerDocs.java - 관리자 공지 API 문서 계약
+│       │   │   │   │   ├── AdminAuthControllerDocs.java - 관리자 인증 API 문서 계약
+│       │   │   │   │   ├── AdminDummyControllerDocs.java - 관리자 더미 API 문서 계약
+│       │   │   │   │   ├── AdminFoodCategoryControllerDocs.java - 관리자 음식 카테고리 API 문서 계약
+│       │   │   │   │   ├── AdminGeocodingControllerDocs.java - 관리자 지오코딩 API 문서 계약
+│       │   │   │   │   ├── AdminGroupControllerDocs.java - 관리자 그룹 API 문서 계약
+│       │   │   │   │   ├── AdminJobControllerDocs.java - 관리자 작업 API 문서 계약
+│       │   │   │   │   ├── AdminMenuControllerDocs.java - 관리자 메뉴 API 문서 계약
+│       │   │   │   │   ├── AdminPromotionControllerDocs.java - 관리자 프로모션 API 문서 계약
+│       │   │   │   │   ├── AdminRawDataExportControllerDocs.java - 관리자 원본 데이터 내보내기 API 문서 계약
+│       │   │   │   │   ├── AdminRecommendationImportControllerDocs.java - 관리자 추천 적재 API 문서 계약
+│       │   │   │   │   ├── AdminReportControllerDocs.java - 관리자 신고 API 문서 계약
+│       │   │   │   │   ├── AdminRestaurantControllerDocs.java - 관리자 음식점 API 문서 계약
+│       │   │   │   │   ├── AdminReviewControllerDocs.java - 관리자 리뷰 API 문서 계약
+│       │   │   │   │   └── AdminScheduleControllerDocs.java - 관리자 일정 API 문서 계약
+│       │   │   │   ├── AdminAnnouncementController.java - 관리자 공지 API 엔드포인트
+│       │   │   │   ├── AdminAuthController.java - 관리자 인증 API 엔드포인트
+│       │   │   │   ├── AdminDummyController.java - 관리자 더미 API 엔드포인트
+│       │   │   │   ├── AdminFoodCategoryController.java - 관리자 음식 카테고리 API 엔드포인트
+│       │   │   │   ├── AdminGeocodingController.java - 관리자 지오코딩 API 엔드포인트
+│       │   │   │   ├── AdminGroupController.java - 관리자 그룹 API 엔드포인트
+│       │   │   │   ├── AdminJobController.java - 관리자 작업 API 엔드포인트
+│       │   │   │   ├── AdminMenuController.java - 관리자 메뉴 API 엔드포인트
+│       │   │   │   ├── AdminPromotionController.java - 관리자 프로모션 API 엔드포인트
+│       │   │   │   ├── AdminRawDataExportController.java - 관리자 원본 데이터 내보내기 API 엔드포인트
+│       │   │   │   ├── AdminRecommendationImportController.java - 관리자 추천 적재 API 엔드포인트
+│       │   │   │   ├── AdminReportController.java - 관리자 신고 API 엔드포인트
+│       │   │   │   ├── AdminRestaurantController.java - 관리자 음식점 API 엔드포인트
+│       │   │   │   ├── AdminReviewController.java - 관리자 리뷰 API 엔드포인트
+│       │   │   │   ├── AdminScheduleController.java - 관리자 일정 API 엔드포인트
+│       │   │   │   └── AdminSpaFallbackController.java - 관리자 SPA 폴백 API 엔드포인트
 │       │   │   ├── dto/
 │       │   │   │   ├── request/
-│       │   │   │   │   ├── AdminAnnouncementCreateRequest.java [record AdminAnnouncementCreateRequest]
-│       │   │   │   │   ├── AdminAnnouncementUpdateRequest.java [record AdminAnnouncementUpdateRequest]
-│       │   │   │   │   ├── AdminDummySeedRequest.java [record AdminDummySeedRequest]
-│       │   │   │   │   ├── AdminFoodCategoryCreateRequest.java [record AdminFoodCategoryCreateRequest]
-│       │   │   │   │   ├── AdminGroupCreateRequest.java [record AdminGroupCreateRequest]
-│       │   │   │   │   ├── AdminLoginRequest.java [record AdminLoginRequest]
-│       │   │   │   │   ├── AdminPromotionCreateRequest.java [record AdminPromotionCreateRequest]
-│       │   │   │   │   ├── AdminPromotionUpdateRequest.java [record AdminPromotionUpdateRequest]
-│       │   │   │   │   ├── AdminRawDataExportRequest.java [record AdminRawDataExportRequest]
-│       │   │   │   │   ├── AdminRecommendationImportRequest.java [record AdminRecommendationImportRequest]
-│       │   │   │   │   ├── AdminReportStatusUpdateRequest.java [record AdminReportStatusUpdateRequest]
-│       │   │   │   │   ├── AdminRestaurantCreateRequest.java [record AdminRestaurantCreateRequest]
-│       │   │   │   │   ├── AdminRestaurantSearchCondition.java [record AdminRestaurantSearchCondition]
-│       │   │   │   │   └── AdminRestaurantUpdateRequest.java [record AdminRestaurantUpdateRequest]
+│       │   │   │   │   ├── AdminAnnouncementCreateRequest.java - 관리자 공지 생성 요청 DTO
+│       │   │   │   │   ├── AdminAnnouncementUpdateRequest.java - 관리자 공지 수정 요청 DTO
+│       │   │   │   │   ├── AdminDummySeedRequest.java - 관리자 더미 시드 요청 DTO
+│       │   │   │   │   ├── AdminFoodCategoryCreateRequest.java - 관리자 음식 카테고리 생성 요청 DTO
+│       │   │   │   │   ├── AdminGroupCreateRequest.java - 관리자 그룹 생성 요청 DTO
+│       │   │   │   │   ├── AdminLoginRequest.java - 관리자 로그인 요청 DTO
+│       │   │   │   │   ├── AdminPromotionCreateRequest.java - 관리자 프로모션 생성 요청 DTO
+│       │   │   │   │   ├── AdminPromotionUpdateRequest.java - 관리자 프로모션 수정 요청 DTO
+│       │   │   │   │   ├── AdminRawDataExportRequest.java - 관리자 원본 데이터 내보내기 요청 DTO
+│       │   │   │   │   ├── AdminRecommendationImportRequest.java - 관리자 추천 적재 요청 DTO
+│       │   │   │   │   ├── AdminReportStatusUpdateRequest.java - 관리자 신고 상태 수정 요청 DTO
+│       │   │   │   │   ├── AdminRestaurantCreateRequest.java - 관리자 음식점 생성 요청 DTO
+│       │   │   │   │   ├── AdminRestaurantSearchCondition.java - 관리자 음식점 검색 Condition 요청 DTO
+│       │   │   │   │   └── AdminRestaurantUpdateRequest.java - 관리자 음식점 수정 요청 DTO
 │       │   │   │   └── response/
-│       │   │   │       ├── AdminAnnouncementDetailResponse.java [record AdminAnnouncementDetailResponse]
-│       │   │   │       ├── AdminAnnouncementListItem.java [record AdminAnnouncementListItem]
-│       │   │   │       ├── AdminCleanupPendingImageResponse.java [record AdminCleanupPendingImageResponse]
-│       │   │   │       ├── AdminDataCountResponse.java [record AdminDataCountResponse]
-│       │   │   │       ├── AdminDummySeedResponse.java [record AdminDummySeedResponse]
-│       │   │   │       ├── AdminGeocodingResponse.java [record AdminGeocodingResponse]
-│       │   │   │       ├── AdminGroupListItem.java [record AdminGroupListItem]
-│       │   │   │       ├── AdminJobResponse.java [record AdminJobResponse]
-│       │   │   │       ├── AdminLoginResponse.java [record AdminLoginResponse]
-│       │   │   │       ├── AdminPendingJobResponse.java [record AdminPendingJobResponse]
-│       │   │   │       ├── AdminPromotionDetailResponse.java [record AdminPromotionDetailResponse]
-│       │   │   │       ├── AdminPromotionListItem.java [record AdminPromotionListItem]
-│       │   │   │       ├── AdminRawDataExportAcceptedResponse.java [record AdminRawDataExportAcceptedResponse]
-│       │   │   │       ├── AdminReportDetailResponse.java [record AdminReportDetailResponse]
-│       │   │   │       ├── AdminReportListItem.java [record AdminReportListItem]
-│       │   │   │       ├── AdminRestaurantDetailResponse.java [record AdminRestaurantDetailResponse, record FoodCategoryInfo]
-│       │   │   │       ├── AdminRestaurantListItem.java [record AdminRestaurantListItem]
-│       │   │   │       ├── AdminReviewListItem.java [record AdminReviewListItem]
-│       │   │   │       ├── AdminUnoptimizedImageResponse.java [record AdminUnoptimizedImageResponse]
-│       │   │   │       └── DummySeedStatusResponse.java [record DummySeedStatusResponse]
+│       │   │   │       ├── AdminAnnouncementDetailResponse.java - 관리자 공지 상세 응답 DTO
+│       │   │   │       ├── AdminAnnouncementListItem.java - 관리자 공지 목록 항목 응답 DTO
+│       │   │   │       ├── AdminCleanupPendingImageResponse.java - 관리자 정리 대기 이미지 응답 DTO
+│       │   │   │       ├── AdminDataCountResponse.java - 관리자 데이터 개수 응답 DTO
+│       │   │   │       ├── AdminDummySeedResponse.java - 관리자 더미 시드 응답 DTO
+│       │   │   │       ├── AdminGeocodingResponse.java - 관리자 지오코딩 응답 DTO
+│       │   │   │       ├── AdminGroupListItem.java - 관리자 그룹 목록 항목 응답 DTO
+│       │   │   │       ├── AdminJobResponse.java - 관리자 작업 응답 DTO
+│       │   │   │       ├── AdminLoginResponse.java - 관리자 로그인 응답 DTO
+│       │   │   │       ├── AdminPendingJobResponse.java - 관리자 대기 작업 응답 DTO
+│       │   │   │       ├── AdminPromotionDetailResponse.java - 관리자 프로모션 상세 응답 DTO
+│       │   │   │       ├── AdminPromotionListItem.java - 관리자 프로모션 목록 항목 응답 DTO
+│       │   │   │       ├── AdminRawDataExportAcceptedResponse.java - 관리자 원본 데이터 내보내기 접수 응답 DTO
+│       │   │   │       ├── AdminReportDetailResponse.java - 관리자 신고 상세 응답 DTO
+│       │   │   │       ├── AdminReportListItem.java - 관리자 신고 목록 항목 응답 DTO
+│       │   │   │       ├── AdminRestaurantDetailResponse.java - 관리자 음식점 상세 응답 DTO
+│       │   │   │       ├── AdminRestaurantListItem.java - 관리자 음식점 목록 항목 응답 DTO
+│       │   │   │       ├── AdminReviewListItem.java - 관리자 리뷰 목록 항목 응답 DTO
+│       │   │   │       ├── AdminUnoptimizedImageResponse.java - 관리자 미최적화 이미지 응답 DTO
+│       │   │   │       └── DummySeedStatusResponse.java - 더미 시드 상태 응답 DTO
 │       │   │   ├── policy/
-│       │   │   │   └── AdminAuthPolicy.java [class AdminAuthPolicy]
+│       │   │   │   └── AdminAuthPolicy.java - 관리자 인증 정책
 │       │   │   └── service/
-│       │   │       ├── AdminAnnouncementService.java [class AdminAnnouncementService]
-│       │   │       ├── AdminGroupService.java [class AdminGroupService]
-│       │   │       ├── AdminPromotionService.java [class AdminPromotionService]
-│       │   │       ├── AdminReportService.java [class AdminReportService]
-│       │   │       ├── AdminRestaurantService.java [class AdminRestaurantService]
-│       │   │       └── AdminReviewService.java [class AdminReviewService]
+│       │   │       ├── AdminAnnouncementService.java - 관리자 공지 업무 로직
+│       │   │       ├── AdminGroupService.java - 관리자 그룹 업무 로직
+│       │   │       ├── AdminPromotionService.java - 관리자 프로모션 업무 로직
+│       │   │       ├── AdminReportService.java - 관리자 신고 업무 로직
+│       │   │       ├── AdminRestaurantService.java - 관리자 음식점 업무 로직
+│       │   │       └── AdminReviewService.java - 관리자 리뷰 업무 로직
 │       │   ├── analytics/
 │       │   │   ├── api/
-│       │   │   │   ├── ActivityEvent.java [record ActivityEvent]
-│       │   │   │   ├── ActivityEventMapper.java [interface ActivityEventMapper]
-│       │   │   │   └── ActivitySink.java [interface ActivitySink]
+│       │   │   │   ├── ActivityEvent.java - Activity 데이터 모델
+│       │   │   │   ├── ActivityEventMapper.java - Activity 이벤트 매퍼 계약
+│       │   │   │   └── ActivitySink.java - Activity 싱크 구현
 │       │   │   ├── application/
 │       │   │   │   ├── mapper/
-│       │   │   │   │   ├── GroupMemberJoinedActivityEventMapper.java [class GroupMemberJoinedActivityEventMapper]
-│       │   │   │   │   └── ReviewCreatedActivityEventMapper.java [class ReviewCreatedActivityEventMapper]
-│       │   │   │   ├── ActivityDomainEventListener.java [class ActivityDomainEventListener]
-│       │   │   │   ├── ActivityEventMapperRegistry.java [class ActivityEventMapperRegistry]
-│       │   │   │   └── ActivityEventOrchestrator.java [class ActivityEventOrchestrator]
+│       │   │   │   │   ├── GroupMemberJoinedActivityEventMapper.java - 그룹 회원 참여 Activity 이벤트 변환기
+│       │   │   │   │   └── ReviewCreatedActivityEventMapper.java - 리뷰 생성 Activity 이벤트 변환기
+│       │   │   │   ├── ActivityDomainEventListener.java - Activity 도메인 리스너
+│       │   │   │   ├── ActivityEventMapperRegistry.java - Activity 이벤트 매퍼 레지스트리
+│       │   │   │   └── ActivityEventOrchestrator.java - Activity 이벤트 Orchestrator 구현
 │       │   │   ├── config/
-│       │   │   │   └── AnalyticsProperties.java [class AnalyticsProperties]
+│       │   │   │   └── AnalyticsProperties.java - 분석 설정 프로퍼티
 │       │   │   ├── dispatch/
-│       │   │   │   ├── AnalyticsDispatchConfig.java [class AnalyticsDispatchConfig]
-│       │   │   │   ├── AnalyticsDispatchProperties.java [class AnalyticsDispatchProperties, class Retry, class Circuit]
-│       │   │   │   ├── UserActivityDispatchCircuitBreaker.java [class UserActivityDispatchCircuitBreaker]
-│       │   │   │   ├── UserActivityDispatchOutboxDispatcher.java [class UserActivityDispatchOutboxDispatcher]
-│       │   │   │   ├── UserActivityDispatchOutboxEntry.java [record UserActivityDispatchOutboxEntry]
-│       │   │   │   ├── UserActivityDispatchOutboxJdbcRepository.java [class UserActivityDispatchOutboxJdbcRepository]
-│       │   │   │   ├── UserActivityDispatchOutboxMetricsCollector.java [class UserActivityDispatchOutboxMetricsCollector]
-│       │   │   │   ├── UserActivityDispatchOutboxService.java [class UserActivityDispatchOutboxService]
-│       │   │   │   ├── UserActivityDispatchOutboxStatus.java [enum UserActivityDispatchOutboxStatus]
-│       │   │   │   ├── UserActivityDispatchOutboxSummary.java [record UserActivityDispatchOutboxSummary]
-│       │   │   │   ├── UserActivityDispatchResult.java [record UserActivityDispatchResult]
-│       │   │   │   ├── UserActivityDispatchSink.java [interface UserActivityDispatchSink]
-│       │   │   │   ├── UserActivityDispatchSinkRegistry.java [class UserActivityDispatchSinkRegistry]
-│       │   │   │   └── UserActivityDispatchTarget.java [enum UserActivityDispatchTarget]
+│       │   │   │   ├── AnalyticsDispatchConfig.java - 분석 전달 설정
+│       │   │   │   ├── AnalyticsDispatchProperties.java - 분석 전달 설정 프로퍼티
+│       │   │   │   ├── UserActivityDispatchCircuitBreaker.java - 사용자 활동 전달 회로 차단기 구현
+│       │   │   │   ├── UserActivityDispatchOutboxDispatcher.java - 사용자 활동 전달 아웃박스 Dispatcher 구현
+│       │   │   │   ├── UserActivityDispatchOutboxEntry.java - 사용자 활동 전달 아웃박스 Entry 데이터 모델
+│       │   │   │   ├── UserActivityDispatchOutboxJdbcRepository.java - 사용자 활동 전달 아웃박스 저장소 구현
+│       │   │   │   ├── UserActivityDispatchOutboxMetricsCollector.java - 사용자 활동 전달 아웃박스 메트릭 Collector 구현
+│       │   │   │   ├── UserActivityDispatchOutboxService.java - 사용자 활동 전달 아웃박스 업무 로직
+│       │   │   │   ├── UserActivityDispatchOutboxStatus.java - 사용자 활동 전달 아웃박스 값 정의
+│       │   │   │   ├── UserActivityDispatchOutboxSummary.java - 사용자 활동 전달 아웃박스 요약 모델
+│       │   │   │   ├── UserActivityDispatchResult.java - 사용자 활동 전달 결과 모델
+│       │   │   │   ├── UserActivityDispatchSink.java - 사용자 활동 전달 싱크 구현
+│       │   │   │   ├── UserActivityDispatchSinkRegistry.java - 사용자 활동 전달 싱크 레지스트리 구현
+│       │   │   │   └── UserActivityDispatchTarget.java - 사용자 활동 전달 값 정의
 │       │   │   ├── export/
-│       │   │   │   ├── CsvRowConsumer.java [interface CsvRowConsumer]
-│       │   │   │   ├── RawDataExportAsyncLauncher.java [class RawDataExportAsyncLauncher]
-│       │   │   │   ├── RawDataExportCommand.java [record RawDataExportCommand]
-│       │   │   │   ├── RawDataExportItemResult.java [record RawDataExportItemResult]
-│       │   │   │   ├── RawDataExportResult.java [record RawDataExportResult]
-│       │   │   │   ├── RawDataExportRuntimeDiagnostics.java [interface RawDataExportRuntimeDiagnostics]
-│       │   │   │   ├── RawDataExportRuntimeDiagnosticsLogger.java [class RawDataExportRuntimeDiagnosticsLogger]
-│       │   │   │   ├── RawDataExportService.java [interface RawDataExportService]
-│       │   │   │   ├── RawDataExportServiceImpl.java [class RawDataExportServiceImpl, record CsvPayload]
-│       │   │   │   ├── RawDataExportSourceJdbcRepository.java [class RawDataExportSourceJdbcRepository]
-│       │   │   │   └── RawDataType.java [enum RawDataType]
+│       │   │   │   ├── CsvRowConsumer.java - CSV 행 소비/구독
+│       │   │   │   ├── RawDataExportAsyncLauncher.java - 원본 데이터 내보내기 Async 비동기 실행 진입점
+│       │   │   │   ├── RawDataExportCommand.java - 원본 데이터 내보내기 명령 모델
+│       │   │   │   ├── RawDataExportItemResult.java - 원본 데이터 내보내기 항목 결과 모델
+│       │   │   │   ├── RawDataExportResult.java - 원본 데이터 내보내기 결과 모델
+│       │   │   │   ├── RawDataExportRuntimeDiagnostics.java - 원본 데이터 내보내기 런타임 진단 구현
+│       │   │   │   ├── RawDataExportRuntimeDiagnosticsLogger.java - 원본 데이터 내보내기 런타임 진단 로거 구현
+│       │   │   │   ├── RawDataExportService.java - 원본 데이터 내보내기 업무 로직
+│       │   │   │   ├── RawDataExportServiceImpl.java - 원본 데이터 내보내기 서비스 구현
+│       │   │   │   ├── RawDataExportSourceJdbcRepository.java - 원본 데이터 내보내기 소스 저장소 구현
+│       │   │   │   └── RawDataType.java - 원본 데이터 값 정의
 │       │   │   ├── ingest/
 │       │   │   │   ├── docs/
-│       │   │   │   │   └── ClientActivityIngestControllerDocs.java [interface ClientActivityIngestControllerDocs]
+│       │   │   │   │   └── ClientActivityIngestControllerDocs.java - 클라이언트 Activity Ingest API 문서 계약
 │       │   │   │   ├── dto/
 │       │   │   │   │   ├── request/
-│       │   │   │   │   │   ├── ClientActivityEventItemRequest.java [record ClientActivityEventItemRequest]
-│       │   │   │   │   │   └── ClientActivityEventsIngestRequest.java [record ClientActivityEventsIngestRequest]
+│       │   │   │   │   │   ├── ClientActivityEventItemRequest.java - 클라이언트 Activity 이벤트 항목 요청 DTO
+│       │   │   │   │   │   └── ClientActivityEventsIngestRequest.java - 클라이언트 Activity Events Ingest 요청 DTO
 │       │   │   │   │   └── response/
-│       │   │   │   │       └── ClientActivityEventsIngestResponse.java [record ClientActivityEventsIngestResponse]
-│       │   │   │   ├── AnalyticsIngestConfig.java [class AnalyticsIngestConfig]
-│       │   │   │   ├── AnalyticsIngestProperties.java [class AnalyticsIngestProperties, class RateLimit]
-│       │   │   │   ├── ClientActivityIngestController.java [class ClientActivityIngestController]
-│       │   │   │   ├── ClientActivityIngestRateLimiter.java [class ClientActivityIngestRateLimiter, record WindowCounter]
-│       │   │   │   └── ClientActivityIngestService.java [class ClientActivityIngestService]
+│       │   │   │   │       └── ClientActivityEventsIngestResponse.java - 클라이언트 Activity Events Ingest 응답 DTO
+│       │   │   │   ├── AnalyticsIngestConfig.java - 분석 Ingest 설정
+│       │   │   │   ├── AnalyticsIngestProperties.java - 분석 Ingest 설정 프로퍼티
+│       │   │   │   ├── ClientActivityIngestController.java - 클라이언트 Activity Ingest API 엔드포인트
+│       │   │   │   ├── ClientActivityIngestRateLimiter.java - 클라이언트 Activity Ingest 속도 Limiter 구현
+│       │   │   │   └── ClientActivityIngestService.java - 클라이언트 Activity Ingest 업무 로직
 │       │   │   ├── persistence/
-│       │   │   │   ├── UserActivityEventEntity.java [class UserActivityEventEntity]
-│       │   │   │   ├── UserActivityEventJdbcRepository.java [class UserActivityEventJdbcRepository]
-│       │   │   │   ├── UserActivityEventStoreService.java [class UserActivityEventStoreService]
-│       │   │   │   └── UserActivityStoredHook.java [interface UserActivityStoredHook]
+│       │   │   │   ├── UserActivityEventEntity.java - 사용자 활동 이벤트 영속 엔티티
+│       │   │   │   ├── UserActivityEventJdbcRepository.java - 사용자 활동 이벤트 저장소 구현
+│       │   │   │   ├── UserActivityEventStoreService.java - 사용자 활동 이벤트 저장 업무 로직
+│       │   │   │   └── UserActivityStoredHook.java - 사용자 활동 저장 연동 훅
 │       │   │   └── resilience/
-│       │   │       ├── UserActivityReplayMetricsCollector.java [class UserActivityReplayMetricsCollector]
-│       │   │       ├── UserActivityReplayResult.java [record UserActivityReplayResult]
-│       │   │       ├── UserActivityReplayRunner.java [class UserActivityReplayRunner]
-│       │   │       ├── UserActivityReplayService.java [class UserActivityReplayService]
-│       │   │       ├── UserActivitySourceOutboxEntry.java [record UserActivitySourceOutboxEntry]
-│       │   │       ├── UserActivitySourceOutboxJdbcRepository.java [class UserActivitySourceOutboxJdbcRepository]
-│       │   │       ├── UserActivitySourceOutboxMetricsCollector.java [class UserActivitySourceOutboxMetricsCollector]
-│       │   │       ├── UserActivitySourceOutboxService.java [class UserActivitySourceOutboxService]
-│       │   │       ├── UserActivitySourceOutboxStatus.java [enum UserActivitySourceOutboxStatus]
-│       │   │       └── UserActivitySourceOutboxSummary.java [record UserActivitySourceOutboxSummary]
+│       │   │       ├── UserActivityReplayMetricsCollector.java - 사용자 활동 재처리 메트릭 Collector 구현
+│       │   │       ├── UserActivityReplayResult.java - 사용자 활동 재처리 결과 모델
+│       │   │       ├── UserActivityReplayRunner.java - 사용자 활동 재처리 실행기
+│       │   │       ├── UserActivityReplayService.java - 사용자 활동 재처리 업무 로직
+│       │   │       ├── UserActivitySourceOutboxEntry.java - 사용자 활동 소스 아웃박스 Entry 데이터 모델
+│       │   │       ├── UserActivitySourceOutboxJdbcRepository.java - 사용자 활동 소스 아웃박스 저장소 구현
+│       │   │       ├── UserActivitySourceOutboxMetricsCollector.java - 사용자 활동 소스 아웃박스 메트릭 Collector 구현
+│       │   │       ├── UserActivitySourceOutboxService.java - 사용자 활동 소스 아웃박스 업무 로직
+│       │   │       ├── UserActivitySourceOutboxStatus.java - 사용자 활동 소스 아웃박스 값 정의
+│       │   │       └── UserActivitySourceOutboxSummary.java - 사용자 활동 소스 아웃박스 요약 모델
 │       │   ├── announcement/
 │       │   │   ├── controller/
 │       │   │   │   ├── docs/
-│       │   │   │   │   └── AnnouncementControllerDocs.java [interface AnnouncementControllerDocs]
-│       │   │   │   └── AnnouncementController.java [class AnnouncementController]
+│       │   │   │   │   └── AnnouncementControllerDocs.java - 공지 API 문서 계약
+│       │   │   │   └── AnnouncementController.java - 공지 API 엔드포인트
 │       │   │   ├── dto/
 │       │   │   │   └── response/
-│       │   │   │       ├── AnnouncementDetailResponse.java [record AnnouncementDetailResponse]
-│       │   │   │       └── AnnouncementListResponse.java [record AnnouncementListResponse]
+│       │   │   │       ├── AnnouncementDetailResponse.java - 공지 상세 응답 DTO
+│       │   │   │       └── AnnouncementListResponse.java - 공지 목록 응답 DTO
 │       │   │   ├── entity/
-│       │   │   │   └── Announcement.java [class Announcement]
+│       │   │   │   └── Announcement.java - 공지 영속 엔티티
 │       │   │   ├── repository/
-│       │   │   │   └── AnnouncementRepository.java [interface AnnouncementRepository]
+│       │   │   │   └── AnnouncementRepository.java - 공지 저장소 계약
 │       │   │   └── service/
-│       │   │       └── AnnouncementService.java [class AnnouncementService]
+│       │   │       └── AnnouncementService.java - 공지 업무 로직
 │       │   ├── auth/
 │       │   │   ├── controller/
 │       │   │   │   ├── docs/
-│       │   │   │   │   └── AuthApiDocs.java [interface AuthApiDocs]
-│       │   │   │   └── AuthController.java [class AuthController]
+│       │   │   │   │   └── AuthApiDocs.java - 인증 API 문서 계약
+│       │   │   │   └── AuthController.java - 인증 API 엔드포인트
 │       │   │   ├── dto/
 │       │   │   │   ├── request/
-│       │   │   │   │   └── TestAuthTokenRequest.java [record TestAuthTokenRequest]
+│       │   │   │   │   └── TestAuthTokenRequest.java - Test 인증 토큰 요청 DTO
 │       │   │   │   └── response/
-│       │   │   │       ├── RefreshTokenResponse.java [record RefreshTokenResponse]
-│       │   │   │       └── TestAuthTokenResponse.java [record TestAuthTokenResponse]
+│       │   │   │       ├── RefreshTokenResponse.java - 리프레시 토큰 응답 DTO
+│       │   │   │       └── TestAuthTokenResponse.java - Test 인증 토큰 응답 DTO
 │       │   │   ├── entity/
-│       │   │   │   └── RefreshToken.java [class RefreshToken]
+│       │   │   │   └── RefreshToken.java - 리프레시 토큰 영속 엔티티
 │       │   │   ├── repository/
-│       │   │   │   └── RefreshTokenRepository.java [interface RefreshTokenRepository]
+│       │   │   │   └── RefreshTokenRepository.java - 리프레시 토큰 저장소 계약
 │       │   │   ├── service/
-│       │   │   │   ├── TestAuthTokenService.java [class TestAuthTokenService, record TestTokenResult]
-│       │   │   │   └── TokenRefreshService.java [class TokenRefreshService, record TokenPair]
+│       │   │   │   ├── TestAuthTokenService.java - Test 인증 토큰 업무 로직
+│       │   │   │   └── TokenRefreshService.java - 토큰 리프레시 업무 로직
 │       │   │   └── store/
-│       │   │       └── JpaRefreshTokenStore.java [class JpaRefreshTokenStore]
+│       │   │       └── JpaRefreshTokenStore.java - Jpa 리프레시 토큰 저장소
 │       │   ├── batch/
 │       │   │   ├── dto/
-│       │   │   │   ├── JobStatusCount.java [record JobStatusCount]
-│       │   │   │   └── JobTypeStatusCount.java [record JobTypeStatusCount]
+│       │   │   │   ├── JobStatusCount.java - 작업 상태 개수 데이터 모델
+│       │   │   │   └── JobTypeStatusCount.java - 작업 유형 상태 개수 데이터 모델
 │       │   │   ├── entity/
-│       │   │   │   ├── AiJob.java [class AiJob]
-│       │   │   │   ├── AiJobStatus.java [enum AiJobStatus]
-│       │   │   │   ├── AiJobType.java [enum AiJobType]
-│       │   │   │   ├── BatchExecution.java [class BatchExecution]
-│       │   │   │   ├── BatchExecutionStatus.java [enum BatchExecutionStatus]
-│       │   │   │   └── BatchType.java [enum BatchType]
+│       │   │   │   ├── AiJob.java - AI 작업 영속 엔티티
+│       │   │   │   ├── AiJobStatus.java - AI 작업 값 정의
+│       │   │   │   ├── AiJobType.java - AI 작업 값 정의
+│       │   │   │   ├── BatchExecution.java - 배치 실행 영속 엔티티
+│       │   │   │   ├── BatchExecutionStatus.java - 배치 실행 값 정의
+│       │   │   │   └── BatchType.java - 배치 값 정의
 │       │   │   └── repository/
-│       │   │       ├── AiJobRepository.java [interface AiJobRepository]
-│       │   │       └── BatchExecutionRepository.java [interface BatchExecutionRepository]
+│       │   │       ├── AiJobRepository.java - AI 작업 저장소 계약
+│       │   │       └── BatchExecutionRepository.java - 배치 실행 저장소 계약
 │       │   ├── chat/
 │       │   │   ├── config/
-│       │   │   │   ├── ChatStreamProperties.java [record ChatStreamProperties]
-│       │   │   │   ├── ChatWebSocketAuthInterceptor.java [class ChatWebSocketAuthInterceptor]
-│       │   │   │   ├── ChatWebSocketConfig.java [class ChatWebSocketConfig]
-│       │   │   │   ├── ChatWebSocketHeartbeatConfig.java [class ChatWebSocketHeartbeatConfig]
-│       │   │   │   └── ChatWebSocketHeartbeatProperties.java [record ChatWebSocketHeartbeatProperties]
+│       │   │   │   ├── ChatStreamProperties.java - 채팅 스트림 데이터 모델
+│       │   │   │   ├── ChatWebSocketAuthInterceptor.java - 채팅 Web Socket 인증 Interceptor 구현
+│       │   │   │   ├── ChatWebSocketConfig.java - 채팅 Web Socket 설정
+│       │   │   │   ├── ChatWebSocketHeartbeatConfig.java - 채팅 Web Socket 하트비트 설정
+│       │   │   │   └── ChatWebSocketHeartbeatProperties.java - 채팅 Web Socket 하트비트 데이터 모델
 │       │   │   ├── controller/
 │       │   │   │   ├── docs/
-│       │   │   │   │   └── ChatControllerDocs.java [interface ChatControllerDocs]
-│       │   │   │   └── ChatController.java [class ChatController]
+│       │   │   │   │   └── ChatControllerDocs.java - 채팅 API 문서 계약
+│       │   │   │   └── ChatController.java - 채팅 API 엔드포인트
 │       │   │   ├── dto/
 │       │   │   │   ├── request/
-│       │   │   │   │   ├── ChatMessageFileRequest.java [record ChatMessageFileRequest]
-│       │   │   │   │   ├── ChatMessageListRequest.java [record ChatMessageListRequest]
-│       │   │   │   │   ├── ChatMessageSendRequest.java [record ChatMessageSendRequest]
-│       │   │   │   │   └── ChatReadCursorUpdateRequest.java [record ChatReadCursorUpdateRequest]
+│       │   │   │   │   ├── ChatMessageFileRequest.java - 채팅 메시지 파일 요청 DTO
+│       │   │   │   │   ├── ChatMessageListRequest.java - 채팅 메시지 목록 요청 DTO
+│       │   │   │   │   ├── ChatMessageSendRequest.java - 채팅 메시지 Send 요청 DTO
+│       │   │   │   │   └── ChatReadCursorUpdateRequest.java - 채팅 조회 커서 수정 요청 DTO
 │       │   │   │   ├── response/
-│       │   │   │   │   ├── ChatMessageFileItemResponse.java [record ChatMessageFileItemResponse]
-│       │   │   │   │   ├── ChatMessageItemResponse.java [record ChatMessageItemResponse]
-│       │   │   │   │   ├── ChatMessageListResponse.java [record ChatMessageListResponse, record Meta, record Page]
-│       │   │   │   │   ├── ChatMessageSendResponse.java [record ChatMessageSendResponse]
-│       │   │   │   │   └── ChatReadCursorUpdateResponse.java [record ChatReadCursorUpdateResponse]
-│       │   │   │   ├── ChatMessageCursor.java [record ChatMessageCursor]
-│       │   │   │   ├── ChatMessageQueryDto.java [record ChatMessageQueryDto]
-│       │   │   │   └── ChatRoomMemberSnapshot.java [record ChatRoomMemberSnapshot]
+│       │   │   │   │   ├── ChatMessageFileItemResponse.java - 채팅 메시지 파일 항목 응답 DTO
+│       │   │   │   │   ├── ChatMessageItemResponse.java - 채팅 메시지 항목 응답 DTO
+│       │   │   │   │   ├── ChatMessageListResponse.java - 채팅 메시지 목록 응답 DTO
+│       │   │   │   │   ├── ChatMessageSendResponse.java - 채팅 메시지 Send 응답 DTO
+│       │   │   │   │   └── ChatReadCursorUpdateResponse.java - 채팅 조회 커서 수정 응답 DTO
+│       │   │   │   ├── ChatMessageCursor.java - 채팅 메시지 커서 모델
+│       │   │   │   ├── ChatMessageQueryDto.java - 채팅 메시지 조회 조회/전달 DTO
+│       │   │   │   └── ChatRoomMemberSnapshot.java - 채팅 Room 회원 Snapshot 데이터 모델
 │       │   │   ├── entity/
-│       │   │   │   ├── ChatMessage.java [class ChatMessage]
-│       │   │   │   ├── ChatMessageFile.java [class ChatMessageFile]
-│       │   │   │   ├── ChatRoom.java [class ChatRoom]
-│       │   │   │   └── ChatRoomMember.java [class ChatRoomMember]
+│       │   │   │   ├── ChatMessage.java - 채팅 메시지 영속 엔티티
+│       │   │   │   ├── ChatMessageFile.java - 채팅 메시지 파일 영속 엔티티
+│       │   │   │   ├── ChatRoom.java - 채팅 Room 영속 엔티티
+│       │   │   │   └── ChatRoomMember.java - 채팅 Room 회원 영속 엔티티
 │       │   │   ├── event/
-│       │   │   │   ├── ChatMessageSentEvent.java [record ChatMessageSentEvent]
-│       │   │   │   └── SubgroupMemberJoinedSystemMessageListener.java [class SubgroupMemberJoinedSystemMessageListener]
+│       │   │   │   ├── ChatMessageSentEvent.java - 채팅 메시지 발송 데이터 모델
+│       │   │   │   └── SubgroupMemberJoinedSystemMessageListener.java - 서브그룹 회원 참여 System 메시지 리스너
 │       │   │   ├── presence/
-│       │   │   │   └── ChatRoomPresenceRegistry.java [class ChatRoomPresenceRegistry]
+│       │   │   │   └── ChatRoomPresenceRegistry.java - 채팅 Room 접속 상태 레지스트리 구현
 │       │   │   ├── repository/
-│       │   │   │   ├── ChatMessageFileRepository.java [interface ChatMessageFileRepository]
-│       │   │   │   ├── ChatMessageRepository.java [interface ChatMessageRepository]
-│       │   │   │   ├── ChatRoomMemberRepository.java [interface ChatRoomMemberRepository]
-│       │   │   │   └── ChatRoomRepository.java [interface ChatRoomRepository]
+│       │   │   │   ├── ChatMessageFileRepository.java - 채팅 메시지 파일 저장소 계약
+│       │   │   │   ├── ChatMessageRepository.java - 채팅 메시지 저장소 계약
+│       │   │   │   ├── ChatRoomMemberRepository.java - 채팅 Room 회원 저장소 계약
+│       │   │   │   └── ChatRoomRepository.java - 채팅 Room 저장소 계약
 │       │   │   ├── service/
-│       │   │   │   └── ChatService.java [class ChatService]
+│       │   │   │   └── ChatService.java - 채팅 업무 로직
 │       │   │   ├── stream/
-│       │   │   │   ├── ChatStreamConfig.java [class ChatStreamConfig]
-│       │   │   │   ├── ChatStreamGroupNameProvider.java [class ChatStreamGroupNameProvider]
-│       │   │   │   ├── ChatStreamKeyResolver.java [class ChatStreamKeyResolver]
-│       │   │   │   ├── ChatStreamPayload.java [record ChatStreamPayload]
-│       │   │   │   ├── ChatStreamPublisher.java [class ChatStreamPublisher]
-│       │   │   │   └── ChatStreamSubscriber.java [class ChatStreamSubscriber, enum EnsureGroupResult]
+│       │   │   │   ├── ChatStreamConfig.java - 채팅 스트림 설정
+│       │   │   │   ├── ChatStreamGroupNameProvider.java - 채팅 스트림 그룹 Name 프로바이더
+│       │   │   │   ├── ChatStreamKeyResolver.java - 채팅 스트림 Key 리졸버
+│       │   │   │   ├── ChatStreamPayload.java - 채팅 스트림 메시지 payload
+│       │   │   │   ├── ChatStreamPublisher.java - 채팅 스트림 발행/전송
+│       │   │   │   └── ChatStreamSubscriber.java - 채팅 스트림 소비/구독
 │       │   │   ├── type/
-│       │   │   │   ├── ChatMessageFileType.java [enum ChatMessageFileType]
-│       │   │   │   ├── ChatMessageListMode.java [enum ChatMessageListMode]
-│       │   │   │   └── ChatMessageType.java [enum ChatMessageType]
+│       │   │   │   ├── ChatMessageFileType.java - 채팅 메시지 파일 값 정의
+│       │   │   │   ├── ChatMessageListMode.java - 채팅 메시지 목록 값 정의
+│       │   │   │   └── ChatMessageType.java - 채팅 메시지 값 정의
 │       │   │   └── ws/
-│       │   │       ├── ChatMessageWsController.java [class ChatMessageWsController]
-│       │   │       ├── ChatRoomPresenceListener.java [class ChatRoomPresenceListener]
-│       │   │       ├── ChatRoomSubscriptionListener.java [class ChatRoomSubscriptionListener]
-│       │   │       ├── ChatWebSocketObservabilityListener.java [class ChatWebSocketObservabilityListener, enum DisconnectReason]
-│       │   │       └── WebSocketMetricsCollector.java [class WebSocketMetricsCollector]
+│       │   │       ├── ChatMessageWsController.java - 채팅 메시지 웹소켓 API 엔드포인트
+│       │   │       ├── ChatRoomPresenceListener.java - 채팅 Room 접속 상태 리스너
+│       │   │       ├── ChatRoomSubscriptionListener.java - 채팅 Room Subscription 리스너
+│       │   │       ├── ChatWebSocketObservabilityListener.java - 채팅 Web Socket 관측성 리스너
+│       │   │       └── WebSocketMetricsCollector.java - Web Socket 메트릭 Collector 구현
 │       │   ├── common/
 │       │   │   ├── repository/
-│       │   │   │   ├── QueryDslOrderUtil.java [class QueryDslOrderUtil]
-│       │   │   │   └── QueryDslSupport.java [class QueryDslSupport]
-│       │   │   ├── BaseCreatedAtEntity.java [class BaseCreatedAtEntity]
-│       │   │   └── BaseTimeEntity.java [class BaseTimeEntity]
+│       │   │   │   ├── QueryDslOrderUtil.java - 조회 Dsl Order 유틸리티
+│       │   │   │   └── QueryDslSupport.java - 조회 Dsl 지원 유틸리티
+│       │   │   ├── BaseCreatedAtEntity.java - Base 생성 At 영속 엔티티
+│       │   │   └── BaseTimeEntity.java - Base Time 영속 엔티티
 │       │   ├── favorite/
 │       │   │   ├── dto/
 │       │   │   │   ├── request/
-│       │   │   │   │   └── FavoriteCreateRequest.java [record FavoriteCreateRequest]
+│       │   │   │   │   └── FavoriteCreateRequest.java - 찜 생성 요청 DTO
 │       │   │   │   ├── response/
-│       │   │   │   │   ├── FavoriteCreateResponse.java [record FavoriteCreateResponse]
-│       │   │   │   │   ├── FavoritePageTargetsResponse.java [record FavoritePageTargetsResponse, record MyFavoriteTarget, record SubgroupFavoriteTarget]
-│       │   │   │   │   ├── FavoriteRestaurantItem.java [record FavoriteRestaurantItem]
-│       │   │   │   │   ├── RestaurantFavoriteTargetItem.java [record RestaurantFavoriteTargetItem]
-│       │   │   │   │   ├── RestaurantFavoriteTargetsResponse.java [record RestaurantFavoriteTargetsResponse]
-│       │   │   │   │   └── SubgroupFavoriteRestaurantItem.java [record SubgroupFavoriteRestaurantItem]
-│       │   │   │   ├── FavoriteCountBySubgroupDto.java [record FavoriteCountBySubgroupDto]
-│       │   │   │   ├── FavoriteCursor.java [record FavoriteCursor]
-│       │   │   │   ├── FavoriteRestaurantQueryDto.java [record FavoriteRestaurantQueryDto]
-│       │   │   │   ├── FavoriteSubgroupTargetRow.java [record FavoriteSubgroupTargetRow]
-│       │   │   │   ├── SubgroupFavoriteCursor.java [record SubgroupFavoriteCursor]
-│       │   │   │   └── SubgroupFavoriteRestaurantQueryDto.java [record SubgroupFavoriteRestaurantQueryDto]
+│       │   │   │   │   ├── FavoriteCreateResponse.java - 찜 생성 응답 DTO
+│       │   │   │   │   ├── FavoritePageTargetsResponse.java - 찜 페이지 Targets 응답 DTO
+│       │   │   │   │   ├── FavoriteRestaurantItem.java - 찜 음식점 항목 응답 DTO
+│       │   │   │   │   ├── RestaurantFavoriteTargetItem.java - 음식점 찜 대상 항목 응답 DTO
+│       │   │   │   │   ├── RestaurantFavoriteTargetsResponse.java - 음식점 찜 Targets 응답 DTO
+│       │   │   │   │   └── SubgroupFavoriteRestaurantItem.java - 서브그룹 찜 음식점 항목 응답 DTO
+│       │   │   │   ├── FavoriteCountBySubgroupDto.java - 찜 개수 By 서브그룹 조회/전달 DTO
+│       │   │   │   ├── FavoriteCursor.java - 찜 커서 모델
+│       │   │   │   ├── FavoriteRestaurantQueryDto.java - 찜 음식점 조회 조회/전달 DTO
+│       │   │   │   ├── FavoriteSubgroupTargetRow.java - 찜 서브그룹 대상 행 데이터 모델
+│       │   │   │   ├── SubgroupFavoriteCursor.java - 서브그룹 찜 커서 모델
+│       │   │   │   └── SubgroupFavoriteRestaurantQueryDto.java - 서브그룹 찜 음식점 조회 조회/전달 DTO
 │       │   │   ├── entity/
-│       │   │   │   ├── MemberFavoriteRestaurant.java [class MemberFavoriteRestaurant]
-│       │   │   │   └── SubgroupFavoriteRestaurant.java [class SubgroupFavoriteRestaurant]
+│       │   │   │   ├── MemberFavoriteRestaurant.java - 회원 찜 음식점 영속 엔티티
+│       │   │   │   └── SubgroupFavoriteRestaurant.java - 서브그룹 찜 음식점 영속 엔티티
 │       │   │   ├── repository/
 │       │   │   │   ├── impl/
-│       │   │   │   │   ├── MemberFavoriteRestaurantQueryRepositoryImpl.java [class MemberFavoriteRestaurantQueryRepositoryImpl]
-│       │   │   │   │   └── SubgroupFavoriteRestaurantQueryRepositoryImpl.java [class SubgroupFavoriteRestaurantQueryRepositoryImpl]
-│       │   │   │   ├── MemberFavoriteRestaurantQueryRepository.java [interface MemberFavoriteRestaurantQueryRepository]
-│       │   │   │   ├── MemberFavoriteRestaurantRepository.java [interface MemberFavoriteRestaurantRepository]
-│       │   │   │   ├── SubgroupFavoriteRestaurantQueryRepository.java [interface SubgroupFavoriteRestaurantQueryRepository]
-│       │   │   │   └── SubgroupFavoriteRestaurantRepository.java [interface SubgroupFavoriteRestaurantRepository]
+│       │   │   │   │   ├── MemberFavoriteRestaurantQueryRepositoryImpl.java - 회원 찜 음식점 조회 저장소 구현
+│       │   │   │   │   └── SubgroupFavoriteRestaurantQueryRepositoryImpl.java - 서브그룹 찜 음식점 조회 저장소 구현
+│       │   │   │   ├── MemberFavoriteRestaurantQueryRepository.java - 회원 찜 음식점 조회 저장소 계약
+│       │   │   │   ├── MemberFavoriteRestaurantRepository.java - 회원 찜 음식점 저장소 계약
+│       │   │   │   ├── SubgroupFavoriteRestaurantQueryRepository.java - 서브그룹 찜 음식점 조회 저장소 계약
+│       │   │   │   └── SubgroupFavoriteRestaurantRepository.java - 서브그룹 찜 음식점 저장소 계약
 │       │   │   ├── service/
-│       │   │   │   ├── FavoriteAssembler.java [class FavoriteAssembler]
-│       │   │   │   └── FavoriteService.java [class FavoriteService]
+│       │   │   │   ├── FavoriteAssembler.java - 찜 응답 조립기
+│       │   │   │   └── FavoriteService.java - 찜 업무 로직
 │       │   │   └── type/
-│       │   │       ├── FavoriteState.java [enum FavoriteState]
-│       │   │       └── FavoriteTargetType.java [enum FavoriteTargetType]
+│       │   │       ├── FavoriteState.java - 찜 값 정의
+│       │   │       └── FavoriteTargetType.java - 찜 대상 값 정의
 │       │   ├── file/
 │       │   │   ├── config/
-│       │   │   │   ├── FileCleanupProperties.java [class FileCleanupProperties]
-│       │   │   │   └── FileUploadPolicyProperties.java [class FileUploadPolicyProperties]
+│       │   │   │   ├── FileCleanupProperties.java - 파일 정리 설정 프로퍼티
+│       │   │   │   └── FileUploadPolicyProperties.java - 파일 업로드 정책 설정 프로퍼티
 │       │   │   ├── controller/
 │       │   │   │   ├── docs/
 │       │   │   │   │   ├── schema/
-│       │   │   │   │   │   └── FileSwaggerSuccessResponses.java [class FileSwaggerSuccessResponses, class PresignedUploadSuccessResponse, class DomainImageLinkSuccessResponse, class ImageDetailSuccessResponse, class ImageUrlSuccessResponse, class ImageSummarySuccessResponse]
-│       │   │   │   │   └── FileControllerDocs.java [interface FileControllerDocs]
-│       │   │   │   └── FileController.java [class FileController]
+│       │   │   │   │   │   └── FileSwaggerSuccessResponses.java - 파일 Swagger 성공 응답 스키마
+│       │   │   │   │   └── FileControllerDocs.java - 파일 API 문서 계약
+│       │   │   │   └── FileController.java - 파일 API 엔드포인트
 │       │   │   ├── dto/
 │       │   │   │   ├── request/
-│       │   │   │   │   ├── DomainImageLinkRequest.java [record DomainImageLinkRequest]
-│       │   │   │   │   ├── ImageSummaryRequest.java [record ImageSummaryRequest]
-│       │   │   │   │   ├── PresignedUploadFileRequest.java [record PresignedUploadFileRequest]
-│       │   │   │   │   └── PresignedUploadRequest.java [record PresignedUploadRequest]
+│       │   │   │   │   ├── DomainImageLinkRequest.java - 도메인 이미지 연결 요청 DTO
+│       │   │   │   │   ├── ImageSummaryRequest.java - 이미지 요약 요청 DTO
+│       │   │   │   │   ├── PresignedUploadFileRequest.java - Presigned 업로드 파일 요청 DTO
+│       │   │   │   │   └── PresignedUploadRequest.java - Presigned 업로드 요청 DTO
 │       │   │   │   └── response/
-│       │   │   │       ├── DomainImageItem.java [record DomainImageItem]
-│       │   │   │       ├── DomainImageLinkResponse.java [record DomainImageLinkResponse]
-│       │   │   │       ├── ImageDetailResponse.java [record ImageDetailResponse]
-│       │   │   │       ├── ImageSummaryItem.java [record ImageSummaryItem]
-│       │   │   │       ├── ImageSummaryResponse.java [record ImageSummaryResponse]
-│       │   │   │       ├── ImageUrlResponse.java [record ImageUrlResponse]
-│       │   │   │       ├── LinkedDomainResponse.java [record LinkedDomainResponse]
-│       │   │   │       ├── PresignedUploadItem.java [record PresignedUploadItem]
-│       │   │   │       └── PresignedUploadResponse.java [record PresignedUploadResponse]
+│       │   │   │       ├── DomainImageItem.java - 도메인 이미지 항목 응답 DTO
+│       │   │   │       ├── DomainImageLinkResponse.java - 도메인 이미지 연결 응답 DTO
+│       │   │   │       ├── ImageDetailResponse.java - 이미지 상세 응답 DTO
+│       │   │   │       ├── ImageSummaryItem.java - 이미지 요약 항목 응답 DTO
+│       │   │   │       ├── ImageSummaryResponse.java - 이미지 요약 응답 DTO
+│       │   │   │       ├── ImageUrlResponse.java - 이미지 URL 응답 DTO
+│       │   │   │       ├── LinkedDomainResponse.java - 연결된 도메인 응답 DTO
+│       │   │   │       ├── PresignedUploadItem.java - Presigned 업로드 항목 응답 DTO
+│       │   │   │       └── PresignedUploadResponse.java - Presigned 업로드 응답 DTO
 │       │   │   ├── entity/
-│       │   │   │   ├── DomainImage.java [class DomainImage]
-│       │   │   │   ├── DomainType.java [enum DomainType]
-│       │   │   │   ├── FilePurpose.java [enum FilePurpose]
-│       │   │   │   ├── Image.java [class Image]
-│       │   │   │   └── ImageStatus.java [enum ImageStatus]
+│       │   │   │   ├── DomainImage.java - 도메인 이미지 영속 엔티티
+│       │   │   │   ├── DomainType.java - 도메인 값 정의
+│       │   │   │   ├── FilePurpose.java - 파일 용도 값 정의
+│       │   │   │   ├── Image.java - 이미지 영속 엔티티
+│       │   │   │   └── ImageStatus.java - 이미지 값 정의
 │       │   │   ├── repository/
-│       │   │   │   ├── DomainImageRepository.java [interface DomainImageRepository]
-│       │   │   │   └── ImageRepository.java [interface ImageRepository]
+│       │   │   │   ├── DomainImageRepository.java - 도메인 이미지 저장소 계약
+│       │   │   │   └── ImageRepository.java - 이미지 저장소 계약
 │       │   │   ├── scheduler/
-│       │   │   │   └── FileCleanupScheduler.java [class FileCleanupScheduler]
+│       │   │   │   └── FileCleanupScheduler.java - 파일 정리 스케줄 실행
 │       │   │   ├── service/
-│       │   │   │   ├── DomainImageLinker.java [class DomainImageLinker]
-│       │   │   │   └── FileService.java [class FileService]
+│       │   │   │   ├── DomainImageLinker.java - 도메인 이미지 연결기
+│       │   │   │   └── FileService.java - 파일 업무 로직
 │       │   │   └── validation/
-│       │   │       ├── AllowedContentType.java [@interface AllowedContentType]
-│       │   │       ├── AllowedContentTypeValidator.java [class AllowedContentTypeValidator]
-│       │   │       ├── UploadFileSize.java [@interface UploadFileSize]
-│       │   │       └── UploadFileSizeValidator.java [class UploadFileSizeValidator]
+│       │   │       ├── AllowedContentType.java - 허용 콘텐츠 검증 애너테이션
+│       │   │       ├── AllowedContentTypeValidator.java - 허용 콘텐츠 유형 검증기
+│       │   │       ├── UploadFileSize.java - 업로드 파일 크기 검증 애너테이션
+│       │   │       └── UploadFileSizeValidator.java - 업로드 파일 크기 검증기
 │       │   ├── group/
 │       │   │   ├── controller/
 │       │   │   │   ├── docs/
-│       │   │   │   │   └── GroupControllerDocs.java [interface GroupControllerDocs]
-│       │   │   │   └── GroupController.java [class GroupController]
+│       │   │   │   │   └── GroupControllerDocs.java - 그룹 API 문서 계약
+│       │   │   │   └── GroupController.java - 그룹 API 엔드포인트
 │       │   │   ├── dto/
-│       │   │   │   ├── GroupCreateRequest.java [record GroupCreateRequest, record Location]
-│       │   │   │   ├── GroupCreateResponse.java [record GroupCreateResponse]
-│       │   │   │   ├── GroupEmailAuthenticationRequest.java [record GroupEmailAuthenticationRequest]
-│       │   │   │   ├── GroupEmailAuthenticationResponse.java [record GroupEmailAuthenticationResponse]
-│       │   │   │   ├── GroupEmailVerificationRequest.java [record GroupEmailVerificationRequest]
-│       │   │   │   ├── GroupEmailVerificationResponse.java [record GroupEmailVerificationResponse]
-│       │   │   │   ├── GroupGetResponse.java [record GroupGetResponse, record GroupData]
-│       │   │   │   ├── GroupMemberListItem.java [record GroupMemberListItem]
-│       │   │   │   ├── GroupMemberListResponse.java [record GroupMemberListResponse, record PageInfo]
-│       │   │   │   ├── GroupPasswordAuthenticationRequest.java [record GroupPasswordAuthenticationRequest]
-│       │   │   │   ├── GroupPasswordAuthenticationResponse.java [record GroupPasswordAuthenticationResponse]
-│       │   │   │   └── GroupUpdateRequest.java [record GroupUpdateRequest]
+│       │   │   │   ├── GroupCreateRequest.java - 그룹 생성 요청 DTO
+│       │   │   │   ├── GroupCreateResponse.java - 그룹 생성 응답 DTO
+│       │   │   │   ├── GroupEmailAuthenticationRequest.java - 그룹 이메일 인증 요청 DTO
+│       │   │   │   ├── GroupEmailAuthenticationResponse.java - 그룹 이메일 인증 응답 DTO
+│       │   │   │   ├── GroupEmailVerificationRequest.java - 그룹 이메일 검증 요청 DTO
+│       │   │   │   ├── GroupEmailVerificationResponse.java - 그룹 이메일 검증 응답 DTO
+│       │   │   │   ├── GroupGetResponse.java - 그룹 Get 응답 DTO
+│       │   │   │   ├── GroupMemberListItem.java - 그룹 회원 목록 항목 데이터 모델
+│       │   │   │   ├── GroupMemberListResponse.java - 그룹 회원 목록 응답 DTO
+│       │   │   │   ├── GroupPasswordAuthenticationRequest.java - 그룹 비밀번호 인증 요청 DTO
+│       │   │   │   ├── GroupPasswordAuthenticationResponse.java - 그룹 비밀번호 인증 응답 DTO
+│       │   │   │   └── GroupUpdateRequest.java - 그룹 수정 요청 DTO
 │       │   │   ├── entity/
-│       │   │   │   ├── Group.java [class Group]
-│       │   │   │   ├── GroupAuthCode.java [class GroupAuthCode]
-│       │   │   │   └── GroupMember.java [class GroupMember]
+│       │   │   │   ├── Group.java - 그룹 영속 엔티티
+│       │   │   │   ├── GroupAuthCode.java - 그룹 인증 코드 영속 엔티티
+│       │   │   │   └── GroupMember.java - 그룹 회원 영속 엔티티
 │       │   │   ├── event/
-│       │   │   │   ├── GroupEventPublisher.java [class GroupEventPublisher]
-│       │   │   │   ├── GroupMemberJoinedEvent.java [record GroupMemberJoinedEvent]
-│       │   │   │   ├── GroupRequestReviewedEvent.java [record GroupRequestReviewedEvent, enum ReviewResult]
-│       │   │   │   └── GroupRequestSubmittedEvent.java [record GroupRequestSubmittedEvent]
+│       │   │   │   ├── GroupEventPublisher.java - 그룹 이벤트 발행
+│       │   │   │   ├── GroupMemberJoinedEvent.java - 그룹 회원 참여 데이터 모델
+│       │   │   │   ├── GroupRequestReviewedEvent.java - 그룹 요청 검토 데이터 모델
+│       │   │   │   └── GroupRequestSubmittedEvent.java - 그룹 요청 제출 데이터 모델
 │       │   │   ├── repository/
 │       │   │   │   ├── impl/
-│       │   │   │   │   └── GroupQueryRepositoryImpl.java [class GroupQueryRepositoryImpl]
+│       │   │   │   │   └── GroupQueryRepositoryImpl.java - 그룹 조회 저장소 구현
 │       │   │   │   ├── projection/
-│       │   │   │   │   ├── GroupLocationProjection.java [interface GroupLocationProjection]
-│       │   │   │   │   └── GroupMemberCountProjection.java [interface GroupMemberCountProjection]
-│       │   │   │   ├── GroupAuthCodeRepository.java [interface GroupAuthCodeRepository]
-│       │   │   │   ├── GroupMemberRepository.java [interface GroupMemberRepository]
-│       │   │   │   ├── GroupQueryRepository.java [interface GroupQueryRepository]
-│       │   │   │   └── GroupRepository.java [interface GroupRepository]
+│       │   │   │   │   ├── GroupLocationProjection.java - 그룹 위치 조회 projection
+│       │   │   │   │   └── GroupMemberCountProjection.java - 그룹 회원 개수 조회 projection
+│       │   │   │   ├── GroupAuthCodeRepository.java - 그룹 인증 코드 저장소 계약
+│       │   │   │   ├── GroupMemberRepository.java - 그룹 회원 저장소 계약
+│       │   │   │   ├── GroupQueryRepository.java - 그룹 조회 저장소 계약
+│       │   │   │   └── GroupRepository.java - 그룹 저장소 계약
 │       │   │   ├── service/
-│       │   │   │   ├── GroupAuthService.java [class GroupAuthService]
-│       │   │   │   ├── GroupCreateService.java [class GroupCreateService]
-│       │   │   │   ├── GroupFacade.java [class GroupFacade]
-│       │   │   │   ├── GroupImageService.java [class GroupImageService]
-│       │   │   │   ├── GroupInviteTokenService.java [class GroupInviteTokenService, record InviteToken, record InviteClaims]
-│       │   │   │   └── GroupService.java [class GroupService]
+│       │   │   │   ├── GroupAuthService.java - 그룹 인증 업무 로직
+│       │   │   │   ├── GroupCreateService.java - 그룹 생성 업무 로직
+│       │   │   │   ├── GroupFacade.java - 그룹 유스케이스 조합
+│       │   │   │   ├── GroupImageService.java - 그룹 이미지 업무 로직
+│       │   │   │   ├── GroupInviteTokenService.java - 그룹 Invite 토큰 업무 로직
+│       │   │   │   └── GroupService.java - 그룹 업무 로직
 │       │   │   └── type/
-│       │   │       ├── GroupJoinType.java [enum GroupJoinType]
-│       │   │       ├── GroupStatus.java [enum GroupStatus]
-│       │   │       └── GroupType.java [enum GroupType]
+│       │   │       ├── GroupJoinType.java - 그룹 가입 값 정의
+│       │   │       ├── GroupStatus.java - 그룹 값 정의
+│       │   │       └── GroupType.java - 그룹 값 정의
 │       │   ├── location/
 │       │   │   ├── controller/
 │       │   │   │   ├── docs/
-│       │   │   │   │   └── GeocodeControllerDocs.java [interface GeocodeControllerDocs]
-│       │   │   │   └── GeocodeController.java [class GeocodeController]
+│       │   │   │   │   └── GeocodeControllerDocs.java - 지오코딩 API 문서 계약
+│       │   │   │   └── GeocodeController.java - 지오코딩 API 엔드포인트
 │       │   │   ├── dto/
 │       │   │   │   └── response/
-│       │   │   │       └── ReverseGeocodeResponse.java [record ReverseGeocodeResponse]
+│       │   │   │       └── ReverseGeocodeResponse.java - 역방향 지오코딩 응답 DTO
 │       │   │   └── service/
-│       │   │       └── GeocodeService.java [class GeocodeService]
+│       │   │       └── GeocodeService.java - 지오코딩 업무 로직
 │       │   ├── main/
 │       │   │   ├── controller/
 │       │   │   │   ├── docs/
-│       │   │   │   │   └── MainControllerDocs.java [interface MainControllerDocs]
-│       │   │   │   └── MainController.java [class MainController]
+│       │   │   │   │   └── MainControllerDocs.java - 메인 API 문서 계약
+│       │   │   │   └── MainController.java - 메인 API 엔드포인트
 │       │   │   ├── dto/
 │       │   │   │   ├── request/
-│       │   │   │   │   └── MainPageRequest.java [record MainPageRequest]
+│       │   │   │   │   └── MainPageRequest.java - 메인 페이지 요청 DTO
 │       │   │   │   └── response/
-│       │   │   │       ├── AiRecommendResponse.java [record AiRecommendResponse, record Section, record SectionItem]
-│       │   │   │       ├── HomePageResponse.java [record HomePageResponse, record Section, record SectionItem]
-│       │   │   │       └── MainPageResponse.java [record MainPageResponse, record Banners, record BannerItem, record Section, record SectionItem]
+│       │   │   │       ├── AiRecommendResponse.java - AI Recommend 응답 DTO
+│       │   │   │       ├── HomePageResponse.java - Home 페이지 응답 DTO
+│       │   │   │       └── MainPageResponse.java - 메인 페이지 응답 DTO
 │       │   │   └── service/
-│       │   │       ├── LocationContext.java [record LocationContext]
-│       │   │       ├── MainDataService.java [class MainDataService, interface LocationQuery, interface NoLocationQuery]
-│       │   │       └── MainService.java [class MainService]
+│       │   │       ├── LocationContext.java - 위치 Context 데이터 모델
+│       │   │       ├── MainDataService.java - 메인 데이터 업무 로직
+│       │   │       └── MainService.java - 메인 업무 로직
 │       │   ├── member/
 │       │   │   ├── controller/
 │       │   │   │   ├── docs/
-│       │   │   │   │   └── MemberControllerDocs.java [interface MemberControllerDocs]
-│       │   │   │   └── MemberController.java [class MemberController]
+│       │   │   │   │   └── MemberControllerDocs.java - 회원 API 문서 계약
+│       │   │   │   └── MemberController.java - 회원 API 엔드포인트
 │       │   │   ├── dto/
 │       │   │   │   ├── request/
-│       │   │   │   │   └── MemberProfileUpdateRequest.java [record MemberProfileUpdateRequest]
+│       │   │   │   │   └── MemberProfileUpdateRequest.java - 회원 Profile 수정 요청 DTO
 │       │   │   │   └── response/
-│       │   │   │       ├── GroupRequestPreviewResponse.java [record GroupRequestPreviewResponse]
-│       │   │   │       ├── MemberGroupDetailSummaryResponse.java [record MemberGroupDetailSummaryResponse]
-│       │   │   │       ├── MemberGroupDetailSummaryRow.java [record MemberGroupDetailSummaryRow]
-│       │   │   │       ├── MemberGroupSummaryResponse.java [record MemberGroupSummaryResponse]
-│       │   │   │       ├── MemberGroupSummaryRow.java [record MemberGroupSummaryRow]
-│       │   │   │       ├── MemberMeResponse.java [record MemberMeResponse]
-│       │   │   │       ├── MemberPreviewResponse.java [record MemberPreviewResponse]
-│       │   │   │       ├── MemberSubgroupDetailSummaryResponse.java [record MemberSubgroupDetailSummaryResponse]
-│       │   │   │       ├── MemberSubgroupDetailSummaryRow.java [record MemberSubgroupDetailSummaryRow]
-│       │   │   │       ├── MemberSubgroupSummaryResponse.java [record MemberSubgroupSummaryResponse]
-│       │   │   │       ├── MemberSubgroupSummaryRow.java [record MemberSubgroupSummaryRow]
-│       │   │   │       ├── MemberSummaryResponse.java [record MemberSummaryResponse]
-│       │   │   │       └── ReviewSummaryResponse.java [record ReviewSummaryResponse]
+│       │   │   │       ├── GroupRequestPreviewResponse.java - 그룹 요청 미리보기 응답 DTO
+│       │   │   │       ├── MemberGroupDetailSummaryResponse.java - 회원 그룹 상세 요약 응답 DTO
+│       │   │   │       ├── MemberGroupDetailSummaryRow.java - 회원 그룹 상세 요약 행 응답 DTO
+│       │   │   │       ├── MemberGroupSummaryResponse.java - 회원 그룹 요약 응답 DTO
+│       │   │   │       ├── MemberGroupSummaryRow.java - 회원 그룹 요약 행 응답 DTO
+│       │   │   │       ├── MemberMeResponse.java - 회원 Me 응답 DTO
+│       │   │   │       ├── MemberPreviewResponse.java - 회원 미리보기 응답 DTO
+│       │   │   │       ├── MemberSubgroupDetailSummaryResponse.java - 회원 서브그룹 상세 요약 응답 DTO
+│       │   │   │       ├── MemberSubgroupDetailSummaryRow.java - 회원 서브그룹 상세 요약 행 응답 DTO
+│       │   │   │       ├── MemberSubgroupSummaryResponse.java - 회원 서브그룹 요약 응답 DTO
+│       │   │   │       ├── MemberSubgroupSummaryRow.java - 회원 서브그룹 요약 행 응답 DTO
+│       │   │   │       ├── MemberSummaryResponse.java - 회원 요약 응답 DTO
+│       │   │   │       └── ReviewSummaryResponse.java - 리뷰 요약 응답 DTO
 │       │   │   ├── entity/
 │       │   │   │   ├── oauth/
-│       │   │   │   │   └── MemberOAuthAccount.java [class MemberOAuthAccount]
-│       │   │   │   ├── Member.java [class Member]
-│       │   │   │   ├── MemberRole.java [enum MemberRole]
-│       │   │   │   └── MemberStatus.java [enum MemberStatus]
+│       │   │   │   │   └── MemberOAuthAccount.java - 회원 OAuth Account 영속 엔티티
+│       │   │   │   ├── Member.java - 회원 영속 엔티티
+│       │   │   │   ├── MemberRole.java - 회원 Role 값 정의
+│       │   │   │   └── MemberStatus.java - 회원 값 정의
 │       │   │   ├── event/
-│       │   │   │   └── MemberRegisteredEvent.java [record MemberRegisteredEvent]
+│       │   │   │   └── MemberRegisteredEvent.java - 회원 등록 데이터 모델
 │       │   │   ├── repository/
-│       │   │   │   ├── MemberOAuthAccountRepository.java [interface MemberOAuthAccountRepository]
-│       │   │   │   └── MemberRepository.java [interface MemberRepository]
+│       │   │   │   ├── MemberOAuthAccountRepository.java - 회원 OAuth Account 저장소 계약
+│       │   │   │   └── MemberRepository.java - 회원 저장소 계약
 │       │   │   └── service/
-│       │   │       └── MemberService.java [class MemberService]
+│       │   │       └── MemberService.java - 회원 업무 로직
 │       │   ├── notification/
 │       │   │   ├── consumer/
-│       │   │   │   ├── ConsumedNotificationEventJdbcRepository.java [class ConsumedNotificationEventJdbcRepository]
-│       │   │   │   ├── NotificationDlqPublisher.java [class NotificationDlqPublisher]
-│       │   │   │   ├── NotificationMessageProcessor.java [class NotificationMessageProcessor]
-│       │   │   │   └── NotificationMessageQueueConsumer.java [class NotificationMessageQueueConsumer]
+│       │   │   │   ├── ConsumedNotificationEventJdbcRepository.java - Consumed 알림 이벤트 저장소 구현
+│       │   │   │   ├── NotificationDlqPublisher.java - 알림 Dlq 발행/전송
+│       │   │   │   ├── NotificationMessageProcessor.java - 알림 메시지 Processor 구현
+│       │   │   │   └── NotificationMessageQueueConsumer.java - 알림 메시지 큐 소비/구독
 │       │   │   ├── controller/
 │       │   │   │   ├── docs/
-│       │   │   │   │   ├── AdminNotificationControllerDocs.java [interface AdminNotificationControllerDocs]
-│       │   │   │   │   └── NotificationControllerDocs.java [interface NotificationControllerDocs]
-│       │   │   │   ├── AdminNotificationController.java [class AdminNotificationController]
-│       │   │   │   └── NotificationController.java [class NotificationController]
+│       │   │   │   │   ├── AdminNotificationControllerDocs.java - 관리자 알림 API 문서 계약
+│       │   │   │   │   └── NotificationControllerDocs.java - 알림 API 문서 계약
+│       │   │   │   ├── AdminNotificationController.java - 관리자 알림 API 엔드포인트
+│       │   │   │   └── NotificationController.java - 알림 API 엔드포인트
 │       │   │   ├── dispatch/
-│       │   │   │   ├── EmailCircuitBreaker.java [class EmailCircuitBreaker]
-│       │   │   │   ├── FcmCircuitBreaker.java [class FcmCircuitBreaker]
-│       │   │   │   └── NotificationDispatcher.java [class NotificationDispatcher]
+│       │   │   │   ├── EmailCircuitBreaker.java - 이메일 회로 차단기 구현
+│       │   │   │   ├── FcmCircuitBreaker.java - FCM 회로 차단기 구현
+│       │   │   │   └── NotificationDispatcher.java - 알림 Dispatcher 구현
 │       │   │   ├── dto/
 │       │   │   │   ├── request/
-│       │   │   │   │   ├── AdminBroadcastAllRequest.java [record AdminBroadcastAllRequest]
-│       │   │   │   │   ├── AdminBroadcastEmailRequest.java [record AdminBroadcastEmailRequest]
-│       │   │   │   │   ├── AdminBroadcastPushRequest.java [record AdminBroadcastPushRequest]
-│       │   │   │   │   ├── AdminPushNotificationRequest.java [record AdminPushNotificationRequest]
-│       │   │   │   │   ├── NotificationPreferenceUpdateRequest.java [record NotificationPreferenceUpdateRequest, record NotificationPreferenceItem]
-│       │   │   │   │   └── PushNotificationTargetRegisterRequest.java [record PushNotificationTargetRegisterRequest]
+│       │   │   │   │   ├── AdminBroadcastAllRequest.java - 관리자 브로드캐스트 All 요청 DTO
+│       │   │   │   │   ├── AdminBroadcastEmailRequest.java - 관리자 브로드캐스트 이메일 요청 DTO
+│       │   │   │   │   ├── AdminBroadcastPushRequest.java - 관리자 브로드캐스트 푸시 요청 DTO
+│       │   │   │   │   ├── AdminPushNotificationRequest.java - 관리자 푸시 알림 요청 DTO
+│       │   │   │   │   ├── NotificationPreferenceUpdateRequest.java - 알림 환경설정 수정 요청 DTO
+│       │   │   │   │   └── PushNotificationTargetRegisterRequest.java - 푸시 알림 대상 Register 요청 DTO
 │       │   │   │   └── response/
-│       │   │   │       ├── AdminBroadcastResultResponse.java [record AdminBroadcastResultResponse]
-│       │   │   │       ├── AdminPushNotificationResponse.java [record AdminPushNotificationResponse]
-│       │   │   │       ├── NotificationPreferenceResponse.java [record NotificationPreferenceResponse]
-│       │   │   │       ├── NotificationResponse.java [record NotificationResponse]
-│       │   │   │       └── UnreadCountResponse.java [record UnreadCountResponse]
+│       │   │   │       ├── AdminBroadcastResultResponse.java - 관리자 브로드캐스트 결과 응답 DTO
+│       │   │   │       ├── AdminPushNotificationResponse.java - 관리자 푸시 알림 응답 DTO
+│       │   │   │       ├── NotificationPreferenceResponse.java - 알림 환경설정 응답 DTO
+│       │   │   │       ├── NotificationResponse.java - 알림 응답 DTO
+│       │   │   │       └── UnreadCountResponse.java - 미읽음 개수 응답 DTO
 │       │   │   ├── entity/
-│       │   │   │   ├── MemberNotificationPreference.java [class MemberNotificationPreference]
-│       │   │   │   ├── Notification.java [class Notification]
-│       │   │   │   ├── NotificationChannel.java [enum NotificationChannel]
-│       │   │   │   ├── NotificationType.java [enum NotificationType]
-│       │   │   │   └── PushNotificationTarget.java [class PushNotificationTarget]
+│       │   │   │   ├── MemberNotificationPreference.java - 회원 알림 환경설정 영속 엔티티
+│       │   │   │   ├── Notification.java - 알림 영속 엔티티
+│       │   │   │   ├── NotificationChannel.java - 알림 채널 값 정의
+│       │   │   │   ├── NotificationType.java - 알림 값 정의
+│       │   │   │   └── PushNotificationTarget.java - 푸시 알림 값 정의
 │       │   │   ├── event/
-│       │   │   │   ├── AdminBroadcastNotificationEventListener.java [class AdminBroadcastNotificationEventListener]
-│       │   │   │   ├── AdminBroadcastRequestedEvent.java [record AdminBroadcastRequestedEvent]
-│       │   │   │   ├── ChatNotificationEventListener.java [class ChatNotificationEventListener]
-│       │   │   │   ├── ChatNotificationMetricsCollector.java [class ChatNotificationMetricsCollector]
-│       │   │   │   ├── NotificationDomainEventListener.java [class NotificationDomainEventListener]
-│       │   │   │   └── NotificationEventListener.java [class NotificationEventListener]
+│       │   │   │   ├── AdminBroadcastNotificationEventListener.java - 관리자 브로드캐스트 알림 리스너
+│       │   │   │   ├── AdminBroadcastRequestedEvent.java - 관리자 브로드캐스트 요청 데이터 모델
+│       │   │   │   ├── ChatNotificationEventListener.java - 채팅 알림 리스너
+│       │   │   │   ├── ChatNotificationMetricsCollector.java - 채팅 알림 메트릭 Collector 구현
+│       │   │   │   ├── NotificationDomainEventListener.java - 알림 도메인 리스너
+│       │   │   │   └── NotificationEventListener.java - 알림 리스너
 │       │   │   ├── outbox/
-│       │   │   │   ├── NotificationOutboxEntry.java [record NotificationOutboxEntry]
-│       │   │   │   ├── NotificationOutboxJdbcRepository.java [class NotificationOutboxJdbcRepository]
-│       │   │   │   ├── NotificationOutboxMetricsCollector.java [class NotificationOutboxMetricsCollector]
-│       │   │   │   ├── NotificationOutboxScanner.java [class NotificationOutboxScanner]
-│       │   │   │   ├── NotificationOutboxService.java [class NotificationOutboxService]
-│       │   │   │   ├── NotificationOutboxStatus.java [enum NotificationOutboxStatus]
-│       │   │   │   └── NotificationOutboxSummary.java [record NotificationOutboxSummary]
+│       │   │   │   ├── NotificationOutboxEntry.java - 알림 아웃박스 Entry 데이터 모델
+│       │   │   │   ├── NotificationOutboxJdbcRepository.java - 알림 아웃박스 저장소 구현
+│       │   │   │   ├── NotificationOutboxMetricsCollector.java - 알림 아웃박스 메트릭 Collector 구현
+│       │   │   │   ├── NotificationOutboxScanner.java - 알림 아웃박스 Scanner 구현
+│       │   │   │   ├── NotificationOutboxService.java - 알림 아웃박스 업무 로직
+│       │   │   │   ├── NotificationOutboxStatus.java - 알림 아웃박스 값 정의
+│       │   │   │   └── NotificationOutboxSummary.java - 알림 아웃박스 요약 모델
 │       │   │   ├── payload/
-│       │   │   │   └── NotificationRequestedPayload.java [record NotificationRequestedPayload]
+│       │   │   │   └── NotificationRequestedPayload.java - 알림 요청 메시지 payload
 │       │   │   ├── repository/
-│       │   │   │   ├── NotificationPreferenceRepository.java [interface NotificationPreferenceRepository]
-│       │   │   │   ├── NotificationRepository.java [interface NotificationRepository]
-│       │   │   │   └── PushNotificationTargetRepository.java [interface PushNotificationTargetRepository]
+│       │   │   │   ├── NotificationPreferenceRepository.java - 알림 환경설정 저장소 계약
+│       │   │   │   ├── NotificationRepository.java - 알림 저장소 계약
+│       │   │   │   └── PushNotificationTargetRepository.java - 푸시 알림 대상 저장소 계약
 │       │   │   └── service/
-│       │   │       ├── FcmPushService.java [class FcmPushService]
-│       │   │       ├── NotificationBroadcastService.java [class NotificationBroadcastService]
-│       │   │       ├── NotificationPreferenceService.java [class NotificationPreferenceService]
-│       │   │       └── NotificationService.java [class NotificationService]
+│       │   │       ├── FcmPushService.java - FCM 푸시 업무 로직
+│       │   │       ├── NotificationBroadcastService.java - 알림 브로드캐스트 업무 로직
+│       │   │       ├── NotificationPreferenceService.java - 알림 환경설정 업무 로직
+│       │   │       └── NotificationService.java - 알림 업무 로직
 │       │   ├── promotion/
 │       │   │   ├── controller/
 │       │   │   │   ├── docs/
-│       │   │   │   │   └── PromotionControllerDocs.java [interface PromotionControllerDocs]
-│       │   │   │   └── PromotionController.java [class PromotionController]
+│       │   │   │   │   └── PromotionControllerDocs.java - 프로모션 API 문서 계약
+│       │   │   │   └── PromotionController.java - 프로모션 API 엔드포인트
 │       │   │   ├── dto/
 │       │   │   │   ├── request/
-│       │   │   │   │   └── PromotionSearchRequest.java [record PromotionSearchRequest]
+│       │   │   │   │   └── PromotionSearchRequest.java - 프로모션 검색 요청 DTO
 │       │   │   │   ├── response/
-│       │   │   │   │   ├── PromotionDetailResponse.java [record PromotionDetailResponse]
-│       │   │   │   │   ├── PromotionSummaryResponse.java [record PromotionSummaryResponse]
-│       │   │   │   │   └── SplashPromotionResponse.java [record SplashPromotionResponse]
-│       │   │   │   ├── PromotionDetailDto.java [record PromotionDetailDto]
-│       │   │   │   ├── PromotionSummaryDto.java [record PromotionSummaryDto]
-│       │   │   │   └── SplashPromotionDto.java [record SplashPromotionDto]
+│       │   │   │   │   ├── PromotionDetailResponse.java - 프로모션 상세 응답 DTO
+│       │   │   │   │   ├── PromotionSummaryResponse.java - 프로모션 요약 응답 DTO
+│       │   │   │   │   └── SplashPromotionResponse.java - 스플래시 프로모션 응답 DTO
+│       │   │   │   ├── PromotionDetailDto.java - 프로모션 상세 조회/전달 DTO
+│       │   │   │   ├── PromotionSummaryDto.java - 프로모션 요약 조회/전달 DTO
+│       │   │   │   └── SplashPromotionDto.java - 스플래시 프로모션 조회/전달 DTO
 │       │   │   ├── entity/
-│       │   │   │   ├── AssetType.java [enum AssetType]
-│       │   │   │   ├── DisplayChannel.java [enum DisplayChannel]
-│       │   │   │   ├── DisplayStatus.java [enum DisplayStatus]
-│       │   │   │   ├── Promotion.java [class Promotion]
-│       │   │   │   ├── PromotionAsset.java [class PromotionAsset]
-│       │   │   │   ├── PromotionDisplay.java [class PromotionDisplay]
-│       │   │   │   ├── PromotionStatus.java [enum PromotionStatus]
-│       │   │   │   └── PublishStatus.java [enum PublishStatus]
+│       │   │   │   ├── AssetType.java - 에셋 값 정의
+│       │   │   │   ├── DisplayChannel.java - 노출 채널 값 정의
+│       │   │   │   ├── DisplayStatus.java - 노출 값 정의
+│       │   │   │   ├── Promotion.java - 프로모션 영속 엔티티
+│       │   │   │   ├── PromotionAsset.java - 프로모션 에셋 영속 엔티티
+│       │   │   │   ├── PromotionDisplay.java - 프로모션 노출 영속 엔티티
+│       │   │   │   ├── PromotionStatus.java - 프로모션 값 정의
+│       │   │   │   └── PublishStatus.java - 배포 값 정의
 │       │   │   ├── repository/
-│       │   │   │   ├── PromotionAssetRepository.java [interface PromotionAssetRepository]
-│       │   │   │   ├── PromotionDisplayRepository.java [interface PromotionDisplayRepository]
-│       │   │   │   ├── PromotionQueryRepository.java [interface PromotionQueryRepository]
-│       │   │   │   ├── PromotionQueryRepositoryImpl.java [class PromotionQueryRepositoryImpl]
-│       │   │   │   └── PromotionRepository.java [interface PromotionRepository]
+│       │   │   │   ├── PromotionAssetRepository.java - 프로모션 에셋 저장소 계약
+│       │   │   │   ├── PromotionDisplayRepository.java - 프로모션 노출 저장소 계약
+│       │   │   │   ├── PromotionQueryRepository.java - 프로모션 조회 저장소 계약
+│       │   │   │   ├── PromotionQueryRepositoryImpl.java - 프로모션 조회 저장소 구현
+│       │   │   │   └── PromotionRepository.java - 프로모션 저장소 계약
 │       │   │   └── service/
-│       │   │       └── PromotionService.java [class PromotionService]
+│       │   │       └── PromotionService.java - 프로모션 업무 로직
 │       │   ├── recommendation/
 │       │   │   ├── entity/
-│       │   │   │   ├── RestaurantRecommendationImportCheckpoint.java [class RestaurantRecommendationImportCheckpoint]
-│       │   │   │   ├── RestaurantRecommendationModel.java [class RestaurantRecommendationModel]
-│       │   │   │   └── RestaurantRecommendationModelStatus.java [enum RestaurantRecommendationModelStatus]
+│       │   │   │   ├── RestaurantRecommendationImportCheckpoint.java - 음식점 추천 적재 Checkpoint 영속 엔티티
+│       │   │   │   ├── RestaurantRecommendationModel.java - 음식점 추천 Model 영속 엔티티
+│       │   │   │   └── RestaurantRecommendationModelStatus.java - 음식점 추천 Model 값 정의
 │       │   │   ├── exception/
-│       │   │   │   └── RecommendationBusinessException.java [class RecommendationBusinessException]
+│       │   │   │   └── RecommendationBusinessException.java - 추천 비즈니스 예외
 │       │   │   ├── importer/
 │       │   │   │   ├── config/
-│       │   │   │   │   ├── RecommendationImportPollingConfig.java [class RecommendationImportPollingConfig]
-│       │   │   │   │   └── RecommendationImportPollingProperties.java [class RecommendationImportPollingProperties]
-│       │   │   │   ├── DefaultRecommendationResultCsvReader.java [class DefaultRecommendationResultCsvReader]
-│       │   │   │   ├── ParsedRecommendationCsvRow.java [record ParsedRecommendationCsvRow]
-│       │   │   │   ├── RecommendationImportRowValidator.java [class RecommendationImportRowValidator]
-│       │   │   │   ├── RecommendationResultCsvReader.java [interface RecommendationResultCsvReader]
-│       │   │   │   ├── RecommendationResultImportFacade.java [interface RecommendationResultImportFacade]
-│       │   │   │   ├── RecommendationResultImportFacadeCommand.java [record RecommendationResultImportFacadeCommand]
-│       │   │   │   ├── RecommendationResultImportFacadeImpl.java [class RecommendationResultImportFacadeImpl, enum FailureType, record FailureClassification]
-│       │   │   │   ├── RecommendationResultImportRequest.java [record RecommendationResultImportRequest]
-│       │   │   │   ├── RecommendationResultImportResult.java [record RecommendationResultImportResult]
-│       │   │   │   ├── RecommendationResultImportService.java [interface RecommendationResultImportService]
-│       │   │   │   ├── RecommendationResultImportServiceImpl.java [class RecommendationResultImportServiceImpl, class ImportAccumulator]
-│       │   │   │   ├── RecommendationResultObjectReader.java [interface RecommendationResultObjectReader]
-│       │   │   │   ├── RecommendationResultS3Target.java [record RecommendationResultS3Target]
-│       │   │   │   ├── S3RecommendationResultObjectReader.java [class S3RecommendationResultObjectReader, record S3Location]
-│       │   │   │   └── S3RecommendationResultPollingService.java [class S3RecommendationResultPollingService, class RecommendationBatchFolderState, record S3Location]
+│       │   │   │   │   ├── RecommendationImportPollingConfig.java - 추천 적재 폴링 설정
+│       │   │   │   │   └── RecommendationImportPollingProperties.java - 추천 적재 폴링 설정 프로퍼티
+│       │   │   │   ├── DefaultRecommendationResultCsvReader.java - 기본 추천 결과 CSV 리더
+│       │   │   │   ├── ParsedRecommendationCsvRow.java - 파싱 추천 CSV 행 데이터 모델
+│       │   │   │   ├── RecommendationImportRowValidator.java - 추천 적재 행 검증기
+│       │   │   │   ├── RecommendationResultCsvReader.java - 추천 결과 CSV 리더
+│       │   │   │   ├── RecommendationResultImportFacade.java - 추천 결과 적재 유스케이스 조합
+│       │   │   │   ├── RecommendationResultImportFacadeCommand.java - 추천 결과 적재 퍼사드 명령 모델
+│       │   │   │   ├── RecommendationResultImportFacadeImpl.java - 추천 결과 적재 퍼사드 구현 구현
+│       │   │   │   ├── RecommendationResultImportRequest.java - 추천 결과 적재 요청 DTO
+│       │   │   │   ├── RecommendationResultImportResult.java - 추천 결과 적재 결과 모델
+│       │   │   │   ├── RecommendationResultImportService.java - 추천 결과 적재 업무 로직
+│       │   │   │   ├── RecommendationResultImportServiceImpl.java - 추천 결과 적재 서비스 구현
+│       │   │   │   ├── RecommendationResultObjectReader.java - 추천 결과 객체 리더
+│       │   │   │   ├── RecommendationResultS3Target.java - 추천 결과 S3 값 정의
+│       │   │   │   ├── S3RecommendationResultObjectReader.java - S3 추천 결과 객체 리더
+│       │   │   │   └── S3RecommendationResultPollingService.java - S3 추천 결과 폴링 업무 로직
 │       │   │   ├── persistence/
-│       │   │   │   ├── RestaurantRecommendationJdbcRepository.java [class RestaurantRecommendationJdbcRepository]
-│       │   │   │   └── RestaurantRecommendationRow.java [record RestaurantRecommendationRow]
+│       │   │   │   ├── RestaurantRecommendationJdbcRepository.java - 음식점 추천 저장소 구현
+│       │   │   │   └── RestaurantRecommendationRow.java - 음식점 추천 행 데이터 모델
 │       │   │   └── repository/
-│       │   │       ├── RestaurantRecommendationImportCheckpointRepository.java [interface RestaurantRecommendationImportCheckpointRepository]
-│       │   │       └── RestaurantRecommendationModelRepository.java [interface RestaurantRecommendationModelRepository]
+│       │   │       ├── RestaurantRecommendationImportCheckpointRepository.java - 음식점 추천 적재 Checkpoint 저장소 계약
+│       │   │       └── RestaurantRecommendationModelRepository.java - 음식점 추천 Model 저장소 계약
 │       │   ├── report/
 │       │   │   ├── controller/
 │       │   │   │   ├── docs/
-│       │   │   │   │   └── ReportControllerDocs.java [interface ReportControllerDocs]
-│       │   │   │   └── ReportController.java [class ReportController]
+│       │   │   │   │   └── ReportControllerDocs.java - 신고 API 문서 계약
+│       │   │   │   └── ReportController.java - 신고 API 엔드포인트
 │       │   │   ├── dto/
 │       │   │   │   ├── request/
-│       │   │   │   │   └── ReportCreateRequest.java [record ReportCreateRequest]
+│       │   │   │   │   └── ReportCreateRequest.java - 신고 생성 요청 DTO
 │       │   │   │   └── response/
-│       │   │   │       ├── ReportCreateResponse.java [record ReportCreateResponse]
-│       │   │   │       └── ReportListItem.java [record ReportListItem]
+│       │   │   │       ├── ReportCreateResponse.java - 신고 생성 응답 DTO
+│       │   │   │       └── ReportListItem.java - 신고 목록 항목 응답 DTO
 │       │   │   ├── entity/
-│       │   │   │   ├── Report.java [class Report]
-│       │   │   │   ├── ReportCategory.java [enum ReportCategory]
-│       │   │   │   └── ReportStatus.java [enum ReportStatus]
+│       │   │   │   ├── Report.java - 신고 영속 엔티티
+│       │   │   │   ├── ReportCategory.java - 신고 카테고리 값 정의
+│       │   │   │   └── ReportStatus.java - 신고 값 정의
 │       │   │   ├── repository/
-│       │   │   │   └── ReportRepository.java [interface ReportRepository]
+│       │   │   │   └── ReportRepository.java - 신고 저장소 계약
 │       │   │   └── service/
-│       │   │       └── ReportService.java [class ReportService]
+│       │   │       └── ReportService.java - 신고 업무 로직
 │       │   ├── restaurant/
 │       │   │   ├── config/
-│       │   │   │   └── GeometryConfig.java [class GeometryConfig]
+│       │   │   │   └── GeometryConfig.java - Geometry 설정
 │       │   │   ├── controller/
 │       │   │   │   ├── docs/
-│       │   │   │   │   ├── FoodCategoryControllerDocs.java [interface FoodCategoryControllerDocs]
-│       │   │   │   │   ├── MenuControllerDocs.java [interface MenuControllerDocs]
-│       │   │   │   │   └── RestaurantControllerDocs.java [interface RestaurantControllerDocs]
-│       │   │   │   ├── FoodCategoryController.java [class FoodCategoryController]
-│       │   │   │   ├── MenuController.java [class MenuController]
-│       │   │   │   └── RestaurantController.java [class RestaurantController]
+│       │   │   │   │   ├── FoodCategoryControllerDocs.java - 음식 카테고리 API 문서 계약
+│       │   │   │   │   ├── MenuControllerDocs.java - 메뉴 API 문서 계약
+│       │   │   │   │   └── RestaurantControllerDocs.java - 음식점 API 문서 계약
+│       │   │   │   ├── FoodCategoryController.java - 음식 카테고리 API 엔드포인트
+│       │   │   │   ├── MenuController.java - 메뉴 API 엔드포인트
+│       │   │   │   └── RestaurantController.java - 음식점 API 엔드포인트
 │       │   │   ├── dto/
 │       │   │   │   ├── request/
-│       │   │   │   │   ├── DayOfWeekJsonDeserializer.java [class DayOfWeekJsonDeserializer]
-│       │   │   │   │   ├── MenuBulkCreateRequest.java [record MenuBulkCreateRequest]
-│       │   │   │   │   ├── MenuCategoryCreateRequest.java [record MenuCategoryCreateRequest]
-│       │   │   │   │   ├── MenuCreateRequest.java [record MenuCreateRequest]
-│       │   │   │   │   ├── NearbyRestaurantQueryParams.java [record NearbyRestaurantQueryParams]
-│       │   │   │   │   ├── RestaurantCreateRequest.java [record RestaurantCreateRequest]
-│       │   │   │   │   ├── RestaurantReviewListRequest.java [record RestaurantReviewListRequest]
-│       │   │   │   │   ├── RestaurantUpdateRequest.java [record RestaurantUpdateRequest]
-│       │   │   │   │   ├── ReviewResponse.java [record ReviewResponse, record AuthorResponse, record ReviewImageResponse]
-│       │   │   │   │   └── WeeklyScheduleRequest.java [record WeeklyScheduleRequest]
+│       │   │   │   │   ├── DayOfWeekJsonDeserializer.java - Day Of Week JSON Deserializer 요청 DTO
+│       │   │   │   │   ├── MenuBulkCreateRequest.java - 메뉴 Bulk 생성 요청 DTO
+│       │   │   │   │   ├── MenuCategoryCreateRequest.java - 메뉴 카테고리 생성 요청 DTO
+│       │   │   │   │   ├── MenuCreateRequest.java - 메뉴 생성 요청 DTO
+│       │   │   │   │   ├── NearbyRestaurantQueryParams.java - 근처 음식점 조회 Params 요청 DTO
+│       │   │   │   │   ├── RestaurantCreateRequest.java - 음식점 생성 요청 DTO
+│       │   │   │   │   ├── RestaurantReviewListRequest.java - 음식점 리뷰 목록 요청 DTO
+│       │   │   │   │   ├── RestaurantUpdateRequest.java - 음식점 수정 요청 DTO
+│       │   │   │   │   ├── ReviewResponse.java - 리뷰 요청 DTO
+│       │   │   │   │   └── WeeklyScheduleRequest.java - 주간 일정 요청 DTO
 │       │   │   │   ├── response/
-│       │   │   │   │   ├── AiCategoryComparisonResponse.java [record AiCategoryComparisonResponse]
-│       │   │   │   │   ├── AiCategorySummaryResponse.java [record AiCategorySummaryResponse]
-│       │   │   │   │   ├── AiEvidenceResponse.java [record AiEvidenceResponse]
-│       │   │   │   │   ├── BusinessHourWeekItem.java [record BusinessHourWeekItem]
-│       │   │   │   │   ├── CursorPageResponse.java [record CursorPageResponse, record Pagination]
-│       │   │   │   │   ├── FoodCategoryResponse.java [record FoodCategoryResponse]
-│       │   │   │   │   ├── MenuCategoryResponse.java [record MenuCategoryResponse]
-│       │   │   │   │   ├── MenuItemResponse.java [record MenuItemResponse]
-│       │   │   │   │   ├── RestaurantAiComparisonResponse.java [record RestaurantAiComparisonResponse]
-│       │   │   │   │   ├── RestaurantAiDetailsResponse.java [record RestaurantAiDetailsResponse]
-│       │   │   │   │   ├── RestaurantAiSentimentResponse.java [record RestaurantAiSentimentResponse]
-│       │   │   │   │   ├── RestaurantAiSummaryResponse.java [record RestaurantAiSummaryResponse]
-│       │   │   │   │   ├── RestaurantCreateResponse.java [record RestaurantCreateResponse]
-│       │   │   │   │   ├── RestaurantDetailResponse.java [record RestaurantDetailResponse]
-│       │   │   │   │   ├── RestaurantImageDto.java [record RestaurantImageDto]
-│       │   │   │   │   ├── RestaurantListItem.java [record RestaurantListItem]
-│       │   │   │   │   ├── RestaurantListResponse.java [record RestaurantListResponse, record RestaurantSummaryResponse, record RestaurantImageResponse]
-│       │   │   │   │   ├── RestaurantMenuResponse.java [record RestaurantMenuResponse]
-│       │   │   │   │   └── RestaurantUpdateResponse.java [record RestaurantUpdateResponse]
-│       │   │   │   ├── FoodCategoryCode.java [enum FoodCategoryCode]
-│       │   │   │   ├── GeocodingResult.java [record GeocodingResult]
-│       │   │   │   ├── GroupRestaurantSearchCondition.java [record GroupRestaurantSearchCondition]
-│       │   │   │   ├── NearbyRestaurantSearchCondition.java [record NearbyRestaurantSearchCondition]
-│       │   │   │   ├── RestaurantAiCategoryComparison.java [record RestaurantAiCategoryComparison]
-│       │   │   │   ├── RestaurantAiCategorySummary.java [record RestaurantAiCategorySummary]
-│       │   │   │   ├── RestaurantAiComparison.java [record RestaurantAiComparison]
-│       │   │   │   ├── RestaurantAiDetails.java [record RestaurantAiDetails]
-│       │   │   │   ├── RestaurantAiEvidence.java [record RestaurantAiEvidence]
-│       │   │   │   ├── RestaurantAiSentiment.java [record RestaurantAiSentiment]
-│       │   │   │   ├── RestaurantAiSummary.java [record RestaurantAiSummary]
-│       │   │   │   ├── RestaurantCursor.java [record RestaurantCursor]
-│       │   │   │   ├── RestaurantDistanceQueryDto.java [record RestaurantDistanceQueryDto]
-│       │   │   │   └── RestaurantSearchCondition.java [interface RestaurantSearchCondition]
+│       │   │   │   │   ├── AiCategoryComparisonResponse.java - AI 카테고리 비교 응답 DTO
+│       │   │   │   │   ├── AiCategorySummaryResponse.java - AI 카테고리 요약 응답 DTO
+│       │   │   │   │   ├── AiEvidenceResponse.java - AI 근거 응답 DTO
+│       │   │   │   │   ├── BusinessHourWeekItem.java - 영업 시간 Week 항목 응답 DTO
+│       │   │   │   │   ├── CursorPageResponse.java - 커서 페이지 응답 DTO
+│       │   │   │   │   ├── FoodCategoryResponse.java - 음식 카테고리 응답 DTO
+│       │   │   │   │   ├── MenuCategoryResponse.java - 메뉴 카테고리 응답 DTO
+│       │   │   │   │   ├── MenuItemResponse.java - 메뉴 항목 응답 DTO
+│       │   │   │   │   ├── RestaurantAiComparisonResponse.java - 음식점 AI 비교 응답 DTO
+│       │   │   │   │   ├── RestaurantAiDetailsResponse.java - 음식점 AI 상세 응답 DTO
+│       │   │   │   │   ├── RestaurantAiSentimentResponse.java - 음식점 AI 감성 응답 DTO
+│       │   │   │   │   ├── RestaurantAiSummaryResponse.java - 음식점 AI 요약 응답 DTO
+│       │   │   │   │   ├── RestaurantCreateResponse.java - 음식점 생성 응답 DTO
+│       │   │   │   │   ├── RestaurantDetailResponse.java - 음식점 상세 응답 DTO
+│       │   │   │   │   ├── RestaurantImageDto.java - 음식점 이미지 응답 DTO
+│       │   │   │   │   ├── RestaurantListItem.java - 음식점 목록 항목 응답 DTO
+│       │   │   │   │   ├── RestaurantListResponse.java - 음식점 목록 응답 DTO
+│       │   │   │   │   ├── RestaurantMenuResponse.java - 음식점 메뉴 응답 DTO
+│       │   │   │   │   └── RestaurantUpdateResponse.java - 음식점 수정 응답 DTO
+│       │   │   │   ├── FoodCategoryCode.java - 음식 카테고리 코드 값 정의
+│       │   │   │   ├── GeocodingResult.java - 지오코딩 결과 모델
+│       │   │   │   ├── GroupRestaurantSearchCondition.java - 그룹 음식점 검색 Condition 데이터 모델
+│       │   │   │   ├── NearbyRestaurantSearchCondition.java - 근처 음식점 검색 Condition 데이터 모델
+│       │   │   │   ├── RestaurantAiCategoryComparison.java - 음식점 AI 카테고리 비교 데이터 모델
+│       │   │   │   ├── RestaurantAiCategorySummary.java - 음식점 AI 카테고리 요약 모델
+│       │   │   │   ├── RestaurantAiComparison.java - 음식점 AI 비교 데이터 모델
+│       │   │   │   ├── RestaurantAiDetails.java - 음식점 AI 상세 데이터 모델
+│       │   │   │   ├── RestaurantAiEvidence.java - 음식점 AI 근거 데이터 모델
+│       │   │   │   ├── RestaurantAiSentiment.java - 음식점 AI 감성 데이터 모델
+│       │   │   │   ├── RestaurantAiSummary.java - 음식점 AI 요약 모델
+│       │   │   │   ├── RestaurantCursor.java - 음식점 커서 모델
+│       │   │   │   ├── RestaurantDistanceQueryDto.java - 음식점 Distance 조회 조회/전달 DTO
+│       │   │   │   └── RestaurantSearchCondition.java - 음식점 검색 Condition 구현
 │       │   │   ├── entity/
-│       │   │   │   ├── FoodCategory.java [class FoodCategory]
-│       │   │   │   ├── Menu.java [class Menu]
-│       │   │   │   ├── MenuCategory.java [class MenuCategory]
-│       │   │   │   ├── Restaurant.java [class Restaurant]
-│       │   │   │   ├── RestaurantAddress.java [class RestaurantAddress]
-│       │   │   │   ├── RestaurantComparison.java [class RestaurantComparison]
-│       │   │   │   ├── RestaurantFoodCategory.java [class RestaurantFoodCategory]
-│       │   │   │   ├── RestaurantReviewSentiment.java [class RestaurantReviewSentiment]
-│       │   │   │   ├── RestaurantReviewSummary.java [class RestaurantReviewSummary]
-│       │   │   │   ├── RestaurantScheduleOverride.java [class RestaurantScheduleOverride]
-│       │   │   │   └── RestaurantWeeklySchedule.java [class RestaurantWeeklySchedule]
+│       │   │   │   ├── FoodCategory.java - 음식 카테고리 영속 엔티티
+│       │   │   │   ├── Menu.java - 메뉴 영속 엔티티
+│       │   │   │   ├── MenuCategory.java - 메뉴 카테고리 영속 엔티티
+│       │   │   │   ├── Restaurant.java - 음식점 영속 엔티티
+│       │   │   │   ├── RestaurantAddress.java - 음식점 Address 영속 엔티티
+│       │   │   │   ├── RestaurantComparison.java - 음식점 비교 영속 엔티티
+│       │   │   │   ├── RestaurantFoodCategory.java - 음식점 음식 카테고리 영속 엔티티
+│       │   │   │   ├── RestaurantReviewSentiment.java - 음식점 리뷰 감성 영속 엔티티
+│       │   │   │   ├── RestaurantReviewSummary.java - 음식점 리뷰 영속 엔티티
+│       │   │   │   ├── RestaurantScheduleOverride.java - 음식점 일정 Override 영속 엔티티
+│       │   │   │   └── RestaurantWeeklySchedule.java - 음식점 주간 일정 영속 엔티티
 │       │   │   ├── event/
-│       │   │   │   ├── RestaurantCreatedEvent.java [record RestaurantCreatedEvent]
-│       │   │   │   └── RestaurantEventPublisher.java [class RestaurantEventPublisher]
+│       │   │   │   ├── RestaurantCreatedEvent.java - 음식점 생성 데이터 모델
+│       │   │   │   └── RestaurantEventPublisher.java - 음식점 이벤트 발행
 │       │   │   ├── geocoding/
-│       │   │   │   ├── NaverGeocodingClient.java [class NaverGeocodingClient, record NaverGeocodeResponse, record Address, record AddressElement]
-│       │   │   │   ├── NaverGeocodingErrorCode.java [enum NaverGeocodingErrorCode]
-│       │   │   │   ├── NaverMapsClientConfig.java [class NaverMapsClientConfig]
-│       │   │   │   ├── NaverMapsConfig.java [class NaverMapsConfig]
-│       │   │   │   └── NaverMapsProperties.java [class NaverMapsProperties]
+│       │   │   │   ├── NaverGeocodingClient.java - 네이버 지오코딩 외부 연동 클라이언트
+│       │   │   │   ├── NaverGeocodingErrorCode.java - 네이버 지오코딩 값 정의
+│       │   │   │   ├── NaverMapsClientConfig.java - 네이버 지도 클라이언트 설정
+│       │   │   │   ├── NaverMapsConfig.java - 네이버 지도 설정
+│       │   │   │   └── NaverMapsProperties.java - 네이버 지도 설정 프로퍼티
 │       │   │   ├── policy/
-│       │   │   │   └── RestaurantSearchPolicy.java [class RestaurantSearchPolicy]
+│       │   │   │   └── RestaurantSearchPolicy.java - 음식점 검색 정책
 │       │   │   ├── repository/
 │       │   │   │   ├── impl/
-│       │   │   │   │   └── RestaurantQueryRepositoryImpl.java [class RestaurantQueryRepositoryImpl]
+│       │   │   │   │   └── RestaurantQueryRepositoryImpl.java - 음식점 조회 저장소 구현
 │       │   │   │   ├── projection/
-│       │   │   │   │   ├── MainRestaurantDistanceProjection.java [interface MainRestaurantDistanceProjection]
-│       │   │   │   │   └── RestaurantCategoryProjection.java [interface RestaurantCategoryProjection]
-│       │   │   │   ├── FoodCategoryRepository.java [interface FoodCategoryRepository]
-│       │   │   │   ├── MenuCategoryRepository.java [interface MenuCategoryRepository]
-│       │   │   │   ├── MenuRepository.java [interface MenuRepository]
-│       │   │   │   ├── RestaurantAddressRepository.java [interface RestaurantAddressRepository]
-│       │   │   │   ├── RestaurantComparisonRepository.java [interface RestaurantComparisonRepository]
-│       │   │   │   ├── RestaurantFoodCategoryRepository.java [interface RestaurantFoodCategoryRepository]
-│       │   │   │   ├── RestaurantQueryRepository.java [interface RestaurantQueryRepository]
-│       │   │   │   ├── RestaurantRepository.java [interface RestaurantRepository]
-│       │   │   │   ├── RestaurantReviewSentimentRepository.java [interface RestaurantReviewSentimentRepository]
-│       │   │   │   ├── RestaurantReviewSummaryRepository.java [interface RestaurantReviewSummaryRepository]
-│       │   │   │   ├── RestaurantScheduleOverrideRepository.java [interface RestaurantScheduleOverrideRepository]
-│       │   │   │   └── RestaurantWeeklyScheduleRepository.java [interface RestaurantWeeklyScheduleRepository]
+│       │   │   │   │   ├── MainRestaurantDistanceProjection.java - 메인 음식점 Distance 조회 projection
+│       │   │   │   │   └── RestaurantCategoryProjection.java - 음식점 카테고리 조회 projection
+│       │   │   │   ├── FoodCategoryRepository.java - 음식 카테고리 저장소 계약
+│       │   │   │   ├── MenuCategoryRepository.java - 메뉴 카테고리 저장소 계약
+│       │   │   │   ├── MenuRepository.java - 메뉴 저장소 계약
+│       │   │   │   ├── RestaurantAddressRepository.java - 음식점 Address 저장소 계약
+│       │   │   │   ├── RestaurantComparisonRepository.java - 음식점 비교 저장소 계약
+│       │   │   │   ├── RestaurantFoodCategoryRepository.java - 음식점 음식 카테고리 저장소 계약
+│       │   │   │   ├── RestaurantQueryRepository.java - 음식점 조회 저장소 계약
+│       │   │   │   ├── RestaurantRepository.java - 음식점 저장소 계약
+│       │   │   │   ├── RestaurantReviewSentimentRepository.java - 음식점 리뷰 감성 저장소 계약
+│       │   │   │   ├── RestaurantReviewSummaryRepository.java - 음식점 리뷰 요약 저장소 계약
+│       │   │   │   ├── RestaurantScheduleOverrideRepository.java - 음식점 일정 Override 저장소 계약
+│       │   │   │   └── RestaurantWeeklyScheduleRepository.java - 음식점 주간 일정 저장소 계약
 │       │   │   ├── service/
 │       │   │   │   ├── analysis/
-│       │   │   │   │   ├── AnalysisLock.java [interface AnalysisLock]
-│       │   │   │   │   ├── ComparisonAnalysisTriggerPolicy.java [class ComparisonAnalysisTriggerPolicy]
-│       │   │   │   │   ├── InMemoryAnalysisLock.java [class InMemoryAnalysisLock]
-│       │   │   │   │   ├── RatioConverter.java [class RatioConverter]
-│       │   │   │   │   ├── RestaurantAnalysisFacade.java [class RestaurantAnalysisFacade]
-│       │   │   │   │   ├── RestaurantReviewAnalysisPolicyProperties.java [class RestaurantReviewAnalysisPolicyProperties]
-│       │   │   │   │   ├── RestaurantReviewAnalysisService.java [class RestaurantReviewAnalysisService]
-│       │   │   │   │   ├── RestaurantReviewAnalysisSnapshotService.java [class RestaurantReviewAnalysisSnapshotService]
-│       │   │   │   │   ├── RestaurantReviewAnalysisStateService.java [class RestaurantReviewAnalysisStateService]
-│       │   │   │   │   ├── ReviewCreatedAiAnalysisEventListener.java [class ReviewCreatedAiAnalysisEventListener]
-│       │   │   │   │   └── SummarySentimentAnalysisTriggerPolicy.java [class SummarySentimentAnalysisTriggerPolicy]
-│       │   │   │   ├── CursorQueryResult.java [record CursorQueryResult]
-│       │   │   │   ├── FoodCategoryService.java [class FoodCategoryService]
-│       │   │   │   ├── MenuService.java [class MenuService]
-│       │   │   │   ├── RestaurantAiSummaryJsonSupport.java [class RestaurantAiSummaryJsonSupport]
-│       │   │   │   ├── RestaurantAiSummaryService.java [class RestaurantAiSummaryService]
-│       │   │   │   ├── RestaurantDetailAssembler.java [class RestaurantDetailAssembler]
-│       │   │   │   ├── RestaurantImageService.java [class RestaurantImageService, record RestaurantPrimaryImage]
-│       │   │   │   ├── RestaurantReadService.java [class RestaurantReadService, record RestaurantReadResult]
-│       │   │   │   ├── RestaurantScheduleService.java [class RestaurantScheduleService]
-│       │   │   │   ├── RestaurantService.java [class RestaurantService]
-│       │   │   │   └── ReviewListResult.java [record ReviewListResult]
+│       │   │   │   │   ├── AnalysisLock.java - 분석 잠금 계약
+│       │   │   │   │   ├── ComparisonAnalysisTriggerPolicy.java - 비교 분석 트리거 정책
+│       │   │   │   │   ├── InMemoryAnalysisLock.java - 인메모리 분석 잠금 구현
+│       │   │   │   │   ├── RatioConverter.java - Ratio Converter 구현
+│       │   │   │   │   ├── RestaurantAnalysisFacade.java - 음식점 분석 유스케이스 조합
+│       │   │   │   │   ├── RestaurantReviewAnalysisPolicyProperties.java - 음식점 리뷰 분석 정책 설정 프로퍼티
+│       │   │   │   │   ├── RestaurantReviewAnalysisService.java - 음식점 리뷰 분석 업무 로직
+│       │   │   │   │   ├── RestaurantReviewAnalysisSnapshotService.java - 음식점 리뷰 분석 Snapshot 업무 로직
+│       │   │   │   │   ├── RestaurantReviewAnalysisStateService.java - 음식점 리뷰 분석 상태 업무 로직
+│       │   │   │   │   ├── ReviewCreatedAiAnalysisEventListener.java - 리뷰 생성 AI 분석 리스너
+│       │   │   │   │   └── SummarySentimentAnalysisTriggerPolicy.java - 요약 감성 분석 트리거 정책
+│       │   │   │   ├── CursorQueryResult.java - 커서 조회 결과 모델
+│       │   │   │   ├── FoodCategoryService.java - 음식 카테고리 업무 로직
+│       │   │   │   ├── MenuService.java - 메뉴 업무 로직
+│       │   │   │   ├── RestaurantAiSummaryJsonSupport.java - 음식점 AI 요약 JSON 지원 유틸리티
+│       │   │   │   ├── RestaurantAiSummaryService.java - 음식점 AI 요약 업무 로직
+│       │   │   │   ├── RestaurantDetailAssembler.java - 음식점 상세 응답 조립기
+│       │   │   │   ├── RestaurantImageService.java - 음식점 이미지 업무 로직
+│       │   │   │   ├── RestaurantReadService.java - 음식점 조회 업무 로직
+│       │   │   │   ├── RestaurantScheduleService.java - 음식점 일정 업무 로직
+│       │   │   │   ├── RestaurantService.java - 음식점 업무 로직
+│       │   │   │   └── ReviewListResult.java - 리뷰 목록 결과 모델
 │       │   │   ├── support/
-│       │   │   │   └── GeoUtils.java [class GeoUtils]
+│       │   │   │   └── GeoUtils.java - Geo 유틸리티
 │       │   │   ├── type/
-│       │   │   │   ├── AiReviewCategory.java [enum AiReviewCategory]
-│       │   │   │   ├── AnalysisStatus.java [enum AnalysisStatus]
-│       │   │   │   ├── DayOfWeekCode.java [enum DayOfWeekCode]
-│       │   │   │   └── ScheduleSource.java [enum ScheduleSource]
+│       │   │   │   ├── AiReviewCategory.java - AI 리뷰 카테고리 값 정의
+│       │   │   │   ├── AnalysisStatus.java - 분석 값 정의
+│       │   │   │   ├── DayOfWeekCode.java - Day Of Week 코드 값 정의
+│       │   │   │   └── ScheduleSource.java - 일정 소스 값 정의
 │       │   │   └── validator/
-│       │   │       ├── GroupRestaurantSearchConditionValidator.java [class GroupRestaurantSearchConditionValidator]
-│       │   │       └── RestaurantFoodCategoryValidator.java [class RestaurantFoodCategoryValidator]
+│       │   │       ├── GroupRestaurantSearchConditionValidator.java - 그룹 음식점 검색 Condition 검증기
+│       │   │       └── RestaurantFoodCategoryValidator.java - 음식점 음식 카테고리 검증기
 │       │   ├── review/
 │       │   │   ├── controller/
 │       │   │   │   ├── docs/
-│       │   │   │   │   └── ReviewControllerDocs.java [interface ReviewControllerDocs]
-│       │   │   │   └── ReviewController.java [class ReviewController]
+│       │   │   │   │   └── ReviewControllerDocs.java - 리뷰 API 문서 계약
+│       │   │   │   └── ReviewController.java - 리뷰 API 엔드포인트
 │       │   │   ├── dto/
 │       │   │   │   ├── request/
-│       │   │   │   │   └── ReviewCreateRequest.java [record ReviewCreateRequest]
+│       │   │   │   │   └── ReviewCreateRequest.java - 리뷰 생성 요청 DTO
 │       │   │   │   ├── response/
-│       │   │   │   │   ├── ReviewCreateResponse.java [record ReviewCreateResponse]
-│       │   │   │   │   ├── ReviewDetailResponse.java [record ReviewDetailResponse, record RestaurantResponse, record AuthorResponse, record ReviewImageResponse]
-│       │   │   │   │   └── ReviewKeywordItemResponse.java [record ReviewKeywordItemResponse]
-│       │   │   │   ├── RestaurantReviewSearchCondition.java [record RestaurantReviewSearchCondition]
-│       │   │   │   ├── ReviewCursor.java [record ReviewCursor]
-│       │   │   │   ├── ReviewDetailQueryDto.java [record ReviewDetailQueryDto]
-│       │   │   │   ├── ReviewMemberQueryDto.java [record ReviewMemberQueryDto]
-│       │   │   │   ├── ReviewQueryDto.java [record ReviewQueryDto]
-│       │   │   │   └── ReviewSummaryQueryDto.java [record ReviewSummaryQueryDto, record ReviewImageQueryDto]
+│       │   │   │   │   ├── ReviewCreateResponse.java - 리뷰 생성 응답 DTO
+│       │   │   │   │   ├── ReviewDetailResponse.java - 리뷰 상세 응답 DTO
+│       │   │   │   │   └── ReviewKeywordItemResponse.java - 리뷰 키워드 항목 응답 DTO
+│       │   │   │   ├── RestaurantReviewSearchCondition.java - 음식점 리뷰 검색 Condition 데이터 모델
+│       │   │   │   ├── ReviewCursor.java - 리뷰 커서 모델
+│       │   │   │   ├── ReviewDetailQueryDto.java - 리뷰 상세 조회 조회/전달 DTO
+│       │   │   │   ├── ReviewMemberQueryDto.java - 리뷰 회원 조회 조회/전달 DTO
+│       │   │   │   ├── ReviewQueryDto.java - 리뷰 조회 조회/전달 DTO
+│       │   │   │   └── ReviewSummaryQueryDto.java - 리뷰 요약 조회 조회/전달 DTO
 │       │   │   ├── entity/
-│       │   │   │   ├── Keyword.java [class Keyword]
-│       │   │   │   ├── KeywordType.java [enum KeywordType]
-│       │   │   │   ├── Review.java [class Review]
-│       │   │   │   └── ReviewKeyword.java [class ReviewKeyword]
+│       │   │   │   ├── Keyword.java - Keyword 영속 엔티티
+│       │   │   │   ├── KeywordType.java - Keyword 값 정의
+│       │   │   │   ├── Review.java - 리뷰 영속 엔티티
+│       │   │   │   └── ReviewKeyword.java - 리뷰 키워드 영속 엔티티
 │       │   │   ├── event/
-│       │   │   │   ├── ReviewCreatedEvent.java [record ReviewCreatedEvent]
-│       │   │   │   └── ReviewEventPublisher.java [class ReviewEventPublisher]
+│       │   │   │   ├── ReviewCreatedEvent.java - 리뷰 생성 데이터 모델
+│       │   │   │   └── ReviewEventPublisher.java - 리뷰 이벤트 발행
 │       │   │   ├── repository/
 │       │   │   │   ├── impl/
-│       │   │   │   │   └── ReviewQueryRepositoryImpl.java [class ReviewQueryRepositoryImpl]
+│       │   │   │   │   └── ReviewQueryRepositoryImpl.java - 리뷰 조회 저장소 구현
 │       │   │   │   ├── projection/
-│       │   │   │   │   └── ReviewKeywordProjection.java [interface ReviewKeywordProjection]
-│       │   │   │   ├── KeywordRepository.java [interface KeywordRepository]
-│       │   │   │   ├── ReviewKeywordRepository.java [interface ReviewKeywordRepository]
-│       │   │   │   ├── ReviewQueryRepository.java [interface ReviewQueryRepository]
-│       │   │   │   └── ReviewRepository.java [interface ReviewRepository]
+│       │   │   │   │   └── ReviewKeywordProjection.java - 리뷰 키워드 조회 projection
+│       │   │   │   ├── KeywordRepository.java - Keyword 저장소 계약
+│       │   │   │   ├── ReviewKeywordRepository.java - 리뷰 키워드 저장소 계약
+│       │   │   │   ├── ReviewQueryRepository.java - 리뷰 조회 저장소 계약
+│       │   │   │   └── ReviewRepository.java - 리뷰 저장소 계약
 │       │   │   └── service/
-│       │   │       └── ReviewService.java [class ReviewService]
+│       │   │       └── ReviewService.java - 리뷰 업무 로직
 │       │   ├── search/
 │       │   │   ├── controller/
 │       │   │   │   ├── docs/
-│       │   │   │   │   ├── RecentSearchControllerDocs.java [interface RecentSearchControllerDocs]
-│       │   │   │   │   └── SearchControllerDocs.java [interface SearchControllerDocs]
-│       │   │   │   ├── RecentSearchController.java [class RecentSearchController]
-│       │   │   │   └── SearchController.java [class SearchController]
+│       │   │   │   │   ├── RecentSearchControllerDocs.java - 최근 검색 API 문서 계약
+│       │   │   │   │   └── SearchControllerDocs.java - 검색 API 문서 계약
+│       │   │   │   ├── RecentSearchController.java - 최근 검색 API 엔드포인트
+│       │   │   │   └── SearchController.java - 검색 API 엔드포인트
 │       │   │   ├── dto/
 │       │   │   │   ├── request/
-│       │   │   │   │   └── SearchRequest.java [record SearchRequest]
+│       │   │   │   │   └── SearchRequest.java - 검색 요청 DTO
 │       │   │   │   ├── response/
-│       │   │   │   │   ├── RecentSearchItem.java [record RecentSearchItem]
-│       │   │   │   │   ├── SearchGroupSummary.java [record SearchGroupSummary]
-│       │   │   │   │   ├── SearchResponse.java [record SearchResponse]
-│       │   │   │   │   └── SearchRestaurantItem.java [record SearchRestaurantItem]
-│       │   │   │   ├── SearchCursor.java [record SearchCursor]
-│       │   │   │   └── SearchRestaurantCursorRow.java [record SearchRestaurantCursorRow]
+│       │   │   │   │   ├── RecentSearchItem.java - 최근 검색 항목 응답 DTO
+│       │   │   │   │   ├── SearchGroupSummary.java - 검색 그룹 응답 DTO
+│       │   │   │   │   ├── SearchResponse.java - 검색 응답 DTO
+│       │   │   │   │   └── SearchRestaurantItem.java - 검색 음식점 항목 응답 DTO
+│       │   │   │   ├── SearchCursor.java - 검색 커서 모델
+│       │   │   │   └── SearchRestaurantCursorRow.java - 검색 음식점 커서 행 데이터 모델
 │       │   │   ├── entity/
-│       │   │   │   └── MemberSearchHistory.java [class MemberSearchHistory]
+│       │   │   │   └── MemberSearchHistory.java - 회원 검색 이력 영속 엔티티
 │       │   │   ├── event/
-│       │   │   │   ├── SearchCompletedEvent.java [record SearchCompletedEvent]
-│       │   │   │   ├── SearchEventPublisher.java [class SearchEventPublisher]
-│       │   │   │   └── SearchHistoryEventListener.java [class SearchHistoryEventListener]
+│       │   │   │   ├── SearchCompletedEvent.java - 검색 완료 데이터 모델
+│       │   │   │   ├── SearchEventPublisher.java - 검색 이벤트 발행
+│       │   │   │   └── SearchHistoryEventListener.java - 검색 이력 리스너
 │       │   │   ├── repository/
 │       │   │   │   ├── impl/
-│       │   │   │   │   ├── MemberSearchHistoryQueryRepositoryImpl.java [class MemberSearchHistoryQueryRepositoryImpl]
-│       │   │   │   │   └── SearchQueryRepositoryImpl.java [class SearchQueryRepositoryImpl]
-│       │   │   │   ├── MemberSearchHistoryQueryRepository.java [interface MemberSearchHistoryQueryRepository]
-│       │   │   │   ├── MemberSearchHistoryRepository.java [interface MemberSearchHistoryRepository]
-│       │   │   │   ├── SearchQueryProperties.java [class SearchQueryProperties]
-│       │   │   │   ├── SearchQueryRepository.java [interface SearchQueryRepository]
-│       │   │   │   └── SearchQueryStrategy.java [enum SearchQueryStrategy]
+│       │   │   │   │   ├── MemberSearchHistoryQueryRepositoryImpl.java - 회원 검색 이력 조회 저장소 구현
+│       │   │   │   │   └── SearchQueryRepositoryImpl.java - 검색 조회 저장소 구현
+│       │   │   │   ├── MemberSearchHistoryQueryRepository.java - 회원 검색 이력 조회 저장소 계약
+│       │   │   │   ├── MemberSearchHistoryRepository.java - 회원 검색 이력 저장소 계약
+│       │   │   │   ├── SearchQueryProperties.java - 검색 조회 설정 프로퍼티
+│       │   │   │   ├── SearchQueryRepository.java - 검색 조회 저장소 계약
+│       │   │   │   └── SearchQueryStrategy.java - 검색 조회 Strategy 값 정의
 │       │   │   └── service/
-│       │   │       ├── SearchDataService.java [class SearchDataService, record GroupData, record RestaurantPageData]
-│       │   │       └── SearchService.java [class SearchService]
+│       │   │       ├── SearchDataService.java - 검색 데이터 업무 로직
+│       │   │       └── SearchService.java - 검색 업무 로직
 │       │   ├── subgroup/
 │       │   │   ├── controller/
 │       │   │   │   ├── docs/
-│       │   │   │   │   └── SubgroupControllerDocs.java [interface SubgroupControllerDocs]
-│       │   │   │   └── SubgroupController.java [class SubgroupController]
+│       │   │   │   │   └── SubgroupControllerDocs.java - 서브그룹 API 문서 계약
+│       │   │   │   └── SubgroupController.java - 서브그룹 API 엔드포인트
 │       │   │   ├── dto/
-│       │   │   │   ├── SubgroupChatRoomResponse.java [record SubgroupChatRoomResponse]
-│       │   │   │   ├── SubgroupCreateRequest.java [class SubgroupCreateRequest]
-│       │   │   │   ├── SubgroupCreateResponse.java [record SubgroupCreateResponse, record SubgroupCreateData]
-│       │   │   │   ├── SubgroupDetailResponse.java [record SubgroupDetailResponse, record SubgroupDetail]
-│       │   │   │   ├── SubgroupJoinRequest.java [class SubgroupJoinRequest]
-│       │   │   │   ├── SubgroupJoinResponse.java [record SubgroupJoinResponse, record JoinData]
-│       │   │   │   ├── SubgroupListItem.java [class SubgroupListItem]
-│       │   │   │   ├── SubgroupListResponse.java [record SubgroupListResponse, record PageInfo]
-│       │   │   │   ├── SubgroupMemberCountCursor.java [record SubgroupMemberCountCursor]
-│       │   │   │   ├── SubgroupMemberListItem.java [record SubgroupMemberListItem]
-│       │   │   │   ├── SubgroupNameCursor.java [record SubgroupNameCursor]
-│       │   │   │   └── SubgroupUpdateRequest.java [class SubgroupUpdateRequest]
+│       │   │   │   ├── SubgroupChatRoomResponse.java - 서브그룹 채팅 Room 응답 DTO
+│       │   │   │   ├── SubgroupCreateRequest.java - 서브그룹 생성 요청 DTO
+│       │   │   │   ├── SubgroupCreateResponse.java - 서브그룹 생성 응답 DTO
+│       │   │   │   ├── SubgroupDetailResponse.java - 서브그룹 상세 응답 DTO
+│       │   │   │   ├── SubgroupJoinRequest.java - 서브그룹 가입 요청 DTO
+│       │   │   │   ├── SubgroupJoinResponse.java - 서브그룹 가입 응답 DTO
+│       │   │   │   ├── SubgroupListItem.java - 서브그룹 목록 항목 구현
+│       │   │   │   ├── SubgroupListResponse.java - 서브그룹 목록 응답 DTO
+│       │   │   │   ├── SubgroupMemberCountCursor.java - 서브그룹 회원 개수 커서 모델
+│       │   │   │   ├── SubgroupMemberListItem.java - 서브그룹 회원 목록 항목 데이터 모델
+│       │   │   │   ├── SubgroupNameCursor.java - 서브그룹 Name 커서 모델
+│       │   │   │   └── SubgroupUpdateRequest.java - 서브그룹 수정 요청 DTO
 │       │   │   ├── entity/
-│       │   │   │   ├── Subgroup.java [class Subgroup]
-│       │   │   │   └── SubgroupMember.java [class SubgroupMember]
+│       │   │   │   ├── Subgroup.java - 서브그룹 영속 엔티티
+│       │   │   │   └── SubgroupMember.java - 서브그룹 회원 영속 엔티티
 │       │   │   ├── event/
-│       │   │   │   ├── SubgroupEventPublisher.java [class SubgroupEventPublisher]
-│       │   │   │   └── SubgroupMemberJoinedEvent.java [record SubgroupMemberJoinedEvent]
+│       │   │   │   ├── SubgroupEventPublisher.java - 서브그룹 이벤트 발행
+│       │   │   │   └── SubgroupMemberJoinedEvent.java - 서브그룹 회원 참여 데이터 모델
 │       │   │   ├── repository/
-│       │   │   │   ├── SubgroupMemberRepository.java [interface SubgroupMemberRepository]
-│       │   │   │   └── SubgroupRepository.java [interface SubgroupRepository]
+│       │   │   │   ├── SubgroupMemberRepository.java - 서브그룹 회원 저장소 계약
+│       │   │   │   └── SubgroupRepository.java - 서브그룹 저장소 계약
 │       │   │   ├── service/
-│       │   │   │   ├── SubgroupCommandService.java [class SubgroupCommandService]
-│       │   │   │   ├── SubgroupFacade.java [class SubgroupFacade]
-│       │   │   │   ├── SubgroupQueryService.java [class SubgroupQueryService]
-│       │   │   │   └── SubgroupService.java [class SubgroupService]
+│       │   │   │   ├── SubgroupCommandService.java - 서브그룹 Command 업무 로직
+│       │   │   │   ├── SubgroupFacade.java - 서브그룹 유스케이스 조합
+│       │   │   │   ├── SubgroupQueryService.java - 서브그룹 조회 업무 로직
+│       │   │   │   └── SubgroupService.java - 서브그룹 업무 로직
 │       │   │   └── type/
-│       │   │       ├── SubgroupJoinType.java [enum SubgroupJoinType]
-│       │   │       └── SubgroupStatus.java [enum SubgroupStatus]
+│       │   │       ├── SubgroupJoinType.java - 서브그룹 가입 값 정의
+│       │   │       └── SubgroupStatus.java - 서브그룹 값 정의
 │       │   └── test/
 │       │       ├── controller/
 │       │       │   ├── docs/
-│       │       │   │   ├── TestAuthControllerDocs.java [interface TestAuthControllerDocs]
-│       │       │   │   └── WebhookTestControllerDocs.java [interface WebhookTestControllerDocs]
-│       │       │   ├── TestAuthController.java [class TestAuthController]
-│       │       │   └── WebhookTestController.java [class WebhookTestController]
+│       │       │   │   ├── TestAuthControllerDocs.java - Test 인증 API 문서 계약
+│       │       │   │   └── WebhookTestControllerDocs.java - 웹훅 Test API 문서 계약
+│       │       │   ├── TestAuthController.java - Test 인증 API 엔드포인트
+│       │       │   └── WebhookTestController.java - 웹훅 Test API 엔드포인트
 │       │       └── dto/
-│       │           └── DevMemberResponse.java [record DevMemberResponse]
+│       │           └── DevMemberResponse.java - Dev 회원 응답 DTO
 │       ├── global/
 │       │   ├── aop/
-│       │   │   ├── AiAnalysisPerformanceAspect.java [class AiAnalysisPerformanceAspect]
-│       │   │   ├── ApiLoggingAspect.java [class ApiLoggingAspect]
-│       │   │   ├── ApiMetricsAspect.java [class ApiMetricsAspect]
-│       │   │   ├── AsyncPipelineMetricsAspect.java [class AsyncPipelineMetricsAspect]
-│       │   │   ├── ExceptionLoggingAspect.java [class ExceptionLoggingAspect]
-│       │   │   ├── MessageQueueMetricsAspect.java [class MessageQueueMetricsAspect]
-│       │   │   ├── ObservedAsyncPipeline.java [@interface ObservedAsyncPipeline]
-│       │   │   ├── ObservedExecutor.java [@interface ObservedExecutor]
-│       │   │   ├── ObservedMqDlq.java [@interface ObservedMqDlq]
-│       │   │   ├── ObservedMqProcess.java [@interface ObservedMqProcess]
-│       │   │   ├── ObservedOutbox.java [@interface ObservedOutbox]
-│       │   │   ├── ServicePerformanceAspect.java [class ServicePerformanceAspect]
-│       │   │   ├── TransactionalQueryLoggingAspect.java [class TransactionalQueryLoggingAspect]
-│       │   │   ├── TransactionMetricsAspect.java [class TransactionMetricsAspect]
-│       │   │   ├── TransactionTracingAspect.java [class TransactionTracingAspect]
-│       │   │   └── WebhookExceptionAspect.java [class WebhookExceptionAspect]
+│       │   │   ├── AiAnalysisPerformanceAspect.java - AI 분석 성능 AOP 관측/횡단 처리
+│       │   │   ├── ApiLoggingAspect.java - API Logging AOP 관측/횡단 처리
+│       │   │   ├── ApiMetricsAspect.java - API 메트릭 AOP 관측/횡단 처리
+│       │   │   ├── AsyncPipelineMetricsAspect.java - Async Pipeline 메트릭 AOP 관측/횡단 처리
+│       │   │   ├── ExceptionLoggingAspect.java - 예외 Logging AOP 관측/횡단 처리
+│       │   │   ├── MessageQueueMetricsAspect.java - 메시지 큐 메트릭 AOP 관측/횡단 처리
+│       │   │   ├── ObservedAsyncPipeline.java - Observed Async Pipeline 규칙 애너테이션
+│       │   │   ├── ObservedExecutor.java - Observed Executor 규칙 애너테이션
+│       │   │   ├── ObservedMqDlq.java - Observed Mq Dlq 규칙 애너테이션
+│       │   │   ├── ObservedMqProcess.java - Observed Mq Process 규칙 애너테이션
+│       │   │   ├── ObservedOutbox.java - Observed 아웃박스 규칙 애너테이션
+│       │   │   ├── ServicePerformanceAspect.java - 서비스 성능 AOP 관측/횡단 처리
+│       │   │   ├── TransactionalQueryLoggingAspect.java - Transactional 조회 Logging AOP 관측/횡단 처리
+│       │   │   ├── TransactionMetricsAspect.java - Transaction 메트릭 AOP 관측/횡단 처리
+│       │   │   ├── TransactionTracingAspect.java - Transaction Tracing AOP 관측/횡단 처리
+│       │   │   └── WebhookExceptionAspect.java - 웹훅 예외 AOP 관측/횡단 처리
 │       │   ├── config/
-│       │   │   ├── AiAsyncConfig.java [class AiAsyncConfig]
-│       │   │   ├── AsyncConfig.java [class AsyncConfig]
-│       │   │   ├── DatabaseConfig.java [class DatabaseConfig]
-│       │   │   ├── DomainProperties.java [class DomainProperties]
-│       │   │   ├── EnvPresenceLogger.java [class EnvPresenceLogger]
-│       │   │   ├── JpaAuditingConfig.java [class JpaAuditingConfig]
-│       │   │   ├── LocalCacheConfig.java [class LocalCacheConfig]
-│       │   │   ├── LocalCacheProperties.java [class LocalCacheProperties, class Caffeine, class CacheTtl]
-│       │   │   ├── LocalCachingConfigurer.java [class LocalCachingConfigurer]
-│       │   │   ├── QueryDslConfig.java [class QueryDslConfig]
-│       │   │   ├── RedisConfig.java [class RedisConfig]
-│       │   │   ├── RedisProperties.java [class RedisProperties]
-│       │   │   ├── SchedulingConfig.java [class SchedulingConfig]
-│       │   │   ├── SpatialFunctionContributor.java [class SpatialFunctionContributor]
-│       │   │   └── WebMvcConfig.java [class WebMvcConfig]
+│       │   │   ├── AiAsyncConfig.java - AI Async 설정
+│       │   │   ├── AsyncConfig.java - Async 설정
+│       │   │   ├── DatabaseConfig.java - Database 설정
+│       │   │   ├── DomainProperties.java - 도메인 설정 프로퍼티
+│       │   │   ├── EnvPresenceLogger.java - Env 접속 상태 로거 구현
+│       │   │   ├── JpaAuditingConfig.java - Jpa Auditing 설정
+│       │   │   ├── LocalCacheConfig.java - 로컬 캐시 설정
+│       │   │   ├── LocalCacheProperties.java - 로컬 캐시 설정 프로퍼티
+│       │   │   ├── LocalCachingConfigurer.java - 로컬 Caching Configurer 구현
+│       │   │   ├── QueryDslConfig.java - 조회 Dsl 설정
+│       │   │   ├── RedisConfig.java - Redis 설정
+│       │   │   ├── RedisProperties.java - Redis 설정 프로퍼티
+│       │   │   ├── SchedulingConfig.java - Scheduling 설정
+│       │   │   ├── SpatialFunctionContributor.java - 공간 Function Contributor 구현
+│       │   │   └── WebMvcConfig.java - 웹 MVC 설정
 │       │   ├── diagnostics/
-│       │   │   └── ApplicationLifecycleDiagnosticsLogger.java [class ApplicationLifecycleDiagnosticsLogger]
+│       │   │   └── ApplicationLifecycleDiagnosticsLogger.java - 애플리케이션 Lifecycle 진단 로거 구현
 │       │   ├── dto/
 │       │   │   ├── api/
-│       │   │   │   ├── ErrorResponse.java [class ErrorResponse]
-│       │   │   │   ├── FieldErrorResponse.java [class FieldErrorResponse]
-│       │   │   │   └── SuccessResponse.java [class SuccessResponse]
+│       │   │   │   ├── ErrorResponse.java - 오류 응답 DTO
+│       │   │   │   ├── FieldErrorResponse.java - Field 오류 응답 DTO
+│       │   │   │   └── SuccessResponse.java - 성공 응답 DTO
 │       │   │   └── pagination/
-│       │   │       ├── CursorPageResponse.java [record CursorPageResponse]
-│       │   │       ├── CursorPagination.java [record CursorPagination]
-│       │   │       ├── OffsetPageResponse.java [record OffsetPageResponse]
-│       │   │       └── OffsetPagination.java [record OffsetPagination]
+│       │   │       ├── CursorPageResponse.java - 커서 페이지 응답 DTO
+│       │   │       ├── CursorPagination.java - 커서 Pagination 데이터 모델
+│       │   │       ├── OffsetPageResponse.java - Offset 페이지 응답 DTO
+│       │   │       └── OffsetPagination.java - Offset Pagination 데이터 모델
 │       │   ├── exception/
 │       │   │   ├── business/
-│       │   │   │   └── BusinessException.java [class BusinessException]
+│       │   │   │   └── BusinessException.java - 비즈니스 예외
 │       │   │   ├── code/
-│       │   │   │   ├── AnalyticsErrorCode.java [enum AnalyticsErrorCode]
-│       │   │   │   ├── AuthErrorCode.java [enum AuthErrorCode]
-│       │   │   │   ├── ChatErrorCode.java [enum ChatErrorCode]
-│       │   │   │   ├── CommonErrorCode.java [enum CommonErrorCode]
-│       │   │   │   ├── FavoriteErrorCode.java [enum FavoriteErrorCode]
-│       │   │   │   ├── FileErrorCode.java [enum FileErrorCode]
-│       │   │   │   ├── GroupErrorCode.java [enum GroupErrorCode]
-│       │   │   │   ├── MemberErrorCode.java [enum MemberErrorCode]
-│       │   │   │   ├── NotificationErrorCode.java [enum NotificationErrorCode]
-│       │   │   │   ├── PromotionErrorCode.java [enum PromotionErrorCode]
-│       │   │   │   ├── RecommendationErrorCode.java [enum RecommendationErrorCode]
-│       │   │   │   ├── ReportErrorCode.java [enum ReportErrorCode]
-│       │   │   │   ├── RestaurantErrorCode.java [enum RestaurantErrorCode]
-│       │   │   │   ├── ReviewErrorCode.java [enum ReviewErrorCode]
-│       │   │   │   ├── SearchErrorCode.java [enum SearchErrorCode]
-│       │   │   │   └── SubgroupErrorCode.java [enum SubgroupErrorCode]
+│       │   │   │   ├── AnalyticsErrorCode.java - 분석 값 정의
+│       │   │   │   ├── AuthErrorCode.java - 인증 값 정의
+│       │   │   │   ├── ChatErrorCode.java - 채팅 값 정의
+│       │   │   │   ├── CommonErrorCode.java - 공통 값 정의
+│       │   │   │   ├── FavoriteErrorCode.java - 찜 값 정의
+│       │   │   │   ├── FileErrorCode.java - 파일 값 정의
+│       │   │   │   ├── GroupErrorCode.java - 그룹 값 정의
+│       │   │   │   ├── MemberErrorCode.java - 회원 값 정의
+│       │   │   │   ├── NotificationErrorCode.java - 알림 값 정의
+│       │   │   │   ├── PromotionErrorCode.java - 프로모션 값 정의
+│       │   │   │   ├── RecommendationErrorCode.java - 추천 값 정의
+│       │   │   │   ├── ReportErrorCode.java - 신고 값 정의
+│       │   │   │   ├── RestaurantErrorCode.java - 음식점 값 정의
+│       │   │   │   ├── ReviewErrorCode.java - 리뷰 값 정의
+│       │   │   │   ├── SearchErrorCode.java - 검색 값 정의
+│       │   │   │   └── SubgroupErrorCode.java - 서브그룹 값 정의
 │       │   │   ├── external/
-│       │   │   │   └── ExternalServiceException.java [class ExternalServiceException]
+│       │   │   │   └── ExternalServiceException.java - 외부 서비스 예외
 │       │   │   ├── handler/
-│       │   │   │   └── GlobalExceptionHandler.java [class GlobalExceptionHandler]
-│       │   │   ├── ErrorCode.java [interface ErrorCode]
-│       │   │   └── README.md [non-java-file]
+│       │   │   │   └── GlobalExceptionHandler.java - 전역 예외 핸들러
+│       │   │   ├── ErrorCode.java - 오류 코드 오류 코드
+│       │   │   └── README.md - 패키지 설명 문서
 │       │   ├── filter/
-│       │   │   └── TraceIdFilter.java [class TraceIdFilter]
+│       │   │   └── TraceIdFilter.java - 추적 Id 필터
 │       │   ├── health/
 │       │   │   ├── controller/
 │       │   │   │   ├── docs/
-│       │   │   │   │   └── HealthCheckApiDocs.java [interface HealthCheckApiDocs]
-│       │   │   │   └── HealthCheckController.java [class HealthCheckController]
+│       │   │   │   │   └── HealthCheckApiDocs.java - 헬스 체크 API 문서 계약
+│       │   │   │   └── HealthCheckController.java - 헬스 체크 API 엔드포인트
 │       │   │   └── dto/
 │       │   │       └── response/
-│       │   │           ├── HealthCheckResponse.java [record HealthCheckResponse]
-│       │   │           └── HealthComponentStatus.java [record HealthComponentStatus]
+│       │   │           ├── HealthCheckResponse.java - 헬스 체크 응답 DTO
+│       │   │           └── HealthComponentStatus.java - 헬스 Component 응답 DTO
 │       │   ├── metrics/
-│       │   │   ├── LocalCacheMetricsBinder.java [class LocalCacheMetricsBinder, record CacheMetadata, record CacheMetricsProbe]
-│       │   │   ├── MetricLabelPolicy.java [class MetricLabelPolicy]
-│       │   │   ├── ThreadPoolExecutorMetricsSupport.java [class ThreadPoolExecutorMetricsSupport]
-│       │   │   └── ThreadPoolMetricsBeanPostProcessor.java [class ThreadPoolMetricsBeanPostProcessor]
+│       │   │   ├── LocalCacheMetricsBinder.java - 로컬 캐시 메트릭 바인더
+│       │   │   ├── MetricLabelPolicy.java - 메트릭 Label 정책
+│       │   │   ├── ThreadPoolExecutorMetricsSupport.java - 스레드 풀 Executor 메트릭 지원 유틸리티
+│       │   │   └── ThreadPoolMetricsBeanPostProcessor.java - 스레드 풀 메트릭 Bean Post Processor 구현
 │       │   ├── ratelimit/
-│       │   │   ├── ClientIpResolver.java [class ClientIpResolver]
-│       │   │   ├── RateLimitConfig.java [class RateLimitConfig]
-│       │   │   ├── RateLimitKeyFactory.java [class RateLimitKeyFactory]
-│       │   │   ├── RateLimitPolicy.java [class RateLimitPolicy, class FixedWindow]
-│       │   │   ├── RateLimitReason.java [enum RateLimitReason]
-│       │   │   ├── RateLimitRequest.java [record RateLimitRequest]
-│       │   │   ├── RateLimitResult.java [record RateLimitResult]
-│       │   │   └── RedisRateLimiter.java [class RedisRateLimiter]
+│       │   │   ├── ClientIpResolver.java - 클라이언트 IP 리졸버
+│       │   │   ├── RateLimitConfig.java - 속도 제한 설정
+│       │   │   ├── RateLimitKeyFactory.java - 속도 제한 Key 생성기
+│       │   │   ├── RateLimitPolicy.java - 속도 제한 정책
+│       │   │   ├── RateLimitReason.java - 속도 제한 값 정의
+│       │   │   ├── RateLimitRequest.java - 속도 제한 요청 DTO
+│       │   │   ├── RateLimitResult.java - 속도 제한 결과 모델
+│       │   │   └── RedisRateLimiter.java - Redis 속도 Limiter 구현
 │       │   ├── security/
 │       │   │   ├── common/
 │       │   │   │   ├── constants/
-│       │   │   │   │   ├── ApiEndpoints.java [class ApiEndpoints]
-│       │   │   │   │   ├── ApiEndpointSecurityPolicy.java [class ApiEndpointSecurityPolicy, record EndpointPermission]
-│       │   │   │   │   └── SecurityConstants.java [class SecurityConstants]
+│       │   │   │   │   ├── ApiEndpoints.java - API Endpoints 구현
+│       │   │   │   │   ├── ApiEndpointSecurityPolicy.java - API Endpoint 보안 정책
+│       │   │   │   │   └── SecurityConstants.java - 보안 상수 정의
 │       │   │   │   ├── logout/
-│       │   │   │   │   └── LogoutAction.java [interface LogoutAction]
+│       │   │   │   │   └── LogoutAction.java - 로그아웃 동작 계약
 │       │   │   │   └── util/
-│       │   │   │       ├── NicknameGenerator.java [class NicknameGenerator]
-│       │   │   │       ├── RedirectUriValidator.java [class RedirectUriValidator]
-│       │   │   │       └── SecurityResponseSender.java [class SecurityResponseSender]
+│       │   │   │       ├── NicknameGenerator.java - 닉네임 Generator 구현
+│       │   │   │       ├── RedirectUriValidator.java - 리다이렉트 Uri 검증기
+│       │   │   │       └── SecurityResponseSender.java - 보안 응답 발행/전송
 │       │   │   ├── config/
 │       │   │   │   ├── properties/
-│       │   │   │   │   ├── CorsProperties.java [class CorsProperties]
-│       │   │   │   │   └── SecurityCookieProperties.java [class SecurityCookieProperties]
-│       │   │   │   ├── CorsConfig.java [class CorsConfig]
-│       │   │   │   ├── PasswordEncoderConfig.java [class PasswordEncoderConfig]
-│       │   │   │   └── SecurityConfig.java [class SecurityConfig]
+│       │   │   │   │   ├── CorsProperties.java - CORS 설정 프로퍼티
+│       │   │   │   │   └── SecurityCookieProperties.java - 보안 쿠키 설정 프로퍼티
+│       │   │   │   ├── CorsConfig.java - CORS 설정
+│       │   │   │   ├── PasswordEncoderConfig.java - 비밀번호 Encoder 설정
+│       │   │   │   └── SecurityConfig.java - 보안 설정
 │       │   │   ├── exception/
 │       │   │   │   ├── filter/
-│       │   │   │   │   └── FilterChainExceptionFilter.java [class FilterChainExceptionFilter]
+│       │   │   │   │   └── FilterChainExceptionFilter.java - 필터 체인 예외 필터
 │       │   │   │   ├── handler/
-│       │   │   │   │   ├── CustomAccessDeniedHandler.java [class CustomAccessDeniedHandler]
-│       │   │   │   │   └── CustomAuthenticationEntryPoint.java [class CustomAuthenticationEntryPoint]
+│       │   │   │   │   ├── CustomAccessDeniedHandler.java - 커스텀 접근 거부 핸들러
+│       │   │   │   │   └── CustomAuthenticationEntryPoint.java - 커스텀 인증 진입점 구현
 │       │   │   │   ├── model/
-│       │   │   │   │   ├── CustomAccessDeniedException.java [class CustomAccessDeniedException]
-│       │   │   │   │   └── CustomAuthenticationException.java [class CustomAuthenticationException]
+│       │   │   │   │   ├── CustomAccessDeniedException.java - 커스텀 접근 거부 예외
+│       │   │   │   │   └── CustomAuthenticationException.java - 커스텀 인증 예외
 │       │   │   │   └── notifier/
-│       │   │   │       └── SecurityErrorNotifier.java [class SecurityErrorNotifier]
+│       │   │   │       └── SecurityErrorNotifier.java - 보안 오류 알림기
 │       │   │   ├── jwt/
 │       │   │   │   ├── annotation/
-│       │   │   │   │   ├── CurrentUser.java [@interface CurrentUser]
-│       │   │   │   │   └── RefreshToken.java [@interface RefreshToken]
+│       │   │   │   │   ├── CurrentUser.java - 현재 사용자 애너테이션
+│       │   │   │   │   └── RefreshToken.java - 리프레시 토큰 애너테이션
 │       │   │   │   ├── common/
-│       │   │   │   │   ├── JwtCookieConstants.java [class JwtCookieConstants]
-│       │   │   │   │   ├── JwtTokenConstants.java [class JwtTokenConstants]
-│       │   │   │   │   └── RefreshTokenHasher.java [class RefreshTokenHasher]
+│       │   │   │   │   ├── JwtCookieConstants.java - JWT 쿠키 상수 정의
+│       │   │   │   │   ├── JwtTokenConstants.java - JWT 토큰 상수 정의
+│       │   │   │   │   └── RefreshTokenHasher.java - 리프레시 토큰 Hasher 구현
 │       │   │   │   ├── config/
-│       │   │   │   │   ├── JwtSecurityConfig.java [class JwtSecurityConfig]
-│       │   │   │   │   └── WebResolverConfig.java [class WebResolverConfig]
+│       │   │   │   │   ├── JwtSecurityConfig.java - JWT 보안 설정
+│       │   │   │   │   └── WebResolverConfig.java - Web 리졸버 설정
 │       │   │   │   ├── filter/
-│       │   │   │   │   └── JwtAuthenticationFilter.java [class JwtAuthenticationFilter]
+│       │   │   │   │   └── JwtAuthenticationFilter.java - JWT 인증 필터
 │       │   │   │   ├── logout/
-│       │   │   │   │   └── JwtRefreshTokenLogoutAction.java [class JwtRefreshTokenLogoutAction]
+│       │   │   │   │   └── JwtRefreshTokenLogoutAction.java - JWT 리프레시 토큰 로그아웃 동작
 │       │   │   │   ├── properties/
-│       │   │   │   │   └── JwtProperties.java [class JwtProperties]
+│       │   │   │   │   └── JwtProperties.java - JWT 설정 프로퍼티
 │       │   │   │   ├── provider/
-│       │   │   │   │   ├── JwtCookieProvider.java [class JwtCookieProvider]
-│       │   │   │   │   └── JwtTokenProvider.java [class JwtTokenProvider]
+│       │   │   │   │   ├── JwtCookieProvider.java - JWT 쿠키 프로바이더
+│       │   │   │   │   └── JwtTokenProvider.java - JWT 토큰 프로바이더
 │       │   │   │   ├── repository/
-│       │   │   │   │   └── RefreshTokenStore.java [interface RefreshTokenStore]
+│       │   │   │   │   └── RefreshTokenStore.java - 리프레시 토큰 계약
 │       │   │   │   └── resolver/
-│       │   │   │       ├── CurrentUserArgumentResolver.java [class CurrentUserArgumentResolver]
-│       │   │   │       └── RefreshTokenArgumentResolver.java [class RefreshTokenArgumentResolver]
+│       │   │   │       ├── CurrentUserArgumentResolver.java - 현재 사용자 Argument 리졸버
+│       │   │   │       └── RefreshTokenArgumentResolver.java - 리프레시 토큰 Argument 리졸버
 │       │   │   ├── logout/
 │       │   │   │   ├── filter/
-│       │   │   │   │   └── CustomLogoutFilter.java [class CustomLogoutFilter]
+│       │   │   │   │   └── CustomLogoutFilter.java - 커스텀 로그아웃 필터
 │       │   │   │   └── handler/
-│       │   │   │       └── LogoutHandler.java [class LogoutHandler]
+│       │   │   │       └── LogoutHandler.java - 로그아웃 핸들러
 │       │   │   ├── oauth/
 │       │   │   │   ├── common/
-│       │   │   │   │   └── OAuth2CookieConstants.java [class OAuth2CookieConstants]
+│       │   │   │   │   └── OAuth2CookieConstants.java - OAuth 2 쿠키 상수 정의
 │       │   │   │   ├── config/
-│       │   │   │   │   └── OAuth2SecurityConfig.java [class OAuth2SecurityConfig]
+│       │   │   │   │   └── OAuth2SecurityConfig.java - OAuth 2 보안 설정
 │       │   │   │   ├── cookie/
-│       │   │   │   │   └── OAuth2CookieProvider.java [class OAuth2CookieProvider]
+│       │   │   │   │   └── OAuth2CookieProvider.java - OAuth 2 쿠키 프로바이더
 │       │   │   │   ├── dto/
-│       │   │   │   │   └── CustomOAuthUserDetails.java [class CustomOAuthUserDetails]
+│       │   │   │   │   └── CustomOAuthUserDetails.java - 커스텀 OAuth 사용자 상세 구현
 │       │   │   │   ├── handler/
-│       │   │   │   │   ├── OAuthLoginFailureHandler.java [class OAuthLoginFailureHandler]
-│       │   │   │   │   └── OAuthLoginSuccessHandler.java [class OAuthLoginSuccessHandler]
+│       │   │   │   │   ├── OAuthLoginFailureHandler.java - OAuth 로그인 실패 핸들러
+│       │   │   │   │   └── OAuthLoginSuccessHandler.java - OAuth 로그인 성공 핸들러
 │       │   │   │   ├── provider/
-│       │   │   │   │   ├── GithubUserInfo.java [class GithubUserInfo]
-│       │   │   │   │   ├── GoogleUserInfo.java [class GoogleUserInfo]
-│       │   │   │   │   ├── KakaoUserInfo.java [class KakaoUserInfo]
-│       │   │   │   │   ├── OAuthUserInfo.java [interface OAuthUserInfo]
-│       │   │   │   │   └── OAuthUserInfoFactory.java [class OAuthUserInfoFactory]
+│       │   │   │   │   ├── GithubUserInfo.java - Github 사용자 정보 구현
+│       │   │   │   │   ├── GoogleUserInfo.java - Google 사용자 정보 구현
+│       │   │   │   │   ├── KakaoUserInfo.java - Kakao 사용자 정보 구현
+│       │   │   │   │   ├── OAuthUserInfo.java - OAuth 사용자 정보 구현
+│       │   │   │   │   └── OAuthUserInfoFactory.java - OAuth 사용자 정보 생성기
 │       │   │   │   ├── repository/
-│       │   │   │   │   └── HttpCookieOAuth2AuthorizationRequestRepository.java [class HttpCookieOAuth2AuthorizationRequestRepository]
+│       │   │   │   │   └── HttpCookieOAuth2AuthorizationRequestRepository.java - Http 쿠키 OAuth 2 인가 요청 저장소
 │       │   │   │   └── service/
-│       │   │   │       └── OAuthLoginService.java [class OAuthLoginService]
+│       │   │   │       └── OAuthLoginService.java - OAuth 로그인 업무 로직
 │       │   │   └── user/
 │       │   │       ├── dto/
-│       │   │       │   ├── CustomUserDetails.java [class CustomUserDetails]
-│       │   │       │   └── UserAccount.java [record UserAccount]
+│       │   │       │   ├── CustomUserDetails.java - 커스텀 사용자 상세 구현
+│       │   │       │   └── UserAccount.java - 사용자 Account 데이터 모델
 │       │   │       └── repository/
 │       │   │           ├── impl/
-│       │   │           │   └── UserPersistenceAdapter.java [class UserPersistenceAdapter]
-│       │   │           └── UserRepositoryPort.java [interface UserRepositoryPort]
+│       │   │           │   └── UserPersistenceAdapter.java - 사용자 Persistence 저장소 구현
+│       │   │           └── UserRepositoryPort.java - 사용자 저장소 계약
 │       │   ├── swagger/
 │       │   │   ├── annotation/
-│       │   │   │   ├── CustomErrorResponseDescription.java [@interface CustomErrorResponseDescription]
-│       │   │   │   └── SwaggerTagOrder.java [@interface SwaggerTagOrder]
+│       │   │   │   ├── CustomErrorResponseDescription.java - 커스텀 오류 애너테이션
+│       │   │   │   └── SwaggerTagOrder.java - Swagger Tag Order 애너테이션
 │       │   │   ├── config/
-│       │   │   │   └── SwaggerConfig.java [class SwaggerConfig]
+│       │   │   │   └── SwaggerConfig.java - Swagger 설정
 │       │   │   └── error/
 │       │   │       └── code/
 │       │   │           ├── auth/
-│       │   │           │   └── AuthSwaggerErrorResponseDescription.java [enum AuthSwaggerErrorResponseDescription]
+│       │   │           │   └── AuthSwaggerErrorResponseDescription.java - 인증 Swagger 오류 응답 설명 정의
 │       │   │           ├── file/
-│       │   │           │   └── FileSwaggerErrorResponseDescription.java [enum FileSwaggerErrorResponseDescription]
+│       │   │           │   └── FileSwaggerErrorResponseDescription.java - 파일 Swagger 오류 응답 설명 정의
 │       │   │           ├── group/
-│       │   │           │   └── GroupSwaggerErrorResponseDescription.java [enum GroupSwaggerErrorResponseDescription]
+│       │   │           │   └── GroupSwaggerErrorResponseDescription.java - 그룹 Swagger 오류 응답 설명 정의
 │       │   │           ├── member/
-│       │   │           │   └── MemberSwaggerErrorResponseDescription.java [enum MemberSwaggerErrorResponseDescription]
+│       │   │           │   └── MemberSwaggerErrorResponseDescription.java - 회원 Swagger 오류 응답 설명 정의
 │       │   │           ├── notification/
-│       │   │           │   └── NotificationSwaggerErrorResponseDescription.java [enum NotificationSwaggerErrorResponseDescription]
+│       │   │           │   └── NotificationSwaggerErrorResponseDescription.java - 알림 Swagger 오류 응답 설명 정의
 │       │   │           ├── restaurant/
-│       │   │           │   └── RestaurantSwaggerErrorResponseDescription.java [enum RestaurantSwaggerErrorResponseDescription]
+│       │   │           │   └── RestaurantSwaggerErrorResponseDescription.java - 음식점 Swagger 오류 응답 설명 정의
 │       │   │           ├── subgroup/
-│       │   │           │   └── SubgroupSwaggerErrorResponseDescription.java [enum SubgroupSwaggerErrorResponseDescription]
-│       │   │           └── SwaggerErrorResponseDescription.java [interface SwaggerErrorResponseDescription]
+│       │   │           │   └── SubgroupSwaggerErrorResponseDescription.java - 서브그룹 Swagger 오류 응답 설명 정의
+│       │   │           └── SwaggerErrorResponseDescription.java - Swagger 오류 응답 설명 정의
 │       │   ├── utils/
-│       │   │   ├── CursorCodec.java [class CursorCodec]
-│       │   │   ├── CursorPageBuilder.java [class CursorPageBuilder, record Page]
-│       │   │   ├── JsonNodePatchUtils.java [class JsonNodePatchUtils]
-│       │   │   ├── PaginationParamUtils.java [class PaginationParamUtils]
-│       │   │   └── SerializationUtil.java [class SerializationUtil]
+│       │   │   ├── CursorCodec.java - 커서 인코딩/디코딩 유틸리티
+│       │   │   ├── CursorPageBuilder.java - 커서 페이지 Builder 구현
+│       │   │   ├── JsonNodePatchUtils.java - JSON Node Patch 유틸리티
+│       │   │   ├── PaginationParamUtils.java - Pagination Param 유틸리티
+│       │   │   └── SerializationUtil.java - Serialization 유틸리티
 │       │   └── validation/
-│       │       ├── KeywordSecurityPolicy.java [class KeywordSecurityPolicy]
-│       │       ├── SafeKeyword.java [@interface SafeKeyword]
-│       │       ├── SafeKeywordValidator.java [class SafeKeywordValidator]
-│       │       └── ValidationPatterns.java [class ValidationPatterns]
+│       │       ├── KeywordSecurityPolicy.java - Keyword 보안 정책
+│       │       ├── SafeKeyword.java - Safe Keyword 검증 애너테이션
+│       │       ├── SafeKeywordValidator.java - Safe Keyword 검증기
+│       │       └── ValidationPatterns.java - 검증 Patterns 구현
 │       ├── infra/
 │       │   ├── ai/
 │       │   │   ├── dto/
-│       │   │   │   ├── AiComparisonBatchRequest.java [record AiComparisonBatchRequest, record RestaurantIdItem]
-│       │   │   │   ├── AiComparisonBatchResponse.java [record AiComparisonBatchResponse]
-│       │   │   │   ├── AiComparisonRequest.java [record AiComparisonRequest]
-│       │   │   │   ├── AiDebugInfo.java [record AiDebugInfo]
-│       │   │   │   ├── AiErrorResponse.java [record AiErrorResponse]
-│       │   │   │   ├── AiReviewModel.java [record AiReviewModel]
-│       │   │   │   ├── AiSentimentAnalysisDisplayResponse.java [record AiSentimentAnalysisDisplayResponse]
-│       │   │   │   ├── AiSentimentAnalysisResponse.java [record AiSentimentAnalysisResponse]
-│       │   │   │   ├── AiSentimentBatchRequest.java [record AiSentimentBatchRequest, record RestaurantSentimentRequest]
-│       │   │   │   ├── AiSentimentBatchResponse.java [record AiSentimentBatchResponse]
-│       │   │   │   ├── AiSentimentRequest.java [record AiSentimentRequest, record ReviewContent]
-│       │   │   │   ├── AiStrengthsRequest.java [record AiStrengthsRequest]
-│       │   │   │   ├── AiStrengthsResponse.java [record AiStrengthsResponse, record StrengthItem]
-│       │   │   │   ├── AiSummaryBatchRequest.java [record AiSummaryBatchRequest, record AiSummaryBatchItem]
-│       │   │   │   ├── AiSummaryBatchResponse.java [record AiSummaryBatchResponse]
-│       │   │   │   ├── AiSummaryDisplayResponse.java [record AiSummaryDisplayResponse, record CategorySummary, record Evidence]
-│       │   │   │   ├── AiSummaryRequest.java [record AiSummaryRequest]
-│       │   │   │   ├── AiSummaryResponse.java [record AiSummaryResponse]
-│       │   │   │   ├── AiVectorDeleteBatchRequest.java [record AiVectorDeleteBatchRequest]
-│       │   │   │   ├── AiVectorDeleteBatchResponse.java [record AiVectorDeleteBatchResponse, record DeleteResult]
-│       │   │   │   ├── AiVectorDeleteRequest.java [record AiVectorDeleteRequest]
-│       │   │   │   ├── AiVectorDeleteResponse.java [record AiVectorDeleteResponse]
-│       │   │   │   ├── AiVectorSearchRequest.java [record AiVectorSearchRequest]
-│       │   │   │   ├── AiVectorSearchResponse.java [record AiVectorSearchResponse, record SearchResult]
-│       │   │   │   ├── AiVectorUploadRequest.java [record AiVectorUploadRequest, record ReviewPayload, record RestaurantPayload]
-│       │   │   │   ├── AiVectorUploadResponse.java [record AiVectorUploadResponse]
-│       │   │   │   ├── AiVectorUpsertRequest.java [record AiVectorUpsertRequest]
-│       │   │   │   └── AiVectorUpsertResponse.java [record AiVectorUpsertResponse, record UpsertResult]
+│       │   │   │   ├── AiComparisonBatchRequest.java - AI 비교 배치 요청 DTO
+│       │   │   │   ├── AiComparisonBatchResponse.java - AI 비교 배치 응답 DTO
+│       │   │   │   ├── AiComparisonRequest.java - AI 비교 요청 DTO
+│       │   │   │   ├── AiDebugInfo.java - AI Debug Info 데이터 모델
+│       │   │   │   ├── AiErrorResponse.java - AI 오류 응답 DTO
+│       │   │   │   ├── AiReviewModel.java - AI 리뷰 Model 데이터 모델
+│       │   │   │   ├── AiSentimentAnalysisDisplayResponse.java - AI 감성 분석 노출 응답 DTO
+│       │   │   │   ├── AiSentimentAnalysisResponse.java - AI 감성 분석 응답 DTO
+│       │   │   │   ├── AiSentimentBatchRequest.java - AI 감성 배치 요청 DTO
+│       │   │   │   ├── AiSentimentBatchResponse.java - AI 감성 배치 응답 DTO
+│       │   │   │   ├── AiSentimentRequest.java - AI 감성 요청 DTO
+│       │   │   │   ├── AiStrengthsRequest.java - AI 강점 요청 DTO
+│       │   │   │   ├── AiStrengthsResponse.java - AI 강점 응답 DTO
+│       │   │   │   ├── AiSummaryBatchRequest.java - AI 요약 배치 요청 DTO
+│       │   │   │   ├── AiSummaryBatchResponse.java - AI 요약 배치 응답 DTO
+│       │   │   │   ├── AiSummaryDisplayResponse.java - AI 요약 노출 응답 DTO
+│       │   │   │   ├── AiSummaryRequest.java - AI 요약 요청 DTO
+│       │   │   │   ├── AiSummaryResponse.java - AI 요약 응답 DTO
+│       │   │   │   ├── AiVectorDeleteBatchRequest.java - AI 벡터 삭제 배치 요청 DTO
+│       │   │   │   ├── AiVectorDeleteBatchResponse.java - AI 벡터 삭제 배치 응답 DTO
+│       │   │   │   ├── AiVectorDeleteRequest.java - AI 벡터 삭제 요청 DTO
+│       │   │   │   ├── AiVectorDeleteResponse.java - AI 벡터 삭제 응답 DTO
+│       │   │   │   ├── AiVectorSearchRequest.java - AI 벡터 검색 요청 DTO
+│       │   │   │   ├── AiVectorSearchResponse.java - AI 벡터 검색 응답 DTO
+│       │   │   │   ├── AiVectorUploadRequest.java - AI 벡터 업로드 요청 DTO
+│       │   │   │   ├── AiVectorUploadResponse.java - AI 벡터 업로드 응답 DTO
+│       │   │   │   ├── AiVectorUpsertRequest.java - AI 벡터 Upsert 요청 DTO
+│       │   │   │   └── AiVectorUpsertResponse.java - AI 벡터 Upsert 응답 DTO
 │       │   │   ├── exception/
-│       │   │   │   ├── AiBusinessException.java [class AiBusinessException]
-│       │   │   │   ├── AiErrorCode.java [enum AiErrorCode]
-│       │   │   │   └── AiServerException.java [class AiServerException]
-│       │   │   ├── AiClient.java [class AiClient]
-│       │   │   ├── AiClientConfig.java [class AiClientConfig]
-│       │   │   └── AiClientProperties.java [class AiClientProperties]
+│       │   │   │   ├── AiBusinessException.java - AI 비즈니스 예외
+│       │   │   │   ├── AiErrorCode.java - AI 값 정의
+│       │   │   │   └── AiServerException.java - AI Server 예외
+│       │   │   ├── AiClient.java - AI 외부 연동 클라이언트
+│       │   │   ├── AiClientConfig.java - AI 클라이언트 설정
+│       │   │   └── AiClientProperties.java - AI 클라이언트 설정 프로퍼티
 │       │   ├── analytics/
 │       │   │   ├── posthog/
-│       │   │   │   ├── PosthogCaptureRequest.java [record PosthogCaptureRequest]
-│       │   │   │   ├── PosthogClient.java [class PosthogClient]
-│       │   │   │   ├── PosthogConfig.java [class PosthogConfig]
-│       │   │   │   ├── PosthogProperties.java [class PosthogProperties]
-│       │   │   │   ├── PosthogSink.java [class PosthogSink]
-│       │   │   │   └── UserActivityDispatchOutboxEnqueueHook.java [class UserActivityDispatchOutboxEnqueueHook]
-│       │   │   └── UserActivityDispatchScheduler.java [class UserActivityDispatchScheduler]
+│       │   │   │   ├── PosthogCaptureRequest.java - PostHog Capture 요청 DTO
+│       │   │   │   ├── PosthogClient.java - PostHog 외부 연동 클라이언트
+│       │   │   │   ├── PosthogConfig.java - PostHog 설정
+│       │   │   │   ├── PosthogProperties.java - PostHog 설정 프로퍼티
+│       │   │   │   ├── PosthogSink.java - PostHog 싱크 구현
+│       │   │   │   └── UserActivityDispatchOutboxEnqueueHook.java - 사용자 활동 전달 아웃박스 Enqueue 연동 훅
+│       │   │   └── UserActivityDispatchScheduler.java - 사용자 활동 전달 스케줄 실행
 │       │   ├── email/
 │       │   │   ├── log/
-│       │   │   │   └── LoggingEmailSender.java [class LoggingEmailSender]
+│       │   │   │   └── LoggingEmailSender.java - Logging 이메일 발행/전송
 │       │   │   ├── ses/
-│       │   │   │   ├── SesEmailConfig.java [class SesEmailConfig]
-│       │   │   │   └── SesEmailSender.java [class SesEmailSender]
-│       │   │   ├── EmailNotificationProperties.java [class EmailNotificationProperties, class Ses]
-│       │   │   └── EmailSender.java [interface EmailSender]
+│       │   │   │   ├── SesEmailConfig.java - SES 이메일 설정
+│       │   │   │   └── SesEmailSender.java - SES 이메일 발행/전송
+│       │   │   ├── EmailNotificationProperties.java - 이메일 알림 설정 프로퍼티
+│       │   │   └── EmailSender.java - 이메일 발행/전송
 │       │   ├── firebase/
-│       │   │   ├── FirebaseConfig.java [class FirebaseConfig]
-│       │   │   └── FirebaseProperties.java [class FirebaseProperties]
+│       │   │   ├── FirebaseConfig.java - Firebase 설정
+│       │   │   └── FirebaseProperties.java - Firebase 설정 프로퍼티
 │       │   ├── flyway/
-│       │   │   └── FlywayConfig.java [class FlywayConfig]
+│       │   │   └── FlywayConfig.java - Flyway 설정
 │       │   ├── geocode/
 │       │   │   ├── dto/
-│       │   │   │   └── NominatimReverseResponse.java [record NominatimReverseResponse, record NominatimAddress]
-│       │   │   └── NominatimClient.java [class NominatimClient]
+│       │   │   │   └── NominatimReverseResponse.java - Nominatim 역방향 응답 DTO
+│       │   │   └── NominatimClient.java - Nominatim 외부 연동 클라이언트
 │       │   ├── messagequeue/
 │       │   │   ├── docs/
-│       │   │   │   └── UserActivityOutboxAdminControllerDocs.java [interface UserActivityOutboxAdminControllerDocs]
+│       │   │   │   └── UserActivityOutboxAdminControllerDocs.java - 사용자 활동 아웃박스 관리자 API 문서 계약
 │       │   │   ├── exception/
-│       │   │   │   ├── MessageQueueConsumeException.java [class MessageQueueConsumeException]
-│       │   │   │   ├── MessageQueueNonRetryableException.java [class MessageQueueNonRetryableException]
-│       │   │   │   ├── MessageQueueOperationException.java [class MessageQueueOperationException]
-│       │   │   │   └── MessageQueuePublishException.java [class MessageQueuePublishException]
+│       │   │   │   ├── MessageQueueConsumeException.java - 메시지 큐 Consume 예외
+│       │   │   │   ├── MessageQueueNonRetryableException.java - 메시지 큐 Non Retryable 예외
+│       │   │   │   ├── MessageQueueOperationException.java - 메시지 큐 Operation 예외
+│       │   │   │   └── MessageQueuePublishException.java - 메시지 큐 배포 예외
 │       │   │   ├── serialization/
-│       │   │   │   ├── JsonQueueMessageSerializer.java [class JsonQueueMessageSerializer]
-│       │   │   │   ├── QueueMessageEnvelope.java [record QueueMessageEnvelope]
-│       │   │   │   └── QueueMessageSerializer.java [interface QueueMessageSerializer]
+│       │   │   │   ├── JsonQueueMessageSerializer.java - JSON 큐 메시지 직렬화기
+│       │   │   │   ├── QueueMessageEnvelope.java - 큐 메시지 Envelope 데이터 모델
+│       │   │   │   └── QueueMessageSerializer.java - 큐 메시지 직렬화 계약
 │       │   │   ├── trace/
 │       │   │   │   ├── docs/
-│       │   │   │   │   └── MessageQueueTraceAdminControllerDocs.java [interface MessageQueueTraceAdminControllerDocs]
-│       │   │   │   ├── MessageQueueTraceAdminController.java [class MessageQueueTraceAdminController]
-│       │   │   │   ├── MessageQueueTraceLog.java [class MessageQueueTraceLog]
-│       │   │   │   ├── MessageQueueTraceLogRepository.java [interface MessageQueueTraceLogRepository]
-│       │   │   │   ├── MessageQueueTraceLogResponse.java [record MessageQueueTraceLogResponse]
-│       │   │   │   ├── MessageQueueTraceService.java [class MessageQueueTraceService]
-│       │   │   │   └── MessageQueueTraceStage.java [enum MessageQueueTraceStage]
-│       │   │   ├── DefaultMessageBrokerReceiver.java [class DefaultMessageBrokerReceiver]
-│       │   │   ├── DefaultMessageBrokerSender.java [class DefaultMessageBrokerSender]
-│       │   │   ├── DefaultQueueEventPublisher.java [class DefaultQueueEventPublisher]
-│       │   │   ├── DefaultQueueEventSubscriber.java [class DefaultQueueEventSubscriber]
-│       │   │   ├── DefaultTopicNamingPolicy.java [class DefaultTopicNamingPolicy]
-│       │   │   ├── GroupMemberJoinedMessagePayload.java [record GroupMemberJoinedMessagePayload]
-│       │   │   ├── GroupMemberJoinedMessageQueuePublisher.java [class GroupMemberJoinedMessageQueuePublisher]
-│       │   │   ├── KafkaMessageQueueConfig.java [class KafkaMessageQueueConfig]
-│       │   │   ├── KafkaMessageQueueProperties.java [class KafkaMessageQueueProperties, class ProducerProperties, class ConsumerProperties, class RetryProperties, class NotificationProperties, class UserActivityS3IngestProperties]
-│       │   │   ├── KafkaPublishSupport.java [class KafkaPublishSupport]
-│       │   │   ├── MessageBrokerReceiver.java [interface MessageBrokerReceiver]
-│       │   │   ├── MessageBrokerSender.java [interface MessageBrokerSender]
-│       │   │   ├── MessageQueueConfig.java [class MessageQueueConfig]
-│       │   │   ├── MessageQueueConsumer.java [interface MessageQueueConsumer]
-│       │   │   ├── MessageQueueProducer.java [interface MessageQueueProducer]
-│       │   │   ├── MessageQueueProperties.java [class MessageQueueProperties]
-│       │   │   ├── MessageQueueProviderType.java [enum MessageQueueProviderType]
-│       │   │   ├── MessageQueueStreamContainerConfig.java [class MessageQueueStreamContainerConfig]
-│       │   │   ├── MessageQueueSubscription.java [record MessageQueueSubscription]
-│       │   │   ├── NoOpMessageQueueConsumer.java [class NoOpMessageQueueConsumer]
-│       │   │   ├── NoOpMessageQueueProducer.java [class NoOpMessageQueueProducer]
-│       │   │   ├── NotificationMessageQueueConsumerRegistrar.java [class NotificationMessageQueueConsumerRegistrar]
-│       │   │   ├── QueueEventHeaders.java [record QueueEventHeaders, class Builder]
-│       │   │   ├── QueueEventPublisher.java [interface QueueEventPublisher]
-│       │   │   ├── QueueEventSubscriber.java [interface QueueEventSubscriber]
-│       │   │   ├── QueueMessage.java [record QueueMessage]
-│       │   │   ├── QueueMessageHandler.java [interface QueueMessageHandler]
-│       │   │   ├── QueueTopic.java [enum QueueTopic]
-│       │   │   ├── RedisStreamMessageQueueConsumer.java [class RedisStreamMessageQueueConsumer]
-│       │   │   ├── RedisStreamMessageQueueProducer.java [class RedisStreamMessageQueueProducer]
-│       │   │   ├── SearchCompletedMessagePayload.java [record SearchCompletedMessagePayload]
-│       │   │   ├── SearchCompletedMessageQueuePublisher.java [class SearchCompletedMessageQueuePublisher]
-│       │   │   ├── TopicExpressions.java [class TopicExpressions]
-│       │   │   ├── TopicNamingPolicy.java [interface TopicNamingPolicy]
-│       │   │   ├── TopicSet.java [record TopicSet]
-│       │   │   ├── TracingMessageQueueConsumer.java [class TracingMessageQueueConsumer]
-│       │   │   ├── TracingMessageQueueProducer.java [class TracingMessageQueueProducer]
-│       │   │   ├── UnsupportedMessageQueueConsumer.java [class UnsupportedMessageQueueConsumer]
-│       │   │   ├── UnsupportedMessageQueueProducer.java [class UnsupportedMessageQueueProducer]
-│       │   │   ├── UserActivityOutboxAdminController.java [class UserActivityOutboxAdminController]
-│       │   │   ├── UserActivityOutboxSummaryResponse.java [record UserActivityOutboxSummaryResponse]
-│       │   │   ├── UserActivityReplayResponse.java [record UserActivityReplayResponse]
-│       │   │   ├── UserActivityReplayScheduler.java [class UserActivityReplayScheduler]
-│       │   │   ├── UserActivityS3Event.java [record UserActivityS3Event]
-│       │   │   ├── UserActivityS3SinkPublisher.java [class UserActivityS3SinkPublisher]
-│       │   │   └── UserActivitySourceOutboxSink.java [class UserActivitySourceOutboxSink]
+│       │   │   │   │   └── MessageQueueTraceAdminControllerDocs.java - 메시지 큐 추적 관리자 API 문서 계약
+│       │   │   │   ├── MessageQueueTraceAdminController.java - 메시지 큐 추적 관리자 API 엔드포인트
+│       │   │   │   ├── MessageQueueTraceLog.java - 메시지 큐 추적 Log 구현
+│       │   │   │   ├── MessageQueueTraceLogRepository.java - 메시지 큐 추적 Log 저장소 계약
+│       │   │   │   ├── MessageQueueTraceLogResponse.java - 메시지 큐 추적 Log 응답 DTO
+│       │   │   │   ├── MessageQueueTraceService.java - 메시지 큐 추적 업무 로직
+│       │   │   │   └── MessageQueueTraceStage.java - 메시지 큐 추적 Stage 값 정의
+│       │   │   ├── DefaultMessageBrokerReceiver.java - 기본 메시지 중개 소비/구독
+│       │   │   ├── DefaultMessageBrokerSender.java - 기본 메시지 중개 발행/전송
+│       │   │   ├── DefaultQueueEventPublisher.java - 기본 큐 이벤트 발행
+│       │   │   ├── DefaultQueueEventSubscriber.java - 기본 큐 이벤트 소비/구독
+│       │   │   ├── DefaultTopicNamingPolicy.java - 기본 토픽 이름 지정 정책
+│       │   │   ├── GroupMemberJoinedMessagePayload.java - 그룹 회원 참여 메시지 메시지 payload
+│       │   │   ├── GroupMemberJoinedMessageQueuePublisher.java - 그룹 회원 참여 메시지 큐 발행/전송
+│       │   │   ├── KafkaMessageQueueConfig.java - Kafka 메시지 큐 설정
+│       │   │   ├── KafkaMessageQueueProperties.java - Kafka 메시지 큐 설정 프로퍼티
+│       │   │   ├── KafkaPublishSupport.java - Kafka 배포 지원 유틸리티
+│       │   │   ├── MessageBrokerReceiver.java - 메시지 중개 소비/구독
+│       │   │   ├── MessageBrokerSender.java - 메시지 중개 발행/전송
+│       │   │   ├── MessageQueueConfig.java - 메시지 큐 설정
+│       │   │   ├── MessageQueueConsumer.java - 메시지 큐 소비/구독
+│       │   │   ├── MessageQueueProducer.java - 메시지 큐 발행/전송
+│       │   │   ├── MessageQueueProperties.java - 메시지 큐 설정 프로퍼티
+│       │   │   ├── MessageQueueProviderType.java - 메시지 큐 프로바이더 값 정의
+│       │   │   ├── MessageQueueStreamContainerConfig.java - 메시지 큐 스트림 Container 설정
+│       │   │   ├── MessageQueueSubscription.java - 메시지 큐 Subscription 데이터 모델
+│       │   │   ├── NoOpMessageQueueConsumer.java - 비활성 메시지 큐 소비/구독
+│       │   │   ├── NoOpMessageQueueProducer.java - 비활성 메시지 큐 발행/전송
+│       │   │   ├── NotificationMessageQueueConsumerRegistrar.java - 알림 메시지 큐 소비 등록기
+│       │   │   ├── QueueEventHeaders.java - 큐 이벤트 헤더 데이터 모델
+│       │   │   ├── QueueEventPublisher.java - 큐 이벤트 발행
+│       │   │   ├── QueueEventSubscriber.java - 큐 이벤트 소비/구독
+│       │   │   ├── QueueMessage.java - 큐 메시지 데이터 모델
+│       │   │   ├── QueueMessageHandler.java - 큐 메시지 핸들러
+│       │   │   ├── QueueTopic.java - 큐 토픽 값 정의
+│       │   │   ├── RedisStreamMessageQueueConsumer.java - Redis 스트림 메시지 큐 소비/구독
+│       │   │   ├── RedisStreamMessageQueueProducer.java - Redis 스트림 메시지 큐 발행/전송
+│       │   │   ├── SearchCompletedMessagePayload.java - 검색 완료 메시지 메시지 payload
+│       │   │   ├── SearchCompletedMessageQueuePublisher.java - 검색 완료 메시지 큐 발행/전송
+│       │   │   ├── TopicExpressions.java - 토픽 표현식 구현
+│       │   │   ├── TopicNamingPolicy.java - 토픽 이름 지정 정책
+│       │   │   ├── TopicSet.java - 토픽 Set 데이터 모델
+│       │   │   ├── TracingMessageQueueConsumer.java - Tracing 메시지 큐 소비/구독
+│       │   │   ├── TracingMessageQueueProducer.java - Tracing 메시지 큐 발행/전송
+│       │   │   ├── UnsupportedMessageQueueConsumer.java - 미지원 메시지 큐 소비/구독
+│       │   │   ├── UnsupportedMessageQueueProducer.java - 미지원 메시지 큐 발행/전송
+│       │   │   ├── UserActivityOutboxAdminController.java - 사용자 활동 아웃박스 관리자 API 엔드포인트
+│       │   │   ├── UserActivityOutboxSummaryResponse.java - 사용자 활동 아웃박스 요약 응답 DTO
+│       │   │   ├── UserActivityReplayResponse.java - 사용자 활동 재처리 응답 DTO
+│       │   │   ├── UserActivityReplayScheduler.java - 사용자 활동 재처리 스케줄 실행
+│       │   │   ├── UserActivityS3Event.java - 사용자 활동 S3 데이터 모델
+│       │   │   ├── UserActivityS3SinkPublisher.java - 사용자 활동 S3 싱크 발행/전송
+│       │   │   └── UserActivitySourceOutboxSink.java - 사용자 활동 소스 아웃박스 싱크 구현
 │       │   ├── messaging/
-│       │   │   └── ChatEventPublisher.java [class ChatEventPublisher]
+│       │   │   └── ChatEventPublisher.java - 채팅 이벤트 발행
 │       │   ├── redis/
-│       │   │   ├── README.md [non-java-file]
-│       │   │   ├── RedisClient.java [interface RedisClient]
-│       │   │   └── RedisClientImpl.java [class RedisClientImpl]
+│       │   │   ├── README.md - 패키지 설명 문서
+│       │   │   ├── RedisClient.java - Redis 외부 연동 클라이언트
+│       │   │   └── RedisClientImpl.java - Redis 클라이언트 구현 구현
 │       │   ├── storage/
 │       │   │   ├── dummy/
-│       │   │   │   └── DummyStorageClient.java [class DummyStorageClient]
+│       │   │   │   └── DummyStorageClient.java - 더미 스토리지 외부 연동 클라이언트
 │       │   │   ├── s3/
 │       │   │   │   ├── policy/
-│       │   │   │   │   ├── S3PresignPolicy.java [record S3PresignPolicy]
-│       │   │   │   │   └── S3PresignPolicyBuilder.java [class S3PresignPolicyBuilder]
-│       │   │   │   ├── S3StorageClient.java [class S3StorageClient]
-│       │   │   │   └── S3StorageConfig.java [class S3StorageConfig]
-│       │   │   ├── PresignedPostRequest.java [record PresignedPostRequest]
-│       │   │   ├── PresignedPostResponse.java [record PresignedPostResponse]
-│       │   │   ├── PresignedUrlCacheService.java [class PresignedUrlCacheService]
-│       │   │   ├── StorageClient.java [interface StorageClient]
-│       │   │   └── StorageProperties.java [class StorageProperties]
+│       │   │   │   │   ├── S3PresignPolicy.java - S3 Presign 데이터 모델
+│       │   │   │   │   └── S3PresignPolicyBuilder.java - S3 Presign 정책 Builder 구현
+│       │   │   │   ├── S3StorageClient.java - S3 스토리지 외부 연동 클라이언트
+│       │   │   │   └── S3StorageConfig.java - S3 스토리지 설정
+│       │   │   ├── PresignedPostRequest.java - Presigned Post 요청 DTO
+│       │   │   ├── PresignedPostResponse.java - Presigned Post 응답 DTO
+│       │   │   ├── PresignedUrlCacheService.java - Presigned URL 캐시 업무 로직
+│       │   │   ├── StorageClient.java - 스토리지 외부 연동 클라이언트
+│       │   │   └── StorageProperties.java - 스토리지 설정 프로퍼티
 │       │   └── webhook/
 │       │       ├── discord/
-│       │       │   ├── BatchReportDiscordWebhookClient.java [class BatchReportDiscordWebhookClient]
-│       │       │   ├── DiscordMessage.java [record DiscordMessage, record Embed, record Field, record Footer]
-│       │       │   ├── DiscordWebhookClient.java [class DiscordWebhookClient]
-│       │       │   └── DiscordWebhookConfig.java [class DiscordWebhookConfig]
+│       │       │   ├── BatchReportDiscordWebhookClient.java - 배치 신고 Discord 웹훅 외부 연동 클라이언트
+│       │       │   ├── DiscordMessage.java - Discord 메시지 데이터 모델
+│       │       │   ├── DiscordWebhookClient.java - Discord 웹훅 외부 연동 클라이언트
+│       │       │   └── DiscordWebhookConfig.java - Discord 웹훅 설정
 │       │       ├── event/
-│       │       │   ├── ErrorContext.java [record ErrorContext]
-│       │       │   └── ErrorOccurredEvent.java [record ErrorOccurredEvent]
+│       │       │   ├── ErrorContext.java - 오류 Context 데이터 모델
+│       │       │   └── ErrorOccurredEvent.java - 오류 Occurred 데이터 모델
 │       │       ├── exception/
-│       │       │   └── WebhookException.java [class WebhookException]
+│       │       │   └── WebhookException.java - 웹훅 예외
 │       │       ├── template/
-│       │       │   ├── BusinessExceptionTemplate.java [class BusinessExceptionTemplate]
-│       │       │   ├── SystemExceptionTemplate.java [class SystemExceptionTemplate]
-│       │       │   └── WebhookMessageTemplate.java [interface WebhookMessageTemplate]
-│       │       ├── WebhookClient.java [interface WebhookClient]
-│       │       ├── WebhookErrorEventListener.java [class WebhookErrorEventListener]
-│       │       ├── WebhookErrorEventPublisher.java [class WebhookErrorEventPublisher]
-│       │       ├── WebhookMessage.java [record WebhookMessage]
-│       │       └── WebhookProperties.java [class WebhookProperties, class DiscordProperties, class SlackProperties, class RetryProperties, class FilterProperties]
-│       └── ApiApplication.java [class ApiApplication]
+│       │       │   ├── BusinessExceptionTemplate.java - 비즈니스 예외 Template 구현
+│       │       │   ├── SystemExceptionTemplate.java - System 예외 Template 구현
+│       │       │   └── WebhookMessageTemplate.java - 웹훅 메시지 Template 구현
+│       │       ├── WebhookClient.java - 웹훅 외부 연동 클라이언트
+│       │       ├── WebhookErrorEventListener.java - 웹훅 오류 리스너
+│       │       ├── WebhookErrorEventPublisher.java - 웹훅 오류 이벤트 발행
+│       │       ├── WebhookMessage.java - 웹훅 메시지 데이터 모델
+│       │       └── WebhookProperties.java - 웹훅 설정 프로퍼티
+│       └── ApiApplication.java - 백엔드 애플리케이션 진입점
 └── db/
     └── migration/
-        └── R__sync_enum_check_constraints.java [class R__sync_enum_check_constraints]
+        └── R__sync_enum_check_constraints.java - enum check 제약 동기화 Java 마이그레이션
 ```
 
 ## 4. `app-api/src/test/java` 전체 테스트 패키지 트리
 
+- 표기 규칙: 파일명 뒤 설명은 선언 종류가 아니라 파일 책임과 용도를 적었다.
 ```text
 java/
 └── com/
     └── tasteam/
         ├── architecture/
-        │   └── ArchitectureRulesTest.java [class ArchitectureRulesTest, class LombokConstructorRule, class QualifiedInterfaceInjectionRule]
+        │   └── ArchitectureRulesTest.java - Architecture Rules 테스트
         ├── batch/
         │   ├── ai/
         │   │   └── report/
-        │   │       └── BatchReportWebhookEventListenerTest.java [class BatchReportWebhookEventListenerTest]
+        │   │       └── BatchReportWebhookEventListenerTest.java - 배치 신고 웹훅 이벤트 리스너 테스트
         │   ├── analytics/
         │   │   └── scheduler/
-        │   │       └── UserActivityS3SuccessMarkerSchedulerTest.java [class UserActivityS3SuccessMarkerSchedulerTest]
+        │   │       └── UserActivityS3SuccessMarkerSchedulerTest.java - 사용자 활동 S3 성공 마커 Scheduler 테스트
         │   ├── dummy/
         │   │   ├── repository/
-        │   │   │   └── DummyDataJdbcRepositoryTest.java [class DummyDataJdbcRepositoryTest]
+        │   │   │   └── DummyDataJdbcRepositoryTest.java - 더미 데이터 Jdbc 저장소 테스트
         │   │   └── service/
-        │   │       ├── DummyDataSeedServiceLoadtestAccountTest.java [class DummyDataSeedServiceLoadtestAccountTest]
-        │   │       └── DummyDataSeedServiceValidationTest.java [class DummyDataSeedServiceValidationTest]
+        │   │       ├── DummyDataSeedServiceLoadtestAccountTest.java - 더미 데이터 시드 서비스 Loadtest Account 테스트
+        │   │       └── DummyDataSeedServiceValidationTest.java - 더미 데이터 시드 서비스 검증 테스트
         │   └── recommendation/
         │       └── runner/
-        │           └── RecommendationImportBatchRunnerTest.java [class RecommendationImportBatchRunnerTest]
+        │           └── RecommendationImportBatchRunnerTest.java - 추천 적재 배치 실행기 테스트
         ├── config/
         │   ├── annotation/
-        │   │   ├── ControllerWebMvcTest.java [@interface ControllerWebMvcTest]
-        │   │   ├── EnableSqlLogging.java [@interface EnableSqlLogging, class SqlLoggingExtension]
-        │   │   ├── IntegrationTest.java [@interface IntegrationTest]
-        │   │   ├── JobIntegrationTest.java [@interface JobIntegrationTest]
-        │   │   ├── MessageQueueFlowTest.java [@interface MessageQueueFlowTest]
-        │   │   ├── PerformanceTest.java [@interface PerformanceTest]
-        │   │   ├── RepositoryJpaTest.java [@interface RepositoryJpaTest]
-        │   │   ├── ServiceIntegrationTest.java [@interface ServiceIntegrationTest]
-        │   │   ├── UnitTest.java [@interface UnitTest]
-        │   │   └── WithCustomMockUser.java [@interface WithCustomMockUser]
+        │   │   ├── ControllerWebMvcTest.java - 컨트롤러 웹 MVC 테스트용 메타 애너테이션
+        │   │   ├── EnableSqlLogging.java - SQL 로깅 활성화 애너테이션
+        │   │   ├── IntegrationTest.java - 통합 테스트용 메타 애너테이션
+        │   │   ├── JobIntegrationTest.java - 작업 통합 테스트용 메타 애너테이션
+        │   │   ├── MessageQueueFlowTest.java - 메시지 큐 플로우 테스트용 메타 애너테이션
+        │   │   ├── PerformanceTest.java - 성능 테스트용 메타 애너테이션
+        │   │   ├── RepositoryJpaTest.java - 저장소 JPA 테스트용 메타 애너테이션
+        │   │   ├── ServiceIntegrationTest.java - 서비스 통합 테스트용 메타 애너테이션
+        │   │   ├── UnitTest.java - 단위 테스트용 메타 애너테이션
+        │   │   └── WithCustomMockUser.java - 커스텀 Mock 사용자 주입 애너테이션
         │   ├── fake/
-        │   │   ├── FakeEmailSender.java [class FakeEmailSender, record SentEmail]
-        │   │   ├── FakeJwtTokenProvider.java [class FakeJwtTokenProvider]
-        │   │   ├── FakeNaverGeocodingClient.java [class FakeNaverGeocodingClient]
-        │   │   ├── FakeOAuth2Provider.java [class FakeOAuth2Provider, class Builder]
-        │   │   └── FakeRestaurantEventPublisher.java [class FakeRestaurantEventPublisher]
-        │   ├── BaseAdminControllerWebMvcTest.java [class BaseAdminControllerWebMvcTest]
-        │   ├── BaseControllerWebMvcTest.java [class BaseControllerWebMvcTest]
-        │   ├── EmbeddedRedisConfig.java [class EmbeddedRedisConfig]
-        │   ├── JpaAuditingConflictTest.java [class JpaAuditingConflictTest]
-        │   ├── JpaAuditingTestConfig.java [class JpaAuditingTestConfig, class TestClock]
-        │   ├── QueryDslRepositoryTestConfig.java [class QueryDslRepositoryTestConfig]
-        │   ├── SqlLoggingControl.java [class SqlLoggingControl]
-        │   ├── TestcontainersConfiguration.java [class TestcontainersConfiguration]
-        │   ├── TestCurrentUserContext.java [class TestCurrentUserContext]
-        │   ├── TestSecurityConfig.java [class TestSecurityConfig]
-        │   ├── TestStorageConfiguration.java [class TestStorageConfiguration, class FakeStorageClient]
-        │   └── WithCustomMockUserSecurityContextFactory.java [class WithCustomMockUserSecurityContextFactory]
+        │   │   ├── FakeEmailSender.java - Fake 이메일 발행/전송
+        │   │   ├── FakeJwtTokenProvider.java - Fake JWT 토큰 프로바이더
+        │   │   ├── FakeNaverGeocodingClient.java - Fake 네이버 지오코딩 외부 연동 클라이언트
+        │   │   ├── FakeOAuth2Provider.java - Fake OAuth 2 프로바이더
+        │   │   └── FakeRestaurantEventPublisher.java - Fake 음식점 이벤트 발행
+        │   ├── BaseAdminControllerWebMvcTest.java - 관리자 컨트롤러 웹 MVC 테스트 베이스
+        │   ├── BaseControllerWebMvcTest.java - 공통 컨트롤러 웹 MVC 테스트 베이스
+        │   ├── EmbeddedRedisConfig.java - Embedded Redis 설정
+        │   ├── JpaAuditingConflictTest.java - Jpa Auditing Conflict 테스트
+        │   ├── JpaAuditingTestConfig.java - Jpa Auditing Test 설정
+        │   ├── QueryDslRepositoryTestConfig.java - 조회 Dsl 저장소 Test 설정
+        │   ├── SqlLoggingControl.java - SQL Logging Control 구현
+        │   ├── TestcontainersConfiguration.java - Testcontainers 테스트 설정
+        │   ├── TestCurrentUserContext.java - 테스트 현재 사용자 컨텍스트
+        │   ├── TestSecurityConfig.java - Test 보안 설정
+        │   ├── TestStorageConfiguration.java - 테스트 스토리지 설정
+        │   └── WithCustomMockUserSecurityContextFactory.java - 커스텀 Mock 사용자 보안 컨텍스트 생성기
         ├── domain/
         │   ├── admin/
         │   │   ├── controller/
-        │   │   │   ├── AdminAnnouncementControllerTest.java [class AdminAnnouncementControllerTest, class GetAnnouncements, class GetAnnouncement, class CreateAnnouncement, class UpdateAnnouncement, class DeleteAnnouncement]
-        │   │   │   ├── AdminAuthControllerTest.java [class AdminAuthControllerTest, class Login]
-        │   │   │   ├── AdminDummyControllerTest.java [class AdminDummyControllerTest, class Seed, class SeedStatus, class Count, class DeleteDummy]
-        │   │   │   ├── AdminFoodCategoryControllerTest.java [class AdminFoodCategoryControllerTest, class CreateFoodCategory]
-        │   │   │   ├── AdminGeocodingControllerTest.java [class AdminGeocodingControllerTest, class Geocode]
-        │   │   │   ├── AdminGroupControllerTest.java [class AdminGroupControllerTest, class GetGroups, class CreateGroup]
-        │   │   │   ├── AdminJobControllerTest.java [class AdminJobControllerTest, class DiscoverOptimizationTargets, class GetPendingOptimizationJobs, class RunOptimization, class DeleteOptimizationJobs, class GetCleanupPendingImages, class RunImageCleanup]
-        │   │   │   ├── AdminMenuControllerTest.java [class AdminMenuControllerTest, class GetMenus, class CreateCategory, class CreateMenu, class CreateMenusBulk]
-        │   │   │   ├── AdminPromotionControllerTest.java [class AdminPromotionControllerTest, class GetPromotions, class GetPromotion, class CreatePromotion, class UpdatePromotion, class DeletePromotion]
-        │   │   │   ├── AdminReportControllerTest.java [class AdminReportControllerTest, class GetReports, class GetReportDetail, class UpdateStatus]
-        │   │   │   ├── AdminRestaurantControllerTest.java [class AdminRestaurantControllerTest, class GetRestaurants, class GetRestaurant, class CreateRestaurant, class UpdateRestaurant, class DeleteRestaurant]
-        │   │   │   ├── AdminReviewControllerTest.java [class AdminReviewControllerTest, class GetReviews, class DeleteReview]
-        │   │   │   ├── AdminScheduleControllerTest.java [class AdminScheduleControllerTest, class GetSchedules, class CreateSchedules]
-        │   │   │   └── AdminSpaFallbackControllerTest.java [class AdminSpaFallbackControllerTest, class AdminSpaRoutes, class AdminPageRoutes]
+        │   │   │   ├── AdminAnnouncementControllerTest.java - 관리자 공지 컨트롤러 테스트
+        │   │   │   ├── AdminAuthControllerTest.java - 관리자 인증 컨트롤러 테스트
+        │   │   │   ├── AdminDummyControllerTest.java - 관리자 더미 컨트롤러 테스트
+        │   │   │   ├── AdminFoodCategoryControllerTest.java - 관리자 음식 카테고리 컨트롤러 테스트
+        │   │   │   ├── AdminGeocodingControllerTest.java - 관리자 지오코딩 컨트롤러 테스트
+        │   │   │   ├── AdminGroupControllerTest.java - 관리자 그룹 컨트롤러 테스트
+        │   │   │   ├── AdminJobControllerTest.java - 관리자 작업 컨트롤러 테스트
+        │   │   │   ├── AdminMenuControllerTest.java - 관리자 메뉴 컨트롤러 테스트
+        │   │   │   ├── AdminPromotionControllerTest.java - 관리자 프로모션 컨트롤러 테스트
+        │   │   │   ├── AdminReportControllerTest.java - 관리자 신고 컨트롤러 테스트
+        │   │   │   ├── AdminRestaurantControllerTest.java - 관리자 음식점 컨트롤러 테스트
+        │   │   │   ├── AdminReviewControllerTest.java - 관리자 리뷰 컨트롤러 테스트
+        │   │   │   ├── AdminScheduleControllerTest.java - 관리자 일정 컨트롤러 테스트
+        │   │   │   └── AdminSpaFallbackControllerTest.java - 관리자 SPA 폴백 컨트롤러 테스트
         │   │   ├── dto/
         │   │   │   └── request/
-        │   │   │       └── AdminPromotionCreateRequestValidationTest.java [class AdminPromotionCreateRequestValidationTest]
+        │   │   │       └── AdminPromotionCreateRequestValidationTest.java - 관리자 프로모션 생성 요청 검증 테스트
         │   │   ├── policy/
-        │   │   │   └── AdminAuthPolicyTest.java [class AdminAuthPolicyTest, class ValidateAdmin]
+        │   │   │   └── AdminAuthPolicyTest.java - 관리자 인증 정책 테스트
         │   │   └── service/
-        │   │       ├── AdminGroupImageIntegrationTest.java [class AdminGroupImageIntegrationTest, class CreateGroupWithImage, class GetGroupsWithImage]
-        │   │       └── AdminRestaurantServiceIntegrationTest.java [class AdminRestaurantServiceIntegrationTest, class CreateRestaurant, class GetRestaurantDetail, class UpdateRestaurant, class DeleteRestaurant]
+        │   │       ├── AdminGroupImageIntegrationTest.java - 관리자 그룹 이미지 통합 테스트
+        │   │       └── AdminRestaurantServiceIntegrationTest.java - 관리자 음식점 서비스 통합 테스트
         │   ├── analytics/
         │   │   ├── application/
         │   │   │   ├── mapper/
-        │   │   │   │   ├── GroupMemberJoinedActivityEventMapperTest.java [class GroupMemberJoinedActivityEventMapperTest]
-        │   │   │   │   └── ReviewCreatedActivityEventMapperTest.java [class ReviewCreatedActivityEventMapperTest]
-        │   │   │   ├── ActivityEventMapperRegistryTest.java [class ActivityEventMapperRegistryTest, record SampleEvent, record UnknownEvent, class SampleEventMapper]
-        │   │   │   └── ActivityEventOrchestratorTest.java [class ActivityEventOrchestratorTest, record SampleEvent, record UnknownEvent, class SampleEventMapper]
+        │   │   │   │   ├── GroupMemberJoinedActivityEventMapperTest.java - 그룹 회원 참여 Activity 이벤트 매퍼 테스트
+        │   │   │   │   └── ReviewCreatedActivityEventMapperTest.java - 리뷰 생성 Activity 이벤트 매퍼 테스트
+        │   │   │   ├── ActivityEventMapperRegistryTest.java - Activity 이벤트 매퍼 레지스트리 테스트
+        │   │   │   └── ActivityEventOrchestratorTest.java - Activity 이벤트 Orchestrator 테스트
         │   │   ├── dispatch/
-        │   │   │   ├── UserActivityDispatchCircuitBreakerTest.java [class UserActivityDispatchCircuitBreakerTest, class MutableClock]
-        │   │   │   ├── UserActivityDispatchOutboxDispatcherTest.java [class UserActivityDispatchOutboxDispatcherTest, class MutableClock]
-        │   │   │   └── UserActivityDispatchOutboxMetricsCollectorTest.java [class UserActivityDispatchOutboxMetricsCollectorTest]
+        │   │   │   ├── UserActivityDispatchCircuitBreakerTest.java - 사용자 활동 전달 회로 차단기 테스트
+        │   │   │   ├── UserActivityDispatchOutboxDispatcherTest.java - 사용자 활동 전달 아웃박스 Dispatcher 테스트
+        │   │   │   └── UserActivityDispatchOutboxMetricsCollectorTest.java - 사용자 활동 전달 아웃박스 메트릭 Collector 테스트
         │   │   ├── export/
-        │   │   │   ├── RawDataExportServiceImplTest.java [class RawDataExportServiceImplTest]
-        │   │   │   └── RawDataExportServiceIntegrationTest.java [class RawDataExportServiceIntegrationTest]
+        │   │   │   ├── RawDataExportServiceImplTest.java - 원본 데이터 내보내기 서비스 구현 테스트
+        │   │   │   └── RawDataExportServiceIntegrationTest.java - 원본 데이터 내보내기 서비스 통합 테스트
         │   │   ├── ingest/
-        │   │   │   ├── ClientActivityIngestControllerTest.java [class ClientActivityIngestControllerTest]
-        │   │   │   ├── ClientActivityIngestControllerWebMvcTest.java [class ClientActivityIngestControllerWebMvcTest]
-        │   │   │   ├── ClientActivityIngestRateLimiterTest.java [class ClientActivityIngestRateLimiterTest, class MutableClock]
-        │   │   │   └── ClientActivityIngestServiceTest.java [class ClientActivityIngestServiceTest]
+        │   │   │   ├── ClientActivityIngestControllerTest.java - 클라이언트 Activity Ingest 컨트롤러 테스트
+        │   │   │   ├── ClientActivityIngestControllerWebMvcTest.java - 클라이언트 Activity Ingest 컨트롤러 웹 MVC 테스트
+        │   │   │   ├── ClientActivityIngestRateLimiterTest.java - 클라이언트 Activity Ingest 속도 Limiter 테스트
+        │   │   │   └── ClientActivityIngestServiceTest.java - 클라이언트 Activity Ingest 서비스 테스트
         │   │   ├── persistence/
-        │   │   │   ├── UserActivityEventJdbcRepositoryTest.java [class UserActivityEventJdbcRepositoryTest]
-        │   │   │   └── UserActivityEventStoreServiceTest.java [class UserActivityEventStoreServiceTest]
+        │   │   │   ├── UserActivityEventJdbcRepositoryTest.java - 사용자 활동 이벤트 Jdbc 저장소 테스트
+        │   │   │   └── UserActivityEventStoreServiceTest.java - 사용자 활동 이벤트 저장 서비스 테스트
         │   │   └── resilience/
-        │   │       ├── UserActivityReplayRunnerTest.java [class UserActivityReplayRunnerTest]
-        │   │       ├── UserActivityReplayServiceTest.java [class UserActivityReplayServiceTest]
-        │   │       └── UserActivitySourceOutboxMetricsCollectorTest.java [class UserActivitySourceOutboxMetricsCollectorTest]
+        │   │       ├── UserActivityReplayRunnerTest.java - 사용자 활동 재처리 실행기 테스트
+        │   │       ├── UserActivityReplayServiceTest.java - 사용자 활동 재처리 서비스 테스트
+        │   │       └── UserActivitySourceOutboxMetricsCollectorTest.java - 사용자 활동 소스 아웃박스 메트릭 Collector 테스트
         │   ├── announcement/
         │   │   └── controller/
-        │   │       └── AnnouncementControllerTest.java [class AnnouncementControllerTest, class GetAnnouncementList, class GetAnnouncementDetail]
+        │   │       └── AnnouncementControllerTest.java - 공지 컨트롤러 테스트
         │   ├── auth/
         │   │   ├── controller/
-        │   │   │   └── AuthControllerTest.java [class AuthControllerTest, class RefreshToken]
+        │   │   │   └── AuthControllerTest.java - 인증 컨트롤러 테스트
         │   │   ├── entity/
-        │   │   │   └── RefreshTokenTest.java [class RefreshTokenTest, class IssueToken, class TokenStateTransition, class TokenExpiration]
+        │   │   │   └── RefreshTokenTest.java - 리프레시 토큰 테스트
         │   │   ├── repository/
-        │   │   │   └── RefreshTokenRepositoryTest.java [class RefreshTokenRepositoryTest]
+        │   │   │   └── RefreshTokenRepositoryTest.java - 리프레시 토큰 저장소 테스트
         │   │   └── service/
-        │   │       ├── TestAuthTokenServiceTest.java [class TestAuthTokenServiceTest]
-        │   │       ├── TokenRefreshServiceConcurrencyPerformanceTest.java [class TokenRefreshServiceConcurrencyPerformanceTest]
-        │   │       └── TokenRefreshServiceIntegrationTest.java [class TokenRefreshServiceIntegrationTest, class RefreshTokens]
+        │   │       ├── TestAuthTokenServiceTest.java - Test 인증 토큰 서비스 테스트
+        │   │       ├── TokenRefreshServiceConcurrencyPerformanceTest.java - 토큰 리프레시 서비스 동시성 성능 테스트
+        │   │       └── TokenRefreshServiceIntegrationTest.java - 토큰 리프레시 서비스 통합 테스트
         │   ├── chat/
         │   │   ├── controller/
-        │   │   │   └── ChatControllerTest.java [class ChatControllerTest, class GetMessages, class SendMessage, class UpdateReadCursor]
+        │   │   │   └── ChatControllerTest.java - 채팅 컨트롤러 테스트
         │   │   └── stream/
-        │   │       ├── ChatStreamKeyResolverTest.java [class ChatStreamKeyResolverTest]
-        │   │       └── ChatStreamPublisherTest.java [class ChatStreamPublisherTest]
+        │   │       ├── ChatStreamKeyResolverTest.java - 채팅 스트림 Key 리졸버 테스트
+        │   │       └── ChatStreamPublisherTest.java - 채팅 스트림 발행 테스트
         │   ├── favorite/
         │   │   ├── entity/
-        │   │   │   ├── MemberFavoriteRestaurantTest.java [class MemberFavoriteRestaurantTest, class FavoriteLifecycle]
-        │   │   │   └── SubgroupFavoriteRestaurantTest.java [class SubgroupFavoriteRestaurantTest]
+        │   │   │   ├── MemberFavoriteRestaurantTest.java - 회원 찜 음식점 테스트
+        │   │   │   └── SubgroupFavoriteRestaurantTest.java - 서브그룹 찜 음식점 테스트
         │   │   ├── repository/
-        │   │   │   ├── MemberFavoriteRestaurantRepositoryTest.java [class MemberFavoriteRestaurantRepositoryTest]
-        │   │   │   └── SubgroupFavoriteRestaurantRepositoryTest.java [class SubgroupFavoriteRestaurantRepositoryTest]
+        │   │   │   ├── MemberFavoriteRestaurantRepositoryTest.java - 회원 찜 음식점 저장소 테스트
+        │   │   │   └── SubgroupFavoriteRestaurantRepositoryTest.java - 서브그룹 찜 음식점 저장소 테스트
         │   │   └── service/
-        │   │       ├── FavoriteConcurrencyPerformanceTest.java [class FavoriteConcurrencyPerformanceTest]
-        │   │       ├── FavoriteRestaurantImageIntegrationTest.java [class FavoriteRestaurantImageIntegrationTest, class GetMyFavoriteRestaurants]
-        │   │       └── FavoriteServiceIntegrationTest.java [class FavoriteServiceIntegrationTest]
+        │   │       ├── FavoriteConcurrencyPerformanceTest.java - 찜 동시성 성능 테스트
+        │   │       ├── FavoriteRestaurantImageIntegrationTest.java - 찜 음식점 이미지 통합 테스트
+        │   │       └── FavoriteServiceIntegrationTest.java - 찜 서비스 통합 테스트
         │   ├── file/
         │   │   ├── controller/
-        │   │   │   └── FileControllerTest.java [class FileControllerTest, class CreatePresignedUploads, class LinkDomainImage, class GetImageDetail, class GetImageUrl, class GetImageSummary]
+        │   │   │   └── FileControllerTest.java - 파일 컨트롤러 테스트
         │   │   ├── entity/
-        │   │   │   ├── DomainImageTest.java [class DomainImageTest, class CreateDomainImage, class ChangeSortOrder]
-        │   │   │   └── ImageTest.java [class ImageTest, class CreateImage, class ImageStatusTransition]
+        │   │   │   ├── DomainImageTest.java - 도메인 이미지 테스트
+        │   │   │   └── ImageTest.java - 이미지 테스트
         │   │   ├── repository/
-        │   │   │   ├── DomainImageRepositoryTest.java [class DomainImageRepositoryTest]
-        │   │   │   └── ImageRepositoryTest.java [class ImageRepositoryTest]
+        │   │   │   ├── DomainImageRepositoryTest.java - 도메인 이미지 저장소 테스트
+        │   │   │   └── ImageRepositoryTest.java - 이미지 저장소 테스트
         │   │   └── service/
-        │   │       ├── FileServiceIntegrationTest.java [class FileServiceIntegrationTest, class CreatePresignedUploads, class LinkDomainImage, class ReplaceAndClearDomainImage, class GetImageUrl, class CleanupImages]
-        │   │       └── GroupSubgroupImageActivationIntegrationTest.java [class GroupSubgroupImageActivationIntegrationTest, class GroupImageActivation, class SubgroupImageActivation]
+        │   │       ├── FileServiceIntegrationTest.java - 파일 서비스 통합 테스트
+        │   │       └── GroupSubgroupImageActivationIntegrationTest.java - 그룹 서브그룹 이미지 Activation 통합 테스트
         │   ├── group/
         │   │   ├── controller/
-        │   │   │   ├── GroupControllerTest.java [class GroupControllerTest, class CreateGroup, class GetGroup, class UpdateGroup, class DeleteGroup, class WithdrawGroup, class GetGroupSubgroups, class CreateSubgroup, class JoinSubgroup, class UpdateSubgroup, class SendEmailVerification, class AuthenticateByEmail, class AuthenticateByPassword, class GetGroupMembers, class DeleteGroupMember, class GetGroupReviews, class GetGroupReviewRestaurants]
-        │   │   │   └── GroupSubgroupApiSmokeIntegrationTest.java [class GroupSubgroupApiSmokeIntegrationTest]
+        │   │   │   ├── GroupControllerTest.java - 그룹 컨트롤러 테스트
+        │   │   │   └── GroupSubgroupApiSmokeIntegrationTest.java - 그룹 서브그룹 API Smoke 통합 테스트
         │   │   ├── entity/
-        │   │   │   └── GroupMemberTest.java [class GroupMemberTest, class GroupMemberLifecycle]
+        │   │   │   └── GroupMemberTest.java - 그룹 회원 테스트
         │   │   ├── repository/
-        │   │   │   ├── GroupMemberRepositoryTest.java [class GroupMemberRepositoryTest]
-        │   │   │   └── GroupQueryRepositoryTest.java [class GroupQueryRepositoryTest]
+        │   │   │   ├── GroupMemberRepositoryTest.java - 그룹 회원 저장소 테스트
+        │   │   │   └── GroupQueryRepositoryTest.java - 그룹 조회 저장소 테스트
         │   │   ├── service/
-        │   │   │   ├── GroupAuthServiceRateLimitTest.java [class GroupAuthServiceRateLimitTest]
-        │   │   │   ├── GroupEmailRateLimitIntegrationTest.java [class GroupEmailRateLimitIntegrationTest, class MinuteLimit, class DailyLimit, interface ThrowingAction]
-        │   │   │   └── GroupServiceIntegrationTest.java [class GroupFacadeIntegrationTest, class CreateGroup, class GetGroup, class UpdateGroup, class SendEmailVerification, class AuthenticateByEmail, class AuthenticateByPassword, class WithdrawGroup, class GetGroupMembers]
+        │   │   │   ├── GroupAuthServiceRateLimitTest.java - 그룹 인증 서비스 속도 제한 테스트
+        │   │   │   ├── GroupEmailRateLimitIntegrationTest.java - 그룹 이메일 속도 제한 통합 테스트
+        │   │   │   └── GroupServiceIntegrationTest.java - 그룹 서비스 통합 테스트
         │   │   └── type/
-        │   │       └── GroupTypeTest.java [class GroupTypeTest]
+        │   │       └── GroupTypeTest.java - 그룹 유형 테스트
         │   ├── location/
         │   │   └── controller/
-        │   │       └── GeocodeControllerTest.java [class GeocodeControllerTest]
+        │   │       └── GeocodeControllerTest.java - 지오코딩 컨트롤러 테스트
         │   ├── main/
         │   │   ├── controller/
-        │   │   │   └── MainControllerTest.java [class MainControllerTest, class GetMain, class GetHome, class GetAiRecommend]
+        │   │   │   └── MainControllerTest.java - 메인 컨트롤러 테스트
         │   │   └── service/
-        │   │       └── MainServiceIntegrationTest.java [class MainServiceIntegrationTest, class GetMainPage, class GetHomePage, class GetAiRecommend]
+        │   │       └── MainServiceIntegrationTest.java - 메인 서비스 통합 테스트
         │   ├── member/
         │   │   ├── controller/
-        │   │   │   └── MemberControllerTest.java [class MemberControllerTest, class GetMyMemberInfo, class GetMyGroupSummaries, class GetMySubgroups, class UpdateMyProfile, class GetMyReviews, class GetMyFavoriteRestaurants, class Withdraw, class MyFavoriteCommands, class FavoriteTargets]
+        │   │   │   └── MemberControllerTest.java - 회원 컨트롤러 테스트
         │   │   ├── entity/
-        │   │   │   └── MemberTest.java [class MemberTest, class CreateMember, class UpdateMember, class MemberStatusTransition, class MemberActivity]
+        │   │   │   └── MemberTest.java - 회원 테스트
         │   │   ├── repository/
-        │   │   │   ├── MemberOAuthAccountRepositoryTest.java [class MemberOAuthAccountRepositoryTest]
-        │   │   │   └── MemberRepositoryTest.java [class MemberRepositoryTest]
+        │   │   │   ├── MemberOAuthAccountRepositoryTest.java - 회원 OAuth Account 저장소 테스트
+        │   │   │   └── MemberRepositoryTest.java - 회원 저장소 테스트
         │   │   └── service/
-        │   │       └── MemberProfileImageIntegrationTest.java [class MemberProfileImageIntegrationTest]
+        │   │       └── MemberProfileImageIntegrationTest.java - 회원 Profile 이미지 통합 테스트
         │   ├── notification/
         │   │   ├── consumer/
-        │   │   │   └── NotificationMessageQueueConsumerTest.java [class NotificationMessageQueueConsumerTest]
+        │   │   │   └── NotificationMessageQueueConsumerTest.java - 알림 메시지 큐 소비 테스트
         │   │   ├── controller/
-        │   │   │   ├── AdminNotificationControllerTest.java [class AdminNotificationControllerTest, class SendTestPush, class BroadcastPush, class BroadcastEmail]
-        │   │   │   └── NotificationControllerTest.java [class NotificationControllerTest, class GetNotifications, class GetPreferences]
+        │   │   │   ├── AdminNotificationControllerTest.java - 관리자 알림 컨트롤러 테스트
+        │   │   │   └── NotificationControllerTest.java - 알림 컨트롤러 테스트
         │   │   ├── event/
-        │   │   │   └── NotificationEventListenerTest.java [class NotificationEventListenerTest]
+        │   │   │   └── NotificationEventListenerTest.java - 알림 이벤트 리스너 테스트
         │   │   ├── outbox/
-        │   │   │   └── NotificationOutboxMetricsCollectorTest.java [class NotificationOutboxMetricsCollectorTest]
+        │   │   │   └── NotificationOutboxMetricsCollectorTest.java - 알림 아웃박스 메트릭 Collector 테스트
         │   │   └── service/
-        │   │       └── NotificationServiceIntegrationTest.java [class NotificationServiceIntegrationTest, class CreateNotification, class GetNotifications, class MarkAsRead, class MarkAllAsRead, class GetUnreadCount, class NotificationScenario]
+        │   │       └── NotificationServiceIntegrationTest.java - 알림 서비스 통합 테스트
         │   ├── promotion/
         │   │   ├── controller/
-        │   │   │   └── PromotionControllerTest.java [class PromotionControllerTest, class GetPromotionList, class GetPromotionDetail]
+        │   │   │   └── PromotionControllerTest.java - 프로모션 컨트롤러 테스트
         │   │   ├── entity/
-        │   │   │   ├── DisplayStatusTest.java [class DisplayStatusTest, class CalculateStatus]
-        │   │   │   ├── PromotionStatusTest.java [class PromotionStatusTest, class CalculateStatus]
-        │   │   │   └── PromotionTest.java [class PromotionTest, class CreatePromotion, class GetPromotionStatus, class DeletePromotion]
+        │   │   │   ├── DisplayStatusTest.java - 노출 상태 테스트
+        │   │   │   ├── PromotionStatusTest.java - 프로모션 상태 테스트
+        │   │   │   └── PromotionTest.java - 프로모션 테스트
         │   │   └── repository/
-        │   │       └── PromotionQueryRepositoryTest.java [class PromotionQueryRepositoryTest]
+        │   │       └── PromotionQueryRepositoryTest.java - 프로모션 조회 저장소 테스트
         │   ├── recommendation/
         │   │   ├── exception/
-        │   │   │   └── RecommendationBusinessExceptionTest.java [class RecommendationBusinessExceptionTest]
+        │   │   │   └── RecommendationBusinessExceptionTest.java - 추천 비즈니스 예외 테스트
         │   │   └── importer/
-        │   │       ├── DefaultRecommendationResultCsvReaderTest.java [class DefaultRecommendationResultCsvReaderTest]
-        │   │       ├── RecommendationImportRowValidatorTest.java [class RecommendationImportRowValidatorTest]
-        │   │       ├── RecommendationResultImportFacadeCommandTest.java [class RecommendationResultImportFacadeCommandTest]
-        │   │       ├── RecommendationResultImportFacadeImplTest.java [class RecommendationResultImportFacadeImplTest]
-        │   │       ├── RecommendationResultImportRequestTest.java [class RecommendationResultImportRequestTest]
-        │   │       ├── RecommendationResultImportServiceImplTest.java [class RecommendationResultImportServiceImplTest]
-        │   │       ├── S3RecommendationResultObjectReaderTest.java [class S3RecommendationResultObjectReaderTest]
-        │   │       └── S3RecommendationResultPollingServiceTest.java [class S3RecommendationResultPollingServiceTest]
+        │   │       ├── DefaultRecommendationResultCsvReaderTest.java - 기본 추천 결과 CSV 리더 테스트
+        │   │       ├── RecommendationImportRowValidatorTest.java - 추천 적재 행 Validator 테스트
+        │   │       ├── RecommendationResultImportFacadeCommandTest.java - 추천 결과 적재 퍼사드 Command 테스트
+        │   │       ├── RecommendationResultImportFacadeImplTest.java - 추천 결과 적재 퍼사드 구현 테스트
+        │   │       ├── RecommendationResultImportRequestTest.java - 추천 결과 적재 요청 테스트
+        │   │       ├── RecommendationResultImportServiceImplTest.java - 추천 결과 적재 서비스 구현 테스트
+        │   │       ├── S3RecommendationResultObjectReaderTest.java - S3 추천 결과 객체 리더 테스트
+        │   │       └── S3RecommendationResultPollingServiceTest.java - S3 추천 결과 폴링 서비스 테스트
         │   ├── report/
         │   │   └── controller/
-        │   │       └── ReportControllerTest.java [class ReportControllerTest, class Submit, class GetMyReports]
+        │   │       └── ReportControllerTest.java - 신고 컨트롤러 테스트
         │   ├── restaurant/
         │   │   ├── controller/
-        │   │   │   ├── FoodCategoryControllerTest.java [class FoodCategoryControllerTest]
-        │   │   │   ├── MenuControllerTest.java [class MenuControllerTest, class GetRestaurantMenus]
-        │   │   │   └── RestaurantControllerTest.java [class RestaurantControllerTest, class GetRestaurants, class GetRestaurant, class GetRestaurantReviews, class CreateReview]
+        │   │   │   ├── FoodCategoryControllerTest.java - 음식 카테고리 컨트롤러 테스트
+        │   │   │   ├── MenuControllerTest.java - 메뉴 컨트롤러 테스트
+        │   │   │   └── RestaurantControllerTest.java - 음식점 컨트롤러 테스트
         │   │   ├── dto/
         │   │   │   └── request/
-        │   │   │       └── WeeklyScheduleRequestTest.java [class WeeklyScheduleRequestTest]
+        │   │   │       └── WeeklyScheduleRequestTest.java - 주간 일정 요청 테스트
         │   │   └── service/
         │   │       ├── analysis/
-        │   │       │   ├── ComparisonAnalysisTriggerPolicyTest.java [class ComparisonAnalysisTriggerPolicyTest]
-        │   │       │   ├── InMemoryAnalysisLockTest.java [class InMemoryAnalysisLockTest]
-        │   │       │   ├── RestaurantReviewCreatedAiAnalysisServiceTest.java [class RestaurantReviewCreatedAiAnalysisServiceTest]
-        │   │       │   ├── ReviewCreatedAiAnalysisEventListenerTest.java [class ReviewCreatedAiAnalysisEventListenerTest]
-        │   │       │   └── SummarySentimentAnalysisTriggerPolicyTest.java [class SummarySentimentAnalysisTriggerPolicyTest]
-        │   │       ├── MenuServiceIntegrationTest.java [class MenuServiceIntegrationTest, class CreateMenuCategory, class CreateMenu, class CreateMenuBulk, class GetRestaurantMenus]
-        │   │       ├── RestaurantAiSummaryServiceTest.java [class RestaurantAiSummaryServiceTest]
-        │   │       ├── RestaurantScheduleServiceIntegrationTest.java [class RestaurantScheduleServiceIntegrationTest, class CreateWeeklySchedules]
-        │   │       └── RestaurantServiceIntegrationTest.java [class RestaurantServiceIntegrationTest, class CreateRestaurant, class GetRestaurantDetail, class UpdateRestaurant, class DeleteRestaurant]
+        │   │       │   ├── ComparisonAnalysisTriggerPolicyTest.java - 비교 분석 트리거 정책 테스트
+        │   │       │   ├── InMemoryAnalysisLockTest.java - 인메모리 분석 잠금 테스트
+        │   │       │   ├── RestaurantReviewCreatedAiAnalysisServiceTest.java - 음식점 리뷰 생성 AI 분석 서비스 테스트
+        │   │       │   ├── ReviewCreatedAiAnalysisEventListenerTest.java - 리뷰 생성 AI 분석 이벤트 리스너 테스트
+        │   │       │   └── SummarySentimentAnalysisTriggerPolicyTest.java - 요약 감성 분석 트리거 정책 테스트
+        │   │       ├── MenuServiceIntegrationTest.java - 메뉴 서비스 통합 테스트
+        │   │       ├── RestaurantAiSummaryServiceTest.java - 음식점 AI 요약 서비스 테스트
+        │   │       ├── RestaurantScheduleServiceIntegrationTest.java - 음식점 일정 서비스 통합 테스트
+        │   │       └── RestaurantServiceIntegrationTest.java - 음식점 서비스 통합 테스트
         │   ├── review/
         │   │   ├── controller/
-        │   │   │   └── ReviewControllerTest.java [class ReviewControllerTest, class GetReviewKeywords, class GetReview, class DeleteReview]
+        │   │   │   └── ReviewControllerTest.java - 리뷰 컨트롤러 테스트
         │   │   ├── entity/
-        │   │   │   ├── KeywordTest.java [class KeywordTest, class CreateKeyword]
-        │   │   │   └── ReviewKeywordTest.java [class ReviewKeywordTest, class CreateReviewKeyword]
+        │   │   │   ├── KeywordTest.java - Keyword 테스트
+        │   │   │   └── ReviewKeywordTest.java - 리뷰 키워드 테스트
         │   │   ├── event/
-        │   │   │   └── ReviewEventPublisherTest.java [class ReviewEventPublisherTest]
+        │   │   │   └── ReviewEventPublisherTest.java - 리뷰 이벤트 발행 테스트
         │   │   ├── repository/
-        │   │   │   ├── ReviewKeywordRepositoryTest.java [class ReviewKeywordRepositoryTest]
-        │   │   │   ├── ReviewQueryRepositoryTest.java [class ReviewQueryRepositoryTest]
-        │   │   │   └── ReviewRepositoryTest.java [class ReviewRepositoryTest]
+        │   │   │   ├── ReviewKeywordRepositoryTest.java - 리뷰 키워드 저장소 테스트
+        │   │   │   ├── ReviewQueryRepositoryTest.java - 리뷰 조회 저장소 테스트
+        │   │   │   └── ReviewRepositoryTest.java - 리뷰 저장소 테스트
         │   │   └── service/
-        │   │       ├── ReviewImageDeletionIntegrationTest.java [class ReviewImageDeletionIntegrationTest, class DeleteReviewImages]
-        │   │       └── ReviewServiceIntegrationTest.java [class ReviewServiceIntegrationTest, class CreateReview, class GetReviewDetail, class DeleteReview]
+        │   │       ├── ReviewImageDeletionIntegrationTest.java - 리뷰 이미지 Deletion 통합 테스트
+        │   │       └── ReviewServiceIntegrationTest.java - 리뷰 서비스 통합 테스트
         │   ├── search/
         │   │   ├── controller/
-        │   │   │   ├── RecentSearchControllerTest.java [class RecentSearchControllerTest, class GetRecentSearches, class DeleteRecentSearch]
-        │   │   │   └── SearchControllerTest.java [class SearchControllerTest, class Search]
+        │   │   │   ├── RecentSearchControllerTest.java - 최근 검색 컨트롤러 테스트
+        │   │   │   └── SearchControllerTest.java - 검색 컨트롤러 테스트
         │   │   ├── entity/
-        │   │   │   └── MemberSearchHistoryTest.java [class MemberSearchHistoryTest, class CreateSearchHistory, class SearchHistoryActivity]
+        │   │   │   └── MemberSearchHistoryTest.java - 회원 검색 이력 테스트
         │   │   ├── event/
-        │   │   │   └── SearchHistoryEventListenerTest.java [class SearchHistoryEventListenerTest]
+        │   │   │   └── SearchHistoryEventListenerTest.java - 검색 이력 이벤트 리스너 테스트
         │   │   ├── repository/
-        │   │   │   ├── MemberSearchHistoryQueryRepositoryTest.java [class MemberSearchHistoryQueryRepositoryTest]
-        │   │   │   ├── MemberSearchHistoryRepositoryTest.java [class MemberSearchHistoryRepositoryTest]
-        │   │   │   └── SearchQueryRepositoryTest.java [class SearchQueryRepositoryTest]
+        │   │   │   ├── MemberSearchHistoryQueryRepositoryTest.java - 회원 검색 이력 조회 저장소 테스트
+        │   │   │   ├── MemberSearchHistoryRepositoryTest.java - 회원 검색 이력 저장소 테스트
+        │   │   │   └── SearchQueryRepositoryTest.java - 검색 조회 저장소 테스트
         │   │   └── service/
-        │   │       ├── SearchServiceConcurrencyIntegrationTest.java [class SearchServiceConcurrencyIntegrationTest, class MultipleUsersWithDifferentKeywords, class SingleUserWithSameKeyword, class MultipleUsersWithSameKeyword]
-        │   │       └── SearchServiceIntegrationTest.java [class SearchServiceIntegrationTest, class Search, class GetRecentSearches, class DeleteRecentSearch]
+        │   │       ├── SearchServiceConcurrencyIntegrationTest.java - 검색 서비스 동시성 통합 테스트
+        │   │       └── SearchServiceIntegrationTest.java - 검색 서비스 통합 테스트
         │   ├── subgroup/
         │   │   ├── controller/
-        │   │   │   └── SubgroupControllerTest.java [class SubgroupControllerTest, class GetSubgroupReviews, class GetSubgroupMembers, class GetSubgroup, class WithdrawSubgroup]
+        │   │   │   └── SubgroupControllerTest.java - 서브그룹 컨트롤러 테스트
         │   │   ├── entity/
-        │   │   │   ├── SubgroupMemberTest.java [class SubgroupMemberTest, class SubgroupMemberLifecycle]
-        │   │   │   └── SubgroupTest.java [class SubgroupTest, class MemberCount, class DeleteSubgroup]
+        │   │   │   ├── SubgroupMemberTest.java - 서브그룹 회원 테스트
+        │   │   │   └── SubgroupTest.java - 서브그룹 테스트
         │   │   ├── repository/
-        │   │   │   └── SubgroupMemberRepositoryTest.java [class SubgroupMemberRepositoryTest]
+        │   │   │   └── SubgroupMemberRepositoryTest.java - 서브그룹 회원 저장소 테스트
         │   │   └── service/
-        │   │       └── SubgroupServiceIntegrationTest.java [class SubgroupFacadeIntegrationTest, class CreateSubgroup, class JoinSubgroup, class WithdrawSubgroup, class UpdateSubgroup, class GetSubgroupList, class GetSubgroupDetail, class GetSubgroupMembers]
+        │   │       └── SubgroupServiceIntegrationTest.java - 서브그룹 서비스 통합 테스트
         │   └── test/
         │       └── controller/
-        │           └── WebhookTestControllerTest.java [class WebhookTestControllerTest, class ErrorEndpoints, class GetDevMember]
+        │           └── WebhookTestControllerTest.java - 웹훅 Test 컨트롤러 테스트
         ├── global/
         │   ├── aop/
-        │   │   └── AsyncPipelineMetricsAspectTest.java [class AsyncPipelineMetricsAspectTest, class ObservedTarget]
+        │   │   └── AsyncPipelineMetricsAspectTest.java - Async Pipeline 메트릭 Aspect 테스트
         │   ├── health/
         │   │   └── controller/
-        │   │       └── HealthCheckControllerTest.java [class HealthCheckControllerTest]
+        │   │       └── HealthCheckControllerTest.java - 헬스 체크 컨트롤러 테스트
         │   ├── metrics/
-        │   │   ├── LocalCacheMetricsBinderTest.java [class LocalCacheMetricsBinderTest]
-        │   │   ├── MetricLabelPolicyTest.java [class MetricLabelPolicyTest]
-        │   │   └── ThreadPoolExecutorMetricsSupportTest.java [class ThreadPoolExecutorMetricsSupportTest]
+        │   │   ├── LocalCacheMetricsBinderTest.java - 로컬 캐시 메트릭 Binder 테스트
+        │   │   ├── MetricLabelPolicyTest.java - 메트릭 Label 정책 테스트
+        │   │   └── ThreadPoolExecutorMetricsSupportTest.java - 스레드 풀 Executor 메트릭 지원 테스트
         │   ├── ratelimit/
-        │   │   ├── RateLimitKeyFactoryTest.java [class RateLimitKeyFactoryTest]
-        │   │   └── RedisRateLimiterTest.java [class RedisRateLimiterTest]
+        │   │   ├── RateLimitKeyFactoryTest.java - 속도 제한 Key 팩토리 테스트
+        │   │   └── RedisRateLimiterTest.java - Redis 속도 Limiter 테스트
         │   └── security/
         │       ├── exception/
         │       │   └── handler/
-        │       │       ├── CustomAccessDeniedHandlerTest.java [class CustomAccessDeniedHandlerTest]
-        │       │       └── CustomAuthenticationEntryPointTest.java [class CustomAuthenticationEntryPointTest]
+        │       │       ├── CustomAccessDeniedHandlerTest.java - 커스텀 접근 거부 핸들러 테스트
+        │       │       └── CustomAuthenticationEntryPointTest.java - 커스텀 인증 진입점 테스트
         │       └── oauth/
         │           └── service/
-        │               └── OAuthLoginServiceIntegrationTest.java [class OAuthLoginServiceIntegrationTest, class OAuthLogin]
+        │               └── OAuthLoginServiceIntegrationTest.java - OAuth 로그인 서비스 통합 테스트
         ├── infra/
         │   ├── analytics/
         │   │   └── posthog/
-        │   │       └── PosthogClientTest.java [class PosthogClientTest]
+        │   │       └── PosthogClientTest.java - PostHog 클라이언트 테스트
         │   ├── messagequeue/
         │   │   ├── serialization/
-        │   │   │   └── JsonQueueMessageSerializerTest.java [class JsonQueueMessageSerializerTest]
+        │   │   │   └── JsonQueueMessageSerializerTest.java - JSON 큐 메시지 직렬화기 테스트
         │   │   ├── trace/
-        │   │   │   ├── MessageQueueTraceAdminControllerTest.java [class MessageQueueTraceAdminControllerTest, class FindRecent]
-        │   │   │   └── MessageQueueTraceServiceTest.java [class MessageQueueTraceServiceTest]
-        │   │   ├── DefaultQueueEventPublisherTest.java [class DefaultQueueEventPublisherTest, record SamplePayload]
-        │   │   ├── DefaultQueueEventSubscriberTest.java [class DefaultQueueEventSubscriberTest]
-        │   │   ├── DefaultTopicNamingPolicyTest.java [class DefaultTopicNamingPolicyTest]
-        │   │   ├── GroupMemberJoinedMessageQueuePublisherTest.java [class GroupMemberJoinedMessageQueuePublisherTest]
-        │   │   ├── KafkaMessageQueueConfigTest.java [class KafkaMessageQueueConfigTest]
-        │   │   ├── KafkaMessageQueuePropertiesBindingTest.java [class KafkaMessageQueuePropertiesBindingTest]
-        │   │   ├── KafkaPublishSupportTest.java [class KafkaPublishSupportTest]
-        │   │   ├── MessageQueueConfigTest.java [class MessageQueueConfigTest]
-        │   │   ├── MessageQueueProviderTypeTest.java [class MessageQueueProviderTypeTest]
-        │   │   ├── NotificationMessageQueueConsumerRegistrarTest.java [class NotificationMessageQueueConsumerRegistrarTest]
-        │   │   ├── NotificationMessageQueueFlowIntegrationTest.java [class NotificationMessageQueueFlowIntegrationTest, class TestConfig]
-        │   │   ├── QueueMessageTest.java [class QueueMessageTest]
-        │   │   ├── RedisStreamMessageQueueConsumerTest.java [class RedisStreamMessageQueueConsumerTest]
-        │   │   ├── RedisStreamMessageQueueProducerTest.java [class RedisStreamMessageQueueProducerTest]
-        │   │   ├── SearchCompletedMessageQueuePublisherTest.java [class SearchCompletedMessageQueuePublisherTest]
-        │   │   ├── TopicExpressionsTest.java [class TopicExpressionsTest]
-        │   │   ├── TracingMessageQueueConsumerTest.java [class TracingMessageQueueConsumerTest]
-        │   │   ├── TracingMessageQueueProducerTest.java [class TracingMessageQueueProducerTest]
-        │   │   ├── UserActivityOutboxAdminControllerTest.java [class UserActivityOutboxAdminControllerTest]
-        │   │   ├── UserActivityOutboxAdminControllerWebMvcTest.java [class UserActivityOutboxAdminControllerWebMvcTest, class GetSummary, class Replay]
-        │   │   ├── UserActivityReplaySchedulerTest.java [class UserActivityReplaySchedulerTest]
-        │   │   ├── UserActivityS3SinkPublisherFlowTest.java [class UserActivityS3SinkPublisherFlowTest, class TestConfig]
-        │   │   ├── UserActivityS3SinkPublisherTest.java [class UserActivityS3SinkPublisherTest]
-        │   │   └── UserActivitySourceOutboxSinkTest.java [class UserActivitySourceOutboxSinkTest]
+        │   │   │   ├── MessageQueueTraceAdminControllerTest.java - 메시지 큐 추적 관리자 컨트롤러 테스트
+        │   │   │   └── MessageQueueTraceServiceTest.java - 메시지 큐 추적 서비스 테스트
+        │   │   ├── DefaultQueueEventPublisherTest.java - 기본 큐 이벤트 발행 테스트
+        │   │   ├── DefaultQueueEventSubscriberTest.java - 기본 큐 이벤트 구독 테스트
+        │   │   ├── DefaultTopicNamingPolicyTest.java - 기본 토픽 이름 지정 정책 테스트
+        │   │   ├── GroupMemberJoinedMessageQueuePublisherTest.java - 그룹 회원 참여 메시지 큐 발행 테스트
+        │   │   ├── KafkaMessageQueueConfigTest.java - Kafka 메시지 큐 설정 테스트
+        │   │   ├── KafkaMessageQueuePropertiesBindingTest.java - Kafka 메시지 큐 프로퍼티 바인딩 테스트
+        │   │   ├── KafkaPublishSupportTest.java - Kafka 배포 지원 테스트
+        │   │   ├── MessageQueueConfigTest.java - 메시지 큐 설정 테스트
+        │   │   ├── MessageQueueProviderTypeTest.java - 메시지 큐 프로바이더 유형 테스트
+        │   │   ├── NotificationMessageQueueConsumerRegistrarTest.java - 알림 메시지 큐 소비 등록기 테스트
+        │   │   ├── NotificationMessageQueueFlowIntegrationTest.java - 알림 메시지 큐 플로우 통합 테스트
+        │   │   ├── QueueMessageTest.java - 큐 메시지 테스트
+        │   │   ├── RedisStreamMessageQueueConsumerTest.java - Redis 스트림 메시지 큐 소비 테스트
+        │   │   ├── RedisStreamMessageQueueProducerTest.java - Redis 스트림 메시지 큐 발행 테스트
+        │   │   ├── SearchCompletedMessageQueuePublisherTest.java - 검색 완료 메시지 큐 발행 테스트
+        │   │   ├── TopicExpressionsTest.java - 토픽 표현식 테스트
+        │   │   ├── TracingMessageQueueConsumerTest.java - Tracing 메시지 큐 소비 테스트
+        │   │   ├── TracingMessageQueueProducerTest.java - Tracing 메시지 큐 발행 테스트
+        │   │   ├── UserActivityOutboxAdminControllerTest.java - 사용자 활동 아웃박스 관리자 컨트롤러 테스트
+        │   │   ├── UserActivityOutboxAdminControllerWebMvcTest.java - 사용자 활동 아웃박스 관리자 컨트롤러 웹 MVC 테스트
+        │   │   ├── UserActivityReplaySchedulerTest.java - 사용자 활동 재처리 Scheduler 테스트
+        │   │   ├── UserActivityS3SinkPublisherFlowTest.java - 사용자 활동 S3 싱크 발행 플로우 테스트
+        │   │   ├── UserActivityS3SinkPublisherTest.java - 사용자 활동 S3 싱크 발행 테스트
+        │   │   └── UserActivitySourceOutboxSinkTest.java - 사용자 활동 소스 아웃박스 싱크 테스트
         │   └── webhook/
-        │       ├── WebhookErrorEventListenerTest.java [class WebhookErrorEventListenerTest]
-        │       └── WebhookErrorEventPublisherTest.java [class WebhookErrorEventPublisherTest]
-        └── TestApiApplication.java [class TestApiApplication]
+        │       ├── WebhookErrorEventListenerTest.java - 웹훅 오류 이벤트 리스너 테스트
+        │       └── WebhookErrorEventPublisherTest.java - 웹훅 오류 이벤트 발행 테스트
+        └── TestApiApplication.java - 테스트 애플리케이션 진입점
 ```
 
 ## 5. `app-api/src/testFixtures/java` 전체 fixture 트리
 
+- 표기 규칙: 파일명 뒤 설명은 선언 종류가 아니라 파일 책임과 용도를 적었다.
 ```text
 java/
 └── com/
     └── tasteam/
         └── fixture/
-            ├── AdminGroupRequestFixture.java [class AdminGroupRequestFixture]
-            ├── GroupAuthCodeFixture.java [class GroupAuthCodeFixture]
-            ├── GroupFixture.java [class GroupFixture]
-            ├── GroupMemberFixture.java [class GroupMemberFixture]
-            ├── GroupRequestFixture.java [class GroupRequestFixture]
-            ├── ImageFixture.java [class ImageFixture]
-            ├── MainPageRequestFixture.java [class MainPageRequestFixture]
-            ├── MemberFixture.java [class MemberFixture]
-            ├── MemberRequestFixture.java [class MemberRequestFixture]
-            ├── MemberSearchHistoryFixture.java [class MemberSearchHistoryFixture]
-            ├── RestaurantRequestFixture.java [class RestaurantRequestFixture]
-            ├── ReviewRequestFixture.java [class ReviewRequestFixture]
-            ├── SearchRequestFixture.java [class SearchRequestFixture]
-            ├── SubgroupFixture.java [class SubgroupFixture]
-            ├── SubgroupMemberFixture.java [class SubgroupMemberFixture]
-            └── SubgroupRequestFixture.java [class SubgroupRequestFixture]
+            ├── AdminGroupRequestFixture.java - 관리자 그룹 요청 테스트 픽스처
+            ├── GroupAuthCodeFixture.java - 그룹 인증 코드 테스트 픽스처
+            ├── GroupFixture.java - 그룹 테스트 픽스처
+            ├── GroupMemberFixture.java - 그룹 회원 테스트 픽스처
+            ├── GroupRequestFixture.java - 그룹 요청 테스트 픽스처
+            ├── ImageFixture.java - 이미지 테스트 픽스처
+            ├── MainPageRequestFixture.java - 메인 페이지 요청 테스트 픽스처
+            ├── MemberFixture.java - 회원 테스트 픽스처
+            ├── MemberRequestFixture.java - 회원 요청 테스트 픽스처
+            ├── MemberSearchHistoryFixture.java - 회원 검색 이력 테스트 픽스처
+            ├── RestaurantRequestFixture.java - 음식점 요청 테스트 픽스처
+            ├── ReviewRequestFixture.java - 리뷰 요청 테스트 픽스처
+            ├── SearchRequestFixture.java - 검색 요청 테스트 픽스처
+            ├── SubgroupFixture.java - 서브그룹 테스트 픽스처
+            ├── SubgroupMemberFixture.java - 서브그룹 회원 테스트 픽스처
+            └── SubgroupRequestFixture.java - 서브그룹 요청 테스트 픽스처
 ```
 
 ## 6. `app-api/src/main/resources` 및 `src/test/resources` 전체 트리
