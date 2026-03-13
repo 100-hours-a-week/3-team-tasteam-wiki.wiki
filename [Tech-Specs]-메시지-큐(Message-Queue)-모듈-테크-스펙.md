@@ -4,8 +4,8 @@
 | 문서 목적 | 메시지 큐 모듈의 경계, 구성 요소, 실행 흐름, 확장 전략(Redis Stream -> Kafka)을 정의한다. |
 | 작성 및 관리 | Backend Team |
 | 최초 작성일 | 2026.02.14 |
-| 최종 수정일 | 2026.02.14 |
-| 문서 버전 | v0.1 |
+| 최종 수정일 | 2026.03.13 |
+| 문서 버전 | v0.2 |
 
 <br>
 
@@ -27,8 +27,9 @@
 - `tasteam.message-queue.provider` 값에 따라 Bean 선택이 동작한다.
 - `none`은 NoOp 구현으로 안전하게 동작한다.
 - `redis-stream`은 Producer/Consumer 구현이 반영되어 발행/구독이 가능하다.
-- `kafka`는 현재 `Unsupported*` 구현으로 명시적 예외를 반환한다.
-- `ReviewCreatedEvent`는 도메인 이벤트 -> MQ 발행 -> MQ 소비 핸들러 처리 흐름으로 연결되어 있다.
+- `kafka`는 EOS(Exactly-Once Semantics) 5-Pillar가 완전 구현되어 있다.
+  - P1 Idempotent Producer, P2 Kafka Transactions (`executeInTransaction`), P3 `read_committed` Consumer, P4 Application-level 멱등성 (`ConsumedNotificationEvent` 중복 체크), P5 `MANUAL_IMMEDIATE` ack
+- `GroupMemberJoinedEvent`, `NotificationRequested` 이벤트가 도메인 → Outbox → MQ → 소비 핸들러 흐름으로 연결되어 있다.
 
 ---
 
@@ -53,7 +54,7 @@ flowchart LR
     E["MessageQueueConfig"] --> F["Provider Selection"]
     F -->|"none"| G["NoOpMessageQueueProducer/Consumer"]
     F -->|"redis-stream"| H["RedisStreamMessageQueueProducer/Consumer"]
-    F -->|"kafka"| I["UnsupportedMessageQueueProducer/Consumer"]
+    F -->|"kafka"| I["KafkaMessageQueueProducer/Consumer (EOS)"]
 
     B --> E
     D --> E
@@ -198,17 +199,30 @@ flowchart LR
 - 실행 경로 정합성:
   - MQ 활성화 시 기존 `ReviewCreatedAiAnalysisEventListener` 직접 경로 비활성화
   - MQ 비활성화 시 기존 직접 경로 유지
-## **[7-3] 검증**
+## **[7-3] Phase 3 완료 범위 — Kafka EOS 전환 (2026-03-13)**
+
+- `KafkaMessageQueueProducer`: `kafkaTemplate.executeInTransaction()` 기반 EOS 발행
+- `KafkaMessageQueueConsumer`: `ConcurrentMessageListenerContainer` 프로그래밍 방식 생성, `MANUAL_IMMEDIATE` ack
+- `KafkaMessageQueueConfig`: EOS 5-Pillar 설정 완료
+  - `ENABLE_IDEMPOTENCE_CONFIG=true` (P1)
+  - `factory.setTransactionIdPrefix()` (P2)
+  - `ISOLATION_LEVEL_CONFIG="read_committed"` (P3)
+  - `AckMode.MANUAL_IMMEDIATE` (P5)
+- `MessageQueueConfig`: Kafka case → `kafkaMessageQueueProducerDelegate` / `kafkaMessageQueueConsumerDelegate` delegate 빈 사용
+- `KafkaMessageQueueProperties`: `producer.transactionIdPrefix` 필드 추가 (`${KAFKA_TX_ID_PREFIX:tasteam-tx-}`)
+- `NotificationMessageQueueConsumer`: Kafka provider 시 수동 retry/DLQ 스킵 → `DefaultErrorHandler`에 위임 (이중처리 방지)
+- `DeadLetterPublishingRecoverer` override: DLT 발행 시 `notification.consumer.dlq` 메트릭 기록
+
+## **[7-4] 검증**
 
 - `./gradlew :app-api:test --tests 'com.tasteam.infra.messagequeue.*'` 통과
 - 컨텍스트 로딩 회귀 검증:
   - `./gradlew :app-api:test --tests com.tasteam.ApiApplicationTests --tests com.tasteam.config.JpaAuditingConflictTest` 통과
 
-## **[7-4] 다음 단계**
+## **[7-5] 다음 단계**
 
-- Group/Restaurant 도메인 이벤트 MQ 연동 확장
-- 실제 구독 라이프사이클/재시도/DLQ 정책 고도화
-- Kafka provider 구현 단계 진행
+- Kafka provider 환경(`MQ_PROVIDER=kafka`) E2E 통합 테스트 추가
+- 실운영 Kafka 클러스터 연동 및 부하 검증
 
 ---
 

@@ -4,8 +4,8 @@
 | 문서 목적 | 알림 생성/조회/읽음 처리/선호도/푸시 대상(FCM 토큰) 관리 기능의 요구사항·데이터 모델·API 계약·처리 흐름·운영 <br /> 기준을 정의하여 구현/리뷰/테스트 기준으로 활용한다. |
 | 작성 및 관리 | Backend Team |
 | 최초 작성일 | 2026.01.13 |
-| 최종 수정일 | 2026.02.28 |
-| 문서 버전 | v2.1 |
+| 최종 수정일 | 2026.03.13 |
+| 문서 버전 | v2.2 |
 
 <br>
 
@@ -29,14 +29,14 @@
 ## **[1-2] 문제 정의 (Problem)**
 
 - **기존 방식의 문제:** `@Async + @EventListener` (인메모리 비동기) — 프로세스 재시작 시 알림 유실, 발행 보장 없음, 채널별 재시도·실패 추적 불가능
-- **신규 방식:** Redis Stream + Outbox 패턴 — 발행 보장 + 채널별 재시도 + 실패 격리
+- **신규 방식:** MQ(Redis Stream 또는 Kafka) + Outbox 패턴 — 발행 보장 + 채널별 재시도 + 실패 격리. `MQ_PROVIDER` 환경변수로 provider 전환 가능
 
 <br>
 
 ## **[1-3] 목표가 아닌 것 (Non-goals)**
 
 - SMS 구현 (벤더 미확정, TBD)
-- Exactly-once 전달 보장 (At-least-once + 멱등 처리로 대체)
+- Exactly-once 전달 보장 — Redis Stream provider 사용 시 At-least-once + 멱등 처리로 대체. Kafka provider 사용 시 EOS 5-Pillar(`executeInTransaction` + `read_committed` + `MANUAL_IMMEDIATE` ack)로 exactly-once에 근접한 보장 제공
 - 마케팅/광고성 알림 (수신 동의/법적 고지)
 - 알림 템플릿 다국어/i18n 개인화
 
@@ -318,7 +318,7 @@ sequenceDiagram
     participant OBS as NotificationOutboxService
     participant OBT as notification_outbox
     participant SCAN as NotificationOutboxScanner
-    participant MQ as Redis Stream
+    participant MQ as MQ Broker (Redis Stream / Kafka)
     participant CON as NotificationMQConsumer
     participant DISP as NotificationDispatcher
     participant CER as consumed_notification_event
@@ -484,7 +484,7 @@ classDiagram
 
 ## **[3-2] 이벤트 Envelope 및 공통 규약**
 
-### NotificationRequestedPayload (Redis Stream 메시지 계약)
+### NotificationRequestedPayload (MQ 메시지 계약 — Redis Stream / Kafka 공통)
 
 ```json
 {
@@ -505,7 +505,9 @@ classDiagram
 }
 ```
 
-### Redis Stream 메시지 헤더
+### MQ 메시지 헤더 (Redis Stream 전용)
+
+> Kafka provider에서는 헤더 대신 Kafka Transaction + `DefaultErrorHandler` 재시도 카운트로 관리한다.
 
 | 헤더 키 | 설명 |
 |---|---|
@@ -616,44 +618,70 @@ next_retry_at = NOW() + LEAST(300s, 10s × 2^min(retry_count, 5))
 
 <br>
 
-## **[3-5] Redis Stream 파이프라인**
+## **[3-5] MQ 파이프라인 (provider별)**
 
-### 스트림 구성
+### Redis Stream (`MQ_PROVIDER=redis-stream`)
+
+**스트림 구성**
 
 | 스트림 | 용도 | max-len |
 |---|---|---|
 | `evt.notification.v1` | 알림 이벤트 메인 스트림 | 10,000 |
 | `evt.notification.v1.dlq` | Consumer 처리 3회 실패 격리 | 10,000 |
 
-- 기존 `MessageQueueProperties.topicPrefix` + `:evt.notification` 활용
 - Consumer Group: `cg.notification.processor.v1`
 - Consumer Name: `notification-worker-{인스턴스ID}`
 
-### Consumer 처리 흐름
+**Consumer 처리 흐름**
 
 ```
 Redis Stream 수신 (StreamOffset.lastConsumed)
-  └→ NotificationMessageQueueConsumer.handleRecord()
-       └→ NotificationDispatcher.dispatch(NotificationRequestedPayload)
-            ├─ 멱등성 확인 (consumed_notification_event INSERT)
-            │   └─ UNIQUE 충돌(중복) → ACK 후 skip
-            ├─ 수신자 선호도 조회 (MemberNotificationPreference)
-            ├─ WEB [is_enabled=true]: NotificationService.createNotification()
-            ├─ PUSH [is_enabled=true]: FcmPushService.sendToMember() [Circuit Breaker]
-            └─ EMAIL [is_enabled=true]: EmailSender.send(templateKey, variables) [Circuit Breaker]
+  └→ NotificationMessageQueueConsumer.handleMessage()
+       └→ NotificationDispatcher.dispatch(NotificationRequestedPayload)   [P4 멱등성]
   └→ 성공 → opsForStream().acknowledge() (ACK)
-  └→ 실패 → retry-count 증가 → 3회 초과 시 evt.notification.v1.dlq 재전달
+  └→ 실패 → retry-count 증가 → 3회 초과 시 evt.notification.v1.dlq 재전달 (수동 DLQ)
 ```
 
-### 재시도 / DLQ 전략
+**재시도 / DLQ 전략 (NotificationMessageQueueConsumer 인-메모리 카운터)**
 
 | retry-count | 대상 | 지연 |
 |---|---|---|
-| 0 | 즉시 처리 | - |
-| 1 | 동일 Consumer 재처리 (XAUTOCLAIM 기반) | 5s |
-| 2 | 동일 Consumer 재처리 | 30s |
-| 3 | 동일 Consumer 재처리 | 5m |
-| > 3 | `evt.notification.v1.dlq` 재전달 | 즉시 |
+| 1~3 | 동일 Consumer 재처리 (예외 re-throw → XAUTOCLAIM 재처리) | 5s / 30s / 5m |
+| > 3 | `evt.notification.v1.dlq` 재전달 후 카운터 제거 | 즉시 |
+
+---
+
+### Kafka (`MQ_PROVIDER=kafka`)
+
+**토픽 구성**
+
+| 토픽 | 용도 |
+|---|---|
+| `evt.notification.dispatch.v1` | 알림 이벤트 메인 토픽 |
+| `evt.notification.dispatch.v1.dlq` | DefaultErrorHandler 최종 실패 격리 (DLT) |
+
+- Consumer Group: `cg.notification.processor.v1`
+- EOS: `executeInTransaction` (P2) + `read_committed` (P3) + `MANUAL_IMMEDIATE` ack (P5)
+
+**Consumer 처리 흐름**
+
+```
+Kafka 수신 (KafkaMessageQueueConsumer.AcknowledgingMessageListener)
+  └→ NotificationMessageQueueConsumer.handleMessage() [Kafka 분기: 수동 retry/DLQ 스킵]
+       └→ NotificationDispatcher.dispatch(NotificationRequestedPayload)   [P4 멱등성]
+  └→ 성공 → ack.acknowledge()   [P5 MANUAL_IMMEDIATE]
+  └→ 예외 → ack 미호출 → DefaultErrorHandler retry → 소진 시 DeadLetterPublishingRecoverer → DLT
+```
+
+**재시도 / DLT 전략 (DefaultErrorHandler + DeadLetterPublishingRecoverer)**
+
+| 시도 횟수 | 대상 | 백오프 |
+|---|---|---|
+| 1~`maxAttempts` | Kafka가 자동 재처리 (`DefaultErrorHandler`) | `${KAFKA_CONSUMER_RETRY_BACKOFF_MILLIS:1000}ms` 고정 |
+| > `maxAttempts` | `evt.notification.dispatch.v1.dlq` 자동 발행 (DLT) | 즉시 |
+
+- `notification.consumer.dlq` 메트릭 카운터 기록 (`DeadLetterPublishingRecoverer` override)
+- Non-retryable 예외 (`MessageQueueNonRetryableException`, `IllegalArgumentException`, `DeserializationException`) → 즉시 DLT
 
 <br>
 
@@ -1110,11 +1138,11 @@ templates/email/
 
 - **Backend:** Spring Boot 3.5.9, Java 21
 - **Database:** PostgreSQL (notification, outbox, inbox 테이블)
-- **Cache/MQ:** Redis (Stream: `evt.notification.v1`, `evt.notification.v1.dlq`)
+- **Cache/MQ:** Redis Stream (`evt.notification.v1`, `.dlq`) 또는 Kafka (`evt.notification.dispatch.v1`, `.dlq`) — `MQ_PROVIDER` 환경변수로 선택
 - **Push:** FCM (iOS는 APNs 경유, `FcmPushService` 재사용)
 - **Email:** `EmailSender` 인터페이스 + Thymeleaf 템플릿 (`spring-boot-starter-thymeleaf`, SMTP 벤더 TBD)
 - **SMS:** 미구현 (벤더 TBD)
-- **MQ 인프라 재사용:** `RedisStreamMessageQueueProducer` / `RedisStreamMessageQueueConsumer`
+- **MQ 인프라 재사용:** `KafkaMessageQueueProducer` / `KafkaMessageQueueConsumer` (Kafka EOS) 또는 `RedisStreamMessageQueueProducer` / `RedisStreamMessageQueueConsumer` — 인터페이스 추상화로 provider 무관
 
 <br>
 
@@ -1196,7 +1224,9 @@ templates/email/
 | Outbox REQUIRES_NEW 분리 | Outbox 등록 실패 시 도메인 저장 롤백 없음 확인 |
 | Redis Stream 발행 | Outbox 스캐너 → Redis Stream 메시지 발행 확인 |
 | Consumer 중복 처리 | 동일 `event_id` 재처리 시 skip (`consumed_notification_event` UNIQUE 충돌) |
-| Consumer 3회 실패 | `evt.notification.v1.dlq` 재전달 확인 |
+| Consumer 3회 실패 (Redis) | `evt.notification.v1.dlq` 재전달 확인 |
+| Kafka EOS — DLT 발행 | `DefaultErrorHandler` maxAttempts 소진 시 `evt.notification.dispatch.v1.dlq` 자동 발행 확인 |
+| Kafka EOS — 이중처리 방지 | `MQ_PROVIDER=kafka` 시 `NotificationMessageQueueConsumer` 수동 retry/DLQ 경로 미진입 확인 |
 | FCM Circuit Breaker | 5회 연속 실패 → OPEN 전환, 1분 후 CLOSED 복구 |
 | 선호도 필터링 | PUSH disabled 시 WEB만 생성 확인 |
 | 이메일 템플릿 렌더링 | Thymeleaf 변수 주입 정상 동작 / 누락 필드 예외 처리 |
@@ -1241,13 +1271,13 @@ templates/email/
 
 - **Notification(알림):** 사용자에게 노출되는 이벤트 메시지 (제목/본문/딥링크).
 - **readAt(읽음 시각):** 알림을 읽었음을 나타내는 시각. `null`이면 미읽음.
-- **NotificationRequestedPayload:** Redis Stream에 발행되는 알림 이벤트 메시지 계약.
+- **NotificationRequestedPayload:** MQ(Redis Stream / Kafka)에 발행되는 알림 이벤트 메시지 계약. provider 무관 공통 구조.
 - **NotificationEventPublisher:** 알림 이벤트를 Outbox 또는 Dispatcher로 발행하는 추상화 인터페이스.
 - **NotificationOutbox:** 알림 이벤트 발행 보장을 위한 Transactional Outbox 테이블.
-- **NotificationOutboxScanner:** Outbox PENDING/FAILED 레코드를 주기적으로 폴링하여 Redis Stream에 발행하는 스케줄러.
-- **NotificationDispatcher:** Redis Stream Consumer에서 수신한 이벤트를 채널별로 분기 발송하는 컴포넌트.
-- **consumed_notification_event (Inbox):** Consumer 중복 처리 방지를 위한 처리 이력 테이블.
-- **DLQ (Dead Letter Queue):** Consumer 3회 실패 후 격리되는 별도 스트림 (`evt.notification.v1.dlq`).
+- **NotificationOutboxScanner:** Outbox PENDING/FAILED 레코드를 주기적으로 폴링하여 MQ(Redis Stream 또는 Kafka)에 발행하는 스케줄러.
+- **NotificationDispatcher:** MQ Consumer에서 수신한 이벤트를 채널별로 분기 발송하는 컴포넌트.
+- **consumed_notification_event (Inbox):** Consumer 중복 처리 방지를 위한 처리 이력 테이블. provider 무관 P4 멱등성 보장.
+- **DLQ (Dead Letter Queue):** Redis Stream provider: 3회 실패 후 `evt.notification.v1.dlq`에 수동 발행. Kafka provider: `DefaultErrorHandler` 소진 후 `evt.notification.dispatch.v1.dlq`에 자동 발행(DLT).
 - **Circuit Breaker:** 외부 채널(FCM/Email) 연속 실패 시 일시적으로 발송을 차단하는 패턴.
 - **eventId:** UUIDv7 형식의 이벤트 고유 식별자. 재시도 시 불변.
 - **deepLink:** 앱 내 특정 화면으로 이동시키는 내부 라우팅 경로.
@@ -1267,4 +1297,5 @@ templates/email/
 | v1.4 | 2026.01.13 | Tasteam BE | `notification_delivery/outbox` 확장 설계 초안 추가 |
 | v1.5 | 2026.01.15 | Tasteam BE | 템플릿([1]~[8]) 구조 정렬 + API 명세서 링크/경로 반영 + 리뷰 작성 알림 카탈로그 추가 |
 | v2.0 | 2026.02.26 | Tasteam BE | `@Async @EventListener` 방식 → Redis Stream + Outbox 기반 아키텍처로 전면 전환. `NotificationEventPublisher`, `notification_outbox`, `consumed_notification_event`, DLQ 스트림, 이메일 템플릿 설계 추가. 미구현 항목 추적([6]) 신설. |
+| v2.2 | 2026.03.13 | Tasteam BE | Kafka EOS 전환 반영. [1-3] Exactly-once Non-goal 항목을 Kafka/Redis 분기 설명으로 수정. [3] MQ 플로우 participant를 브로커 추상화 표기로 수정. [운영] 인프라 및 MQ 재사용 항목에 Kafka 구현체 명시. |
 | v2.1 | 2026.02.28 | Tasteam BE | 실제 구현 반영(as-built). [2-1] EMAIL SES 완전 구현으로 업데이트. [2-3] 이벤트 카탈로그 정정(MemberRegistered 추가, 미구현 이벤트 제거). [3-1] 시퀀스 다이어그램(MQ on/off, 채팅 전용), 클래스 다이어그램 4개 추가. [3-3] Publisher 인터페이스 → 조건부 리스너 2종 구조로 수정. [3-7] SmtpEmailSender → SesEmailSender. [3-8] 실제 템플릿 파일 목록으로 수정. [6] 구현 완료 항목 제거(채팅 알림, event_id 마이그레이션, GroupRequestSubmitted, 이메일 발송). |

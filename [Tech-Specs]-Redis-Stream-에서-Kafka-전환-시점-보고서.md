@@ -3,7 +3,7 @@
 > **문서 유형:** 시나리오 설계 / 기술 전환 판단 근거
 > **대상 독자:** 백엔드 팀, 인프라 담당자
 > **최초 작성일:** 2026-02-26
-> **현재 상태:** Draft — 팀 리뷰 전
+> **현재 상태:** Phase 2 완료 (2026-03-13) — 알림/그룹 도메인 Kafka EOS 전환 완료
 
 ---
 
@@ -620,14 +620,21 @@ After:  [Analytics Publisher] → [Kafka Topic: domain.user.activity (3 partitio
 4. Feature Flag로 Redis/Kafka 동시 발행 → 검증 후 Redis 비활성화
 5. Outbox 아웃박스 replay 스케줄러는 그대로 유지 (트랜잭션 보장)
 
-### Phase 2: 알림/배치 도메인 전환 (DAU 20k~30k)
+### Phase 2: 알림/배치 도메인 전환 (DAU 20k~30k) ✅ 완료 (2026-03-13)
 
-**대상:** `domain.group.member-joined`, AI 배치 잡 MQ
+**대상:** `domain.group.member-joined`, `evt.notification.dispatch.v1`
 
 ```
 Before: [NotificationService] → [Redis Stream: domain.group.member-joined]
-After:  [NotificationService] → [Kafka Topic: domain.group.member-joined (6 partitions)]
+After:  [NotificationService] → [Kafka Topic: evt.notification.dispatch.v1]
 ```
+
+**구현 완료 사항:**
+- `KafkaMessageQueueProducer`: `executeInTransaction()` EOS P2
+- `KafkaMessageQueueConsumer`: `MANUAL_IMMEDIATE` ack, `DefaultErrorHandler` DLT 연동 EOS P5
+- `KafkaMessageQueueConfig`: EOS 5-Pillar 전체 설정 (`ENABLE_IDEMPOTENCE`, `transactionIdPrefix`, `read_committed`, `MANUAL_IMMEDIATE`)
+- `NotificationMessageQueueConsumer`: Kafka provider 시 수동 retry/DLQ 스킵 (이중처리 방지)
+- `MQ_PROVIDER=kafka` 환경변수로 전환 가능
 
 **파티션 설계 (알림 팬아웃 최적화):**
 - Key: `groupId` → 같은 그룹 이벤트는 동일 파티션 → 순서 보장
