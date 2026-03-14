@@ -4,8 +4,8 @@
 | 문서 목적 | 백엔드 트러블슈팅 문서를 빠르게 찾고 요약 정보를 확인하기 위한 인덱스다. |
 | 책임자 | Devon.woo(@ImGdevel) |
 | 최초 작성일 | 2026.02.10 |
-| 최종 수정일 | 2026.02.10 |
-| 문서 버전 | v1.1 |
+| 최종 수정일 | 2026.03.14 |
+| 문서 버전 | v1.2 |
 
 <br>
 
@@ -14,6 +14,10 @@
 <br>
 
 ## 트러블슈팅 문서 목록
+
+### 검색 500 - PostgreSQL NULL 커서 파라미터 타입 추론 실패 [링크](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EA%B2%80%EC%83%89-500-PostgreSQL-NULL-%EC%BB%A4%EC%84%9C-%ED%8C%8C%EB%9D%BC%EB%AF%B8%ED%84%B0-%ED%83%80%EC%9E%85-%EC%B6%94%EB%A1%A0-%EC%8B%A4%ED%8C%A8)
+- `cursor`가 없는 첫 페이지 요청에서 PostgreSQL `42P18`로 500이 발생하던 문제를 native SQL `CAST`로 해결한 문서.
+- 책임자: Devon.woo(@ImGdevel) (2026-03-13)
 
 ### 메인 API 성능 최적화 로그 [링크](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EB%A9%94%EC%9D%B8-API-%EC%84%B1%EB%8A%A5-%EC%B5%9C%EC%A0%81%ED%99%94-%EB%A1%9C%EA%B7%B8)
 - `/api/v1/main/home`, `/api/v1/main/ai-recommend` 경로에서 위치 해석, 리뷰 집계, 섹션 병렬화, 캐시 적용으로 병목을 줄인 내용을 정리한 문서.
@@ -161,4 +165,5 @@
 
 | 버전 | 일자 | 작성자 | 변경 내역 | 비고 |
 |---|---|---|---|---|
+| v1.2 | 2026.03.14 | Devon.woo - BE | 검색 500 NULL 커서 파라미터 타입 추론 실패 문서 추가 | - |
 | v1.1 | 2026.02.10 | Devon.woo - BE | 문서 템플릿(헤더/하단) 반영 및 제목 간소화 | - |
