@@ -1,346 +1,372 @@
 | 항목 | 내용 |
 |---|---|
-| 문서 제목 | 검색(Search) 테크 스펙 |
-| 문서 목적 | 키워드 기반 통합 검색 API의 데이터 모델·결과 조합·운영·모니터링 기준을 명문화해 구현/리뷰/운영팀이 <br> 일관된 방향으로 개발/점검하도록 한다. |
+| 문서 제목 | 검색(Search) 테크 스펙 v2.1 — FTS + MV + 캐시 성능 최적화 |
+| 문서 목적 | FTS(tsvector), 스코어링 개선, MV 자동 갱신, 첫 페이지 캐시 적용 내역 및 운영 기준 명문화 |
 | 작성 및 관리 | Backend Team |
-| 최초 작성일 | 2026.01.14 |
-| 최종 수정일 | 2026.01.18 |
-| 문서 버전 | v1.2 |
+| 최초 작성일 | 2026.03.13 |
+| 최종 수정일 | 2026.03.13 |
+| 문서 버전 | v2.1 |
+| 기반 브랜치 | `feat/#search/fts-mv-ranked-optimization` |
 
 <br>
 
-# 검색(Search) - BE 테크스펙
-
-<br>
-
----
-
-# **[1] 배경 (Background)**
-
-## **[1-1] 프로젝트 목표 (Objective)**
-
-사용자가 키워드를 입력하면 “그룹/음식점/추천” 등 관련된 대상이 빠르게 묶여서 돌아오는 통합 검색 경험을 제공하고, 추후 search engine/추천/자동완성 고도화를 통해 검색 품질을 강화하며 정렬·페이징·캐싱 정책으로 p95를 관리한다.
-
-- **핵심 결과 (Key Result) 1:** `/api/v1/search` 응답 p95 150ms 이하 유지(거리/캐싱 포함, 99% 슬라이딩 윈도우)
-- **핵심 결과 (Key Result) 2:** 검색 쿼리당 5xx 비율 0.5% 미만 유지 + `TOO_MANY_REQUESTS` 트리거 발생 시 1분 이내 알람
-- **핵심 결과 (Key Result) 3:** `Hot`/`AI 추천` 등 section별 결과 누락률 <0.5% (로그/모니터링으로 주기적 검증)
-
-<br>
-
-## **[1-2] 문제 정의 (Problem)**
-
-- 검색에는 음식점 + 그룹 + AI 추천처럼 복수 도메인이 포함되어 있는데, 응답이 느리거나 일관되지 않으면 UX가 크게 떨어진다.
-- 키워드/커서/페이지를 해석하는 로직이 명문화되어 있지 않으면 클라이언트와 서버 간 차이가 생기고, 멱등/캐싱 정책이 불명확하다.
-- 예상보다 트래픽이 많아지면 PostGIS 거리 계산/복합 조인에서 병목이 생기고, sections별 결과 조합도 무거워져 500이 증가할 수 있다.
-
-<br>
-
-## **[1-3] 가설 (Hypothesis)**
-
-검색 결과를 “검색 인덱스(키워드 → 그룹/음식점 매핑) + 방어 인프라(Cursor+rate limit+cache) + 검색 telemetry(쿼리/클릭) 수집”으로 나누어 정리하면 p95/에러/운영 알람뿐 아니라 향후 recommendation/analytics 고도화도 가능하다.
+# 검색(Search) 성능 최적화 테크스펙 v2.1
 
 <br>
 
 ---
 
-# **[2] 목표가 아닌 것 (Non-goals)**
+# **[1] 배경 및 목표 (Background & Objective)**
 
-- **이번 작업은 MVP 검색 API**를 중심으로 하고, 아래의 고도화/추천/자동완성은 **추후 단계에서 Search 도메인의 확장 항목**으로 다룬다.
-  - 이유: 통합 검색 API를 먼저 안정화한 뒤 `search_index`/AI/Autocomplete 등을 순차 확장
-- 추후 확장 시 고려될 내용:
--  - 검색 엔진(Elasticsearch, vector store 등)을 활용한 추천 키워드/자동완성/패턴 분석
--  - 사용자별 search telemetry 저장(쿼리+result+click) → personalization/analytics
--  - 검색 결과 품질 평가(정답률, click-through) → AI/ML 학습 파이프라인
-- 결과 랭킹 개선(랭킹 점수, 순위 조정)
-  - Ranking은 리뷰/음식점/그룹 도메인 책임이며, 검색은 이미 정렬된 결과 조회
-- 최근 검색어(히스토리)의 “고도화”
-  - 이유: MVP에서는 “검색 결과 제공”이 우선이며, 최근 검색어는 보조 기능으로 포함하되 추천/자동완성/개인화까지 확장하는 고도화는 다음 단계로 둔다.
+## **[1-1] 이전 버전(v1) 요약**
 
-<br>
+v1(2026-01-18)은 MVP 통합 검색 API 설계를 다룬다. 기술 스택은 PostgreSQL + PostGIS + pg_trgm 이었으며, 검색 전략 프레임워크(`SearchQueryStrategy` enum)를 도입해 7개 전략을 A/B 비교 가능하게 유지했다.
 
----
+v1 시점의 벤치마크 결과(10K 데이터, 2026-03-10 EXPLAIN 분석):
 
-# **[3] 설계 및 기술 자료 (Architecture and Technical Documentation)**
-
-## **[3-1] 모듈 구성**
-
-- HTTP 레이어
-  - Public API: 통합 검색, 최근 검색어 조회/삭제
-- Application 레이어(유스케이스)
-  - 통합 검색 유스케이스
-    - 입력 검증 → (best effort) 최근 검색어 upsert → 검색 인덱스 조회 → 결과 enrichment(썸네일/거리 등) → sections 조합 → 응답
-  - 최근 검색어 조회 유스케이스
-    - `member_serach_history` cursor 조회
-  - 최근 검색어 삭제 유스케이스
-    - `member_serach_history` soft delete(멱등)
-  - 검색 telemetry 수집(확장 포인트)
-    - query/click 이벤트 저장 → personalization/자동완성/sections 학습에 활용
-- Persistence/Infra
-  - Search Index Client(예: Elasticsearch/DB read model)
-  - Cache(예: Redis)
-  - Telemetry Store(DB/Stream)
-
-<br>
-
-## **[3-2] 의존성 관계 (Dependency Graph)**
-
-- 모듈/책임 요약: `Search API`(통합 검색), `History API`(최근 검색어), `Telemetry Writer`(쿼리/클릭 수집)
-- 주요 의존성: PostgreSQL(PostGIS), Redis Cache, Search Index(검색 read model), Auth Domain
-- 핵심 흐름(요약): 키워드 검색 → 인덱스 조회 → 섹션 조합 → 응답, 최근 검색어 upsert
-
-```mermaid
-flowchart LR
-  subgraph SearchDomain["Search Domain"]
-    ApiLayer["HTTP API Layer"]
-    SearchUC["Search Use-cases"]
-    HistoryUC["Recent Search Use-cases"]
-    Telemetry["Telemetry Writer"]
-  end
-
-  AuthDomain["Auth Domain<br/>AccessToken"]
-  SearchIndex["Search Index<br/>Elasticsearch or DB read model"]
-  Cache[(Redis Cache)]
-  CoreDb[(DB: restaurant/group/image/review)]
-  HistoryDb[(DB: member_serach_history)]
-  TelemetryStore["Telemetry Store<br/>DB table or Stream"]
-
-  ApiLayer --> SearchUC
-  ApiLayer --> HistoryUC
-
-  ApiLayer --> AuthDomain
-
-  SearchUC --> SearchIndex
-  SearchUC --> Cache
-  SearchUC --> CoreDb
-  SearchUC --> Telemetry
-
-  HistoryUC --> HistoryDb
-  Telemetry --> TelemetryStore
-
-%% 레이어/역할 기반 색상
-classDef layerClient fill:#E3F2FD,stroke:#1D4ED8,color:#0F172A,stroke-width:1.2px;
-classDef layerApi fill:#ECFDF3,stroke:#16A34A,color:#0F172A,stroke-width:1.2px;
-classDef layerService fill:#FFF7ED,stroke:#EA580C,color:#0F172A,stroke-width:1.2px;
-classDef layerData fill:#FEF2F2,stroke:#DC2626,color:#0F172A,stroke-width:1.2px;
-classDef layerExternal fill:#F8FAFC,stroke:#475569,color:#0F172A,stroke-width:1.2px;
-classDef layerDecision fill:#FFF1F2,stroke:#E11D48,color:#0F172A,stroke-width:1.2px;
-classDef layerCore fill:#F1F5F9,stroke:#334155,color:#0F172A,stroke-width:1.2px;
-class ApiLayer,AuthDomain layerApi;
-class Telemetry layerService;
-class Cache,CoreDb,HistoryDb,SearchIndex,TelemetryStore layerData;
-class HistoryUC,SearchUC layerExternal;
-
-%% 서브그래프 강조
-style SearchDomain fill:#EFF6FF,stroke:#2563EB,stroke-width:1px,color:#0F172A;
-
-linkStyle default stroke:#64748B,stroke-width:1.1px;
-```
-
-<br>
-
-## **[3-3] 데이터베이스 스키마 (ERD)**
-
-- ERD: [ERD Cloud](https://www.erdcloud.com/d/TXZ3CApePpKwEyacT)
-- DDL: [ERD 테이블 정의서](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BERD%5D-%ED%85%8C%EC%9D%B4%EB%B8%94-%EC%A0%95%EC%9D%98%EC%84%9C)
-
-**주요 테이블 요약**
-
-- `member_serach_history`: 최근 검색어(회원별 keyword, count, 시각)
-
-**관계 요약**
-
-- `member_serach_history.member_id -> member.id` (N:1, 삭제정책 `RESTRICT(기본)`, 비고: 최근 검색어 소유자)
-
-**ERD(Mermaid)**
-
-```mermaid
-erDiagram
-  member ||--o{ member_serach_history : "searches"
-```
-
-**테이블 정의서**
-
-#### `member_serach_history`
-
-| 컬럼 | 타입 | Nullable | 기본값 | 설명 | 제약/고려사항 |
-|---|---|---|---|---|---|
-| `id` | `BIGINT` | N | `SEQUENCE` | 식별자 | `PK_MEMBER_SERACH_HISTORY` |
-| `member_id` | `BIGINT` | N | - | 회원 ID | FK(`member.id`) |
-| `keyword` | `VARCHAR(100)` | N | - | 검색어 | - |
-| `count` | `BIGINT` | N | - | 누적 검색 횟수 | - |
-| `created_at` | `TIMESTAMP` | N | - | 생성 시각 | - |
-| `updated_at` | `TIMESTAMP` | N | - | 수정 시각 | - |
-| `deleted_at` | `TIMESTAMP` | Y | - | soft delete 시각 | - |
-
-**주요 인덱스(권장)**
-
-| 테이블 | 인덱스 명 | 컬럼 | 목적 |
+| 전략 | Execution Time | JIT Functions | 비고 |
 |---|---|---|---|
-| `member_serach_history` | `IDX_member_search_member_updated` | `member_id, updated_at, id` | 최근 검색어 조회 |
+| HYBRID_SPLIT_CANDIDATES | 2,384ms | 81 | 4 CTE UNION + correlated subquery |
+| READ_MODEL_TWO_STEP | 2,302ms | 60 | MV 사용, 4 CTE UNION |
+| GEO_FIRST_HYBRID | 1,807ms | 46 | EXISTS correlated subquery 반복 |
+| **MV_SINGLE_PASS** | **1,402ms** | **12** | 단일 CTE, scoring 선계산 — v1 최적 |
+| TWO_STEP (기본값) | ~325ms | N/A | QueryDSL, JIT 없음, 소규모 유리 |
 
-<br>
+MV_SINGLE_PASS는 JIT Functions를 기존 대비 80~85% 감소시켰다. 그러나 다음 한계가 남았다:
 
-## **[3-4] API 명세 (API Specifications)**
+1. **FTS 미사용**: `restaurant_search_mv`에 `tsvector` 컬럼 없음 — 카테고리명 복합 토큰, 주소 토큰 recall 낮음
+2. **스코어링 불완전**: `category_match`, `address_match`가 SELECT에는 있지만 `total_score`에 미반영
+3. **MV 자동 갱신 없음**: `restaurant_search_mv` static → restaurant 변경 후 검색 결과 stale
+4. **검색 캐시 없음**: 인기 검색어 첫 페이지가 매 요청마다 DB 조회
 
-- **목차:**
-  - [최근 검색어 조회 (GET /api/v1/me/recent-searches)](#최근-검색어-조회)
-  - [최근 검색어 삭제 (DELETE /api/v1/me/recent-searches/{id})](#최근-검색어-삭제)
-  - [통합 검색 (GET /api/v1/search)](#통합-검색)
+## **[1-2] v2 목표**
 
-<br>
-
----
-
-### **최근 검색어 조회**
-
-- **API 명세:**
-  - `GET /api/v1/me/recent-searches`
-  - API 문서 링크: [API 명세(섹션 7)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md#7)
-- **권한:** 로그인 사용자
-- **구현 상세:**
-  - **요청**
-    - Query Params: `cursor?: string`, `size?: number`(default 10, max 100)
-  - **응답**
-    - status: `200`
-    - body 스키마(요약)
-      - `data[]`: array
-        - `id`: number
-        - `keyword`: string
-        - `count`: number
-        - `updatedAt`: string (ISO-8601)
-      - `page.nextCursor`: string
-      - `page.size`: number
-      - `page.hasNext`: boolean
-  - **처리 로직**
-    1. 인증/인가
-    2. `member_serach_history`에서 `member_id=me AND deleted_at is null` 기준 커서 조회
-    3. 200 반환(`data + page`)
-  - **트랜잭션 관리:** 없음(읽기)
-  - **동시성/멱등성:** 조회 API는 멱등
-  - **에러 코드(주요):** `INVALID_REQUEST`(400), `UNAUTHORIZED`(401), `INTERNAL_SERVER_ERROR`(500)
+| 목표 | 지표 |
+|---|---|
+| FTS(tsvector) 도입으로 recall 향상 | category/address 매칭 recall ↑ |
+| 스코어링 완전성 — category/address 가중치 반영 | `total_score`에 `category_match*15 + address_match*5` 포함 |
+| MV 자동 갱신 | `REFRESH MATERIALIZED VIEW CONCURRENTLY` 주기적 실행 |
+| 첫 페이지 캐시 | Caffeine, TTL 5분, cursor==null 조건 |
+| 기존 전략 A/B 비교 유지 | `FTS_MV_RANKED` 신규 전략 추가, 기존 7개 전략 그대로 유지 |
 
 <br>
 
 ---
 
-### **최근 검색어 삭제**
+# **[2] 변경 사항 요약 (What Changed)**
 
-- **API 명세:**
-  - `DELETE /api/v1/me/recent-searches/{id}`
-  - API 문서 링크: [API 명세(섹션 8)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md#8)
-- **권한:** 로그인 사용자
-- **구현 상세:**
-  - **요청**
-    - Path Params
-      - `id`: number
-  - **응답**
-    - status: `204`
-  - **처리 로직**
-    1. 인증/인가
-    2. `member_serach_history`에서 `id=:id AND member_id=me AND deleted_at is null` 조회
-    3. soft delete: `deleted_at=now()`, `updated_at=now()`
-    4. 204 반환
-  - **트랜잭션 관리:** 단일 update 트랜잭션
-  - **동시성/멱등성:** 이미 삭제된 경우 204(멱등) 또는 404 기준 확정 필요
-  - **에러 코드(주요):** `INVALID_REQUEST`(400), `UNAUTHORIZED`(401), `RECENT_SEARCH_NOT_FOUND`(404), `INTERNAL_SERVER_ERROR`(500)
+## **[2-1] 변경 파일 목록**
+
+| 파일 | 유형 | 주요 변경 |
+|---|---|---|
+| `db/migration/V202603131200__add_fts_tsvector_to_restaurant_search_mv.sql` | 신규 | MV 재정의 + `search_vector tsvector` 컬럼 + FTS GIN 인덱스 |
+| `domain/search/repository/SearchQueryStrategy.java` | 수정 | `FTS_MV_RANKED` enum 값 추가 |
+| `domain/search/dto/SearchCursor.java` | 수정 | `ftsRank` 필드 추가 |
+| `domain/search/dto/SearchRestaurantCursorRow.java` | 수정 | `ftsRank` 필드 추가 |
+| `domain/search/repository/impl/SearchQueryRepositoryImpl.java` | 수정 | FTS 전략 분기 + `executeFtsNativeStrategy()` + `buildFtsMvRankedSql()` + `cursorScoreFts()` |
+| `domain/search/service/SearchDataService.java` | 수정 | `ftsRank` 커서 설정 + `@Cacheable` 첫 페이지 캐시 |
+| `domain/search/scheduler/SearchMvRefreshScheduler.java` | 신규 | MV CONCURRENTLY refresh 스케줄러 |
+| `resources/application.yml` | 수정 | 기본 전략 `FTS_MV_RANKED`, MV refresh 설정, 캐시 TTL 항목 추가 |
+| `test/.../SearchStrategyBenchmarkTest.java` | 신규 | 전략별 벤치마크 (1000건 bulk, avg/p95/p99 측정) |
 
 <br>
 
 ---
 
-### **통합 검색**
+# **[3] 설계 상세 (Architecture & Design)**
 
-- **API 명세:**
-  - `GET /api/v1/search`
-  - API 문서 링크: [API 명세(섹션 6)](프로젝트 정의서/API/API_명세_컨벤션_검토_수정본.md)
-- **권한:** 로그인 사용자
-- **구현 상세:**
-  - **요청**
-    - Query Params
-      - `keyword`: string (trimmed, length 1~64)
-      - `cursor`: string | null (base64 of `updated_at|entityId`)
-      - `size`: number (default 10, max 100)
-      - `focus`: string | null (enum `group|restaurant|ai`, 확장 포인트)
-  - **응답**
-    - status: `200`
-    - body 스키마(요약)
-      - `data.groups[]`: array
-      - `data.restaurants.items[]`: array
-      - `data.sections[]`: array
-      - `page.*`: object
-  - **처리 로직**
-    1. 인증/인가
-    2. 입력 검증(keyword non-empty, size range)
-    3. 최근 검색어 기록(best effort)
-       - `member_serach_history` upsert: `(member_id, keyword)` 기준으로 `count++`, `updated_at=now()`
-       - 실패해도 검색 응답은 성공해야 한다(검색 결과 UX 우선)
-    4. Search Index 호출(예: search_index/Elasticsearch)
-    5. 결과를 section 단위로 재조합
-       - `groups`: 가입 가능한 그룹 목록(`group.status=ACTIVE`, pagination)
-       - `restaurants.items`: 거리/키워드 기준 클러스터 + 대표 이미지(`restaurant_image.sort_order=0`)
-       - `sections[]`: `HOT`, `AI_RECOMMEND`, `SPONSORED` 등
-    6. Cursor page 정보 구성(`nextCursor`, `size`, `hasNext`)
-    7. 200 반환(`data` structure matching API 예시)
-  - **트랜잭션 관리:** 없음(읽기, read-only search index)
-  - **동시성/멱등성:** 동일 cursor 재요청은 동일 페이지를 반환
-  - **에러 코드(주요):** `INVALID_REQUEST`(400), `UNAUTHORIZED`(401), `TOO_MANY_REQUESTS`(429), `INTERNAL_SERVER_ERROR`(500)
+## **[3-1] DB Migration — MV tsvector 추가**
+
+**파일**: `app-api/src/main/resources/db/migration/V202603131200__add_fts_tsvector_to_restaurant_search_mv.sql`
+
+PostgreSQL Materialized View는 `ALTER ... ADD COLUMN`을 지원하지 않으므로 DROP/RECREATE 패턴을 사용한다.
+
+**MV 신규 컬럼 `search_vector`**:
+
+```sql
+setweight(to_tsvector('simple', coalesce(lower(r.name), '')), 'A')
+|| setweight(to_tsvector('simple', coalesce(
+    array_to_string(category_names, ' '), '')), 'B')
+|| setweight(to_tsvector('simple', coalesce(lower(r.full_address), '')), 'C')
+AS search_vector
+```
+
+**가중치 배분**:
+
+| 필드 | FTS Weight | 의미 |
+|---|---|---|
+| `name` | A (최고) | 음식점 이름이 가장 중요한 매칭 신호 |
+| `category_names` | B (중간) | 카테고리 키워드 복합 토큰 매칭 |
+| `full_address` | C (낮음) | 주소 토큰 매칭 (보조 신호) |
+
+**`simple` dictionary 선택 이유**:
+- `english` dictionary: 영어 어간 추출 → 한국어에 부적합
+- `simple` dictionary: lowercase 변환만 수행 → 한국어 토큰 그대로 통과
+- 한글 형태소 분리는 여전히 pg_trgm trigram이 담당; FTS는 단어 단위 exact/prefix 매칭 보완
+
+**인덱스 목록** (재생성 + 신규):
+
+| 인덱스 명 | 타입 | 컬럼 | 조건 | 용도 |
+|---|---|---|---|---|
+| `idx_restaurant_search_mv_restaurant_id` | UNIQUE | `restaurant_id` | - | CONCURRENTLY 갱신 필수 |
+| `idx_restaurant_search_mv_name_trgm_active` | GIN (trgm) | `name_lower` | `deleted_at IS NULL` | trigram 유사도 검색 |
+| `idx_restaurant_search_mv_addr_trgm_active` | GIN (trgm) | `addr_lower` | `deleted_at IS NULL` | 주소 trigram |
+| `idx_restaurant_search_mv_category_names_active` | GIN | `category_names` | `deleted_at IS NULL` | 카테고리 배열 포함 검사 |
+| `idx_restaurant_search_mv_geography_active` | GiST | `geography(location)` | `deleted_at IS NULL` | 공간 범위 검색 |
+| `idx_restaurant_search_mv_fts_active` | GIN | `search_vector` | `deleted_at IS NULL` | **신규** FTS 토큰 검색 |
+
+**배포 주의사항**: Migration 실행 중 MV 기반 전략(`MV_SINGLE_PASS`, `READ_MODEL_TWO_STEP`) 사용 불가. 배포 시 전략을 `TWO_STEP`으로 임시 전환 후 Migration 완료 후 복구 권장.
+
+<br>
+
+## **[3-2] 신규 전략 — FTS_MV_RANKED**
+
+### 전략 등록
+
+```java
+public enum SearchQueryStrategy {
+    ONE_STEP, TWO_STEP, JOIN_AGGREGATE,
+    HYBRID_SPLIT_CANDIDATES, GEO_FIRST_HYBRID,
+    READ_MODEL_TWO_STEP, MV_SINGLE_PASS,
+    FTS_MV_RANKED  // 신규
+}
+```
+
+### 스코어링 공식 비교
+
+**기존 MV_SINGLE_PASS**:
+```
+total_score = name_exact * 100 + similarity * 30 + distance_weight * 50
+```
+
+**신규 FTS_MV_RANKED**:
+```
+total_score =
+    name_exact      * 100.0   -- 이름 정확 매칭 보너스
+  + similarity      *  30.0   -- pg_trgm trigram 유사도 (0~1)
+  + fts_rank        *  25.0   -- ts_rank_cd FTS 관련도 (0~1 근사)
+  + category_match  *  15.0   -- 카테고리 정확 매칭 (기존 미반영 → 신규 반영)
+  + address_match   *   5.0   -- 주소 포함 매칭 (기존 미반영 → 신규 반영)
+  + distance_weight *  50.0   -- 거리 가중치 (반경 내 거리 기반)
+-- 이론적 최대값: 225 (위치 있음) / 175 (위치 없음)
+```
+
+**변경 포인트**: `category_match(15)`, `address_match(5)`는 v1에서 SELECT에는 반환했으나 `total_score`에 반영하지 않았다. v2에서 이를 스코어에 포함해 카테고리 키워드 검색("치킨" 카테고리 검색) 시 올바르게 상위 노출된다.
+
+### SQL 구조
+
+```sql
+WITH candidates AS (
+    SELECT
+        mv.restaurant_id,
+        mv.updated_at,
+        CASE WHEN mv.name_lower = :kw THEN 1 ELSE 0 END                  AS name_exact,
+        similarity(mv.name_lower, :kw)::double precision                  AS name_similarity,
+        ts_rank_cd(mv.search_vector, plainto_tsquery('simple', :kw))
+            ::double precision                                             AS fts_rank,
+        <distance_expr>                                                    AS distance_meters,
+        CASE WHEN mv.category_names @> ARRAY[:kw]::text[] THEN 1 ELSE 0 END AS category_match,
+        CASE WHEN mv.addr_lower LIKE '%' || :kw || '%' THEN 1 ELSE 0 END    AS address_match,
+        (
+            CASE WHEN mv.name_lower = :kw THEN 1 ELSE 0 END * 100.0
+            + similarity(mv.name_lower, :kw)::double precision * 30.0
+            + ts_rank_cd(mv.search_vector, plainto_tsquery('simple', :kw))
+                ::double precision * 25.0
+            + CASE WHEN mv.category_names @> ARRAY[:kw]::text[] THEN 1 ELSE 0 END * 15.0
+            + CASE WHEN mv.addr_lower LIKE '%' || :kw || '%' THEN 1 ELSE 0 END * 5.0
+            + <distance_score>
+        ) AS total_score
+    FROM restaurant_search_mv mv
+    WHERE mv.deleted_at IS NULL
+      <geo_filter>
+      AND (
+            mv.name_lower LIKE '%' || :kw || '%'
+            OR mv.name_lower % :kw
+            OR mv.search_vector @@ plainto_tsquery('simple', :kw)  -- FTS 조건 추가
+            OR mv.category_names @> ARRAY[:kw]::text[]
+          )
+    ORDER BY total_score DESC, mv.updated_at DESC, mv.restaurant_id DESC
+    LIMIT :text_candidate_limit
+)
+SELECT restaurant_id, name_exact, name_similarity, fts_rank,
+       distance_meters, category_match, address_match
+FROM candidates
+WHERE (
+    CAST(:cursor_score AS double precision) IS NULL
+    OR total_score < CAST(:cursor_score AS double precision)
+    OR (total_score = CAST(:cursor_score AS double precision)
+        AND updated_at < CAST(:cursor_updated_at AS timestamptz))
+    OR (total_score = CAST(:cursor_score AS double precision)
+        AND updated_at = CAST(:cursor_updated_at AS timestamptz)
+        AND restaurant_id < CAST(:cursor_id AS bigint))
+)
+ORDER BY total_score DESC, updated_at DESC, restaurant_id DESC
+LIMIT :size
+```
+
+> **주의**: cursor 파라미터에 `CAST`가 필수다. PostgreSQL은 `null IS NULL` 패턴에서 첫 번째 파라미터 참조 시 타입을 추론하는데, `IS NULL` 단독으로는 타입 정보가 없어 `42P18: could not determine data type of parameter $N` 에러가 발생한다. 자세한 내용은 [트러블슈팅 문서]([Troubleshooting]-검색-500-PostgreSQL-NULL-커서-파라미터-타입-추론-실패) 참고.
+
+**`plainto_tsquery` 선택 이유**:
+- `to_tsquery`는 `&`, `|`, `!` 연산자를 직접 써야 하며, 사용자 입력의 특수문자에 취약
+- `plainto_tsquery`는 입력을 AND로 결합하고 특수문자를 안전하게 처리 → 사용자 입력에 적합
+
+<br>
+
+## **[3-3] DTO 변경 — ftsRank 필드 추가**
+
+### SearchCursor.java
+
+```java
+public record SearchCursor(
+    Integer nameExact,
+    Double nameSimilarity,
+    Double ftsRank,          // 신규 — legacy 전략은 null
+    Double distanceMeters,
+    Integer categoryMatch,
+    Integer addressMatch,
+    Instant updatedAt,
+    Long id) {}
+```
+
+### SearchRestaurantCursorRow.java
+
+```java
+public record SearchRestaurantCursorRow(
+    Restaurant restaurant,
+    Integer nameExact,
+    Double nameSimilarity,
+    Double ftsRank,          // 신규
+    Double distanceMeters,
+    Integer categoryMatch,
+    Integer addressMatch) {}
+```
+
+**하위 호환성**: 기존 전략(ONE_STEP~MV_SINGLE_PASS)은 `ftsRank=null`로 반환. `executeNativeStrategy()`에서 `null` 고정 삽입. QueryDSL 전략에서는 `Expressions.nullExpression(Double.class)` 사용. 기존 `cursorScore()` 메서드는 변경하지 않고 FTS 전략 전용 `cursorScoreFts()`를 별도 정의.
+
+<br>
+
+## **[3-4] 첫 페이지 캐시**
+
+**파일**: `SearchDataService.java`
+
+```java
+@Cacheable(
+    cacheNames = "search-restaurant-first-page",
+    key = "T(String).format('%s_%.2f_%.2f_%.0f',
+           #keyword,
+           #latitude  != null ? #latitude  : 0.0,
+           #longitude != null ? #longitude : 0.0,
+           #radiusMeters != null ? #radiusMeters : 0.0)",
+    condition = "#cursorToken == null"
+)
+@Transactional(readOnly = true)
+public RestaurantPageData fetchRestaurants(
+        String keyword, String cursorToken, int pageSize,
+        Double latitude, Double longitude, Double radiusMeters) { ... }
+```
+
+**설정** (`application.yml`):
+
+```yaml
+tasteam:
+  local-cache:
+    ttl:
+      search-restaurant-first-page:
+        ttl: 5m
+```
+
+**적용 범위**: `cursorToken == null`인 첫 페이지 요청만 캐싱. 페이지네이션(2페이지 이상)은 캐시 무효 → 동적 커서 계산 유지.
+
+**캐시 키 구성**: `{keyword}_{lat:.2f}_{lon:.2f}_{radius:.0f}` — 위치가 없을 때 `0.00_0.00_0`으로 처리.
+
+<br>
+
+## **[3-5] MV 자동 갱신 스케줄러**
+
+**파일**: `SearchMvRefreshScheduler.java`
+
+```java
+@Slf4j
+@Component
+@RequiredArgsConstructor
+@ConditionalOnProperty(name = "tasteam.search.mv-refresh.enabled", havingValue = "true")
+public class SearchMvRefreshScheduler {
+
+    private final JdbcTemplate jdbcTemplate;
+
+    @Scheduled(fixedDelayString = "${tasteam.search.mv-refresh.fixed-delay:PT15M}")
+    public void refreshSearchMv() {
+        long start = System.currentTimeMillis();
+        jdbcTemplate.execute(
+            "REFRESH MATERIALIZED VIEW CONCURRENTLY public.restaurant_search_mv");
+        log.info("restaurant_search_mv refreshed in {}ms", System.currentTimeMillis() - start);
+    }
+}
+```
+
+**설정** (`application.yml`):
+
+```yaml
+tasteam:
+  search:
+    mv-refresh:
+      enabled: ${TASTEAM_SEARCH_MV_REFRESH_ENABLED:false}
+      fixed-delay: ${TASTEAM_SEARCH_MV_REFRESH_FIXED_DELAY:PT15M}
+```
+
+**`CONCURRENTLY` 동작 조건**: `idx_restaurant_search_mv_restaurant_id` UNIQUE 인덱스 필요 (Migration에서 생성). 읽기 잠금 없이 MV 갱신 가능.
+
+**기본값 `enabled=false`**: 환경 변수 `TASTEAM_SEARCH_MV_REFRESH_ENABLED=true`로 활성화. 개발/테스트 환경에서는 off.
+
+<br>
+
+## **[3-6] 전략 선택 구성**
+
+```yaml
+tasteam:
+  search:
+    query:
+      strategy: ${TASTEAM_SEARCH_QUERY_STRATEGY:FTS_MV_RANKED}
+      candidate-limit: ${TASTEAM_SEARCH_QUERY_CANDIDATE_LIMIT:200}
+```
+
+**기본 전략 변경**: v1 `TWO_STEP` → v2 `FTS_MV_RANKED`
+
+| 환경 변수 | 타입 | 기본값 | 설명 |
+|---|---|---|---|
+| `TASTEAM_SEARCH_QUERY_STRATEGY` | `SearchQueryStrategy` enum | `FTS_MV_RANKED` | 검색 전략 |
+| `TASTEAM_SEARCH_QUERY_CANDIDATE_LIMIT` | int | `200` | candidates CTE LIMIT 기준 |
+| `TASTEAM_SEARCH_MV_REFRESH_ENABLED` | boolean | `false` | MV 갱신 스케줄러 활성화 |
+| `TASTEAM_SEARCH_MV_REFRESH_FIXED_DELAY` | Duration | `PT15M` | MV 갱신 간격 |
 
 <br>
 
 ---
 
-## **[3-5] 도메인 에러 코드(공통 정의)**
+# **[4] 전략 전체 비교 (Strategy Reference)**
 
-| code | status | 의미(요약) | retryable | 비고 |
-|---|---:|---|---|---|
-| `INVALID_REQUEST` | 400 | validation 실패 | no | errors[] 포함 |
-| `UNAUTHORIZED` | 401 | 인증 실패 | no | bearer token invalid |
-| `TOO_MANY_REQUESTS` | 429 | rate limit 초과 | yes | backoff + 지수 재시도 |
-| `RECENT_SEARCH_NOT_FOUND` | 404 | 최근 검색어 없음 | no | 삭제 대상 없음/본인 아님 |
-| `INTERNAL_SERVER_ERROR` | 500 | 검색 처리 실패 | yes | alert/지표 |
+v2 기준 8개 전략 전체 비교표:
 
-<br>
+| 전략 | 데이터 소스 | 구조 | FTS | category/address in score | JIT Functions | 권장 상황 |
+|---|---|---|---|---|---|---|
+| `ONE_STEP` | restaurant 테이블 | QueryDSL 단일 | ❌ | ❌ | N/A | 소규모, 단순 |
+| `TWO_STEP` | restaurant 테이블 | QueryDSL 2단계 | ❌ | ❌ | N/A | JIT off 환경 |
+| `JOIN_AGGREGATE` | restaurant 테이블 | QueryDSL LEFT JOIN | ❌ | ❌ | N/A | 카테고리 우선 |
+| `HYBRID_SPLIT_CANDIDATES` | restaurant 테이블 | 4 CTE UNION + INTERSECT | ❌ | ❌ | ~81 | 미권장 |
+| `GEO_FIRST_HYBRID` | restaurant 테이블 | GIS 우선 + text filter | ❌ | ❌ | ~46 | 협소 반경 |
+| `READ_MODEL_TWO_STEP` | MV | 4 CTE UNION | ❌ | ❌ | ~60 | 중간 규모 |
+| `MV_SINGLE_PASS` | MV | 단일 CTE, scoring 선계산 | ❌ | ❌ | ~12 | 위치 검색 (v1 최적) |
+| **`FTS_MV_RANKED`** | **MV** | **단일 CTE + FTS** | **✅** | **✅** | **~12** | **기본값 (v2 권장)** |
 
----
+**FTS_MV_RANKED vs MV_SINGLE_PASS 차이점**:
 
-## **[3-6] 기술 스택 (Technology Stack)**
-
-- **Backend:** Spring Boot 3, WebFlux (non-blocking search)
-- **Search Index:** PostgreSQL + PostGIS, Elasticsearch/Kafka는 확장 항목
-- **Cache:** Redis(검색어 결과 캐시)
-- **Infra:** AWS
-- **External/Async:** Search Indexer Worker(예: Kafka → Elasticsearch)
-
-<br>
-
----
-
-# **[4] 이외 고려사항들 (Other Considerations)**
-
-## **[4-1] 고려사항 체크리스트(성능/외부연동/정합성/보안)**
-
-- **성능:**
-  - cursor 기반 pagination 적용(`size` 기본 10, 최대 100).
-  - 트렌딩 키워드 프리웜 캐시 및 GIST 인덱스, `search_index` read replica 고려.
-- **데이터 정합성:**
-  - search_index는 batch/stream으로 갱신하며, 자료 부족 시 DB fallback 정책을 유지한다.
-  - 최근 검색어는 best effort upsert로 처리하고 검색 응답 성공을 우선한다.
-- **보안:**
-  - keyword 로그는 민감 정보 마스킹 정책을 적용한다.
-  - 회원 단위 rate limit을 적용한다.
-- **운영/관측:**
-  - 섹션 비활성화/feature flag(Hot/AI) 제공, AI 실패 시 `restaurants`만 반환하는 fallback 정책 유지.
-  - 메트릭 수집: `search.query.latency(p95)`, `search.too_many_requests`, `search.sections.empty`, `search.telemetry.events`.
-
-<br>
-
----
-
-## **[4-2] 리스크 및 대응 (Risks & Mitigations)**
-
-- **검색 실패 리스크:** external search index stale → fallback to DB queries + alert
-- **Rate limit 리스크:** burst 대처 → leaky bucket + 429 지표
-- **Sections 구성 리스크:** AI/HOT 결과 누락 → sections empty metric & dashboard
+| 항목 | MV_SINGLE_PASS | FTS_MV_RANKED |
+|---|---|---|
+| FTS WHERE 조건 | 없음 | `OR mv.search_vector @@ plainto_tsquery('simple', :kw)` 추가 |
+| fts_rank 컬럼 | 없음 | `ts_rank_cd(search_vector, query)` |
+| category 스코어 | 0 (반환만) | `* 15.0` 반영 |
+| address 스코어 | 0 (반환만) | `* 5.0` 반영 |
+| total_score 최대 | 175 | 225 |
 
 <br>
 
@@ -348,34 +374,140 @@ erDiagram
 
 # **[5] 테스트 (Testing)**
 
-- **공통 테스트 규약 링크**
-  - `<프로젝트 테스트 컨벤션/드라이버/원칙 문서 링크>`
-- **이 도메인에서 테스트해야 하는 것**
-  - 통합 검색 응답 조합(그룹/음식점/sections) 및 커서 페이징 일관성
-  - 최근 검색어 조회/삭제의 멱등성 및 soft delete 동작
-  - rate limit 적용 및 429 응답/알람 연동
-- **테스트에 필요한 준비물(추가해야 하는 것)**
-  - 테스트 데이터(fixture/seed): `member`, `member_serach_history`, `restaurant`, `group`, `image`, `restaurant_image`
-  - 테스트 더블(fake/mock/stub): Search Index Client, Cache Client
+## **[5-1] 단위 테스트 — SearchQueryRepositoryTest**
 
-<br>
+**파일**: `test/.../SearchQueryRepositoryTest.java`
+**어노테이션**: `@RepositoryJpaTest`
 
----
+검증 항목:
+- 이름 조건 + 거리 조건 + 스코어 정렬이 계약 SQL 결과와 일치
+- 삭제된 식당(`deleted_at IS NOT NULL`) 결과 제외
+- 반경 외 식당 결과 제외
 
-# **[6] 함께 논의하고 싶은 내용 (Open Questions)**
+## **[5-2] 성능 벤치마크 — SearchStrategyBenchmarkTest**
 
-1. sections(`HOT`, `AI_RECOMMEND`, `SPONSORED`)을 어디서/어떤 기준으로 생성할까? (Owner: @Backend+PM, Due: TBD)  
-2. Cursor 포맷(base64(`updated_at|entityId`) vs plain) 중 어느 쪽을 고정할까? (Owner: @Backend, Due: TBD)  
-3. Search index 주기: 실시간(event-driven) vs 일괄(batch) 업데이트 중 무엇을 채택할까? (Owner: @Backend+Infra, Due: TBD)  
-4. 검색 telemetry(쿼리/클릭)를 어느 저장소에 얼마나 보관하고, personalization/자동완성/sections 학습에 어떻게 연결할까? (Owner: @Backend+Data, Due: TBD)
+**파일**: `test/.../SearchStrategyBenchmarkTest.java`
+**어노테이션**: `@PerformanceTest` (SpringBootTest + Testcontainers), `@Tag("perf")`
 
-<br>
+**데이터 구성** (bulk insert 1000건):
 
----
-
-# **[7] 변경이력**
-
-| 버전 | 일자 | 작성자 | 변경 내역 | 비고 |
+| 유형 | 건수 | 이름 패턴 | 위치 | 목적 |
 |---|---|---|---|---|
-| `v1.2` | 2026.01.18 | Backend Team | 템플릿 정합성 반영(ERD/API/에러/테스트 섹션 정리) | - |
-| `v1.1` | 2026.01.15 | Backend Team | 검색 중심 스펙 정리 | - |
+| 정확 매칭 | 10 | `치킨` | 강남구 반경 내 | name_exact=1 |
+| 유사 매칭 | 50 | `치킨N` | 강남구 반경 내 | name_similarity 검증 |
+| 카테고리 후보 | 30 | `bench_pizzaN` | 강남구 반경 내 | 카테고리 무관 노이즈 |
+| 무관 | 910 | `bench_otherN` | 부산 해운대 | 반경 외 노이즈 |
+
+**측정 항목**:
+- warmup 5회 → 측정 50회
+- avg / p95 / p99 레이턴시 (ms)
+- 결과 비어있지 않음 검증
+- 상위 5개 ID 로깅 (전략 간 일관성 육안 비교)
+
+**실행 대상 전략**: `TWO_STEP`, `MV_SINGLE_PASS`, `FTS_MV_RANKED`
+
+**실행 명령**:
+
+```bash
+./gradlew test --tests SearchStrategyBenchmarkTest
+```
+
+또는 태그 기반:
+
+```bash
+./gradlew test -Pgroups=perf
+```
+
+<br>
+
+---
+
+# **[6] 검증 체크리스트 (Verification Checklist)**
+
+| 항목 | 검증 방법 | 기대 결과 |
+|---|---|---|
+| Migration 적용 | `SELECT search_vector FROM restaurant_search_mv LIMIT 1` | `search_vector` 컬럼 존재 |
+| FTS 인덱스 동작 | `EXPLAIN ANALYZE SELECT ... WHERE search_vector @@ plainto_tsquery('simple', '치킨')` | `Bitmap Index Scan on idx_restaurant_search_mv_fts_active` |
+| 전략 전환 | `application.yml strategy: FTS_MV_RANKED` → 검색 API 호출 | 결과 정상 반환 |
+| **첫 페이지 500 없음** | cursor 없이 `GET /api/v1/search?keyword=test&latitude=37.5&longitude=126.9&radiusKm=1` | **200 응답**, 500 에러 없음 |
+| 스코어링 | 정확 매칭 식당(`name='치킨'`)이 유사 매칭보다 상위 노출 | `name_exact=1` 결과가 1위 |
+| 첫 페이지 캐시 | 동일 keyword 2회 요청 → `LOCAL_CACHE_CAFFEINE_RECORD_STATS=true` 후 캐시 hit 확인 | `hitCount` 증가 |
+| MV 갱신 | `TASTEAM_SEARCH_MV_REFRESH_ENABLED=true` 설정 → 15분 주기 갱신 | 로그 `restaurant_search_mv refreshed in Nms` |
+| 하위 호환 | `strategy: TWO_STEP`으로 롤백 → 검색 정상 동작 | ftsRank=null 커서 처리 정상 |
+
+<br>
+
+---
+
+# **[7] 운영 고려사항 (Operations)**
+
+## **[7-1] MV 갱신 정책**
+
+- 기본 비활성화 (`enabled=false`) — 프로덕션 활성화 시 `TASTEAM_SEARCH_MV_REFRESH_ENABLED=true`
+- `CONCURRENTLY` 갱신은 읽기 잠금 없이 동작하나 추가 I/O 발생
+- 갱신 주기(`PT15M`)는 restaurant 수정 빈도와 검색 결과 신선도 요구사항에 따라 조정
+
+## **[7-2] 배포 시 Migration 주의**
+
+MV DROP/RECREATE가 포함된 Migration 적용 중에는 MV 기반 전략이 동작하지 않는다.
+배포 절차:
+1. 환경 변수 `TASTEAM_SEARCH_QUERY_STRATEGY=TWO_STEP`으로 변경 (롤백 대비)
+2. Flyway Migration 실행 (`V202603131200__...`)
+3. MV 재생성 완료 확인
+4. 환경 변수 `TASTEAM_SEARCH_QUERY_STRATEGY=FTS_MV_RANKED`로 복구
+
+## **[7-3] 캐시 무효화**
+
+Caffeine 캐시는 TTL 기반(5분)으로 자동 만료된다. 수동 무효화가 필요한 경우:
+- 서버 재시작
+- 또는 Actuator 캐시 evict 엔드포인트 활용 (설정 필요)
+
+## **[7-4] native query null 파라미터 주의사항**
+
+native SQL에서 `cursor == null` 시 파라미터가 null로 바인딩된다. PostgreSQL은 `IS NULL` 단독 절에서 파라미터 타입을 추론하지 못해 `42P18` 에러가 발생한다.
+
+**규칙**: null이 될 수 있는 파라미터는 항상 `CAST` 명시:
+
+```sql
+-- ❌ 금지 — null 바인딩 시 42P18 에러
+:cursor_score IS NULL OR total_score < :cursor_score
+
+-- ✅ 필수 — CAST로 타입 명시
+CAST(:cursor_score AS double precision) IS NULL
+OR total_score < CAST(:cursor_score AS double precision)
+```
+
+참고: [트러블슈팅 문서]([Troubleshooting]-검색-500-PostgreSQL-NULL-커서-파라미터-타입-추론-실패)
+
+## **[7-5] 모니터링**
+
+| 지표 | 확인 방법 | 임계값 |
+|---|---|---|
+| 검색 p95 레이턴시 | Grafana / AOP `service-performance` 로그 | < 150ms |
+| 캐시 hit rate | `LOCAL_CACHE_CAFFEINE_RECORD_STATS=true` → `/actuator/caches` | > 50% (인기 검색어) |
+| MV 갱신 시간 | `restaurant_search_mv refreshed in Nms` 로그 | < 1000ms |
+| FTS 인덱스 사용 여부 | slow query 모니터링 + EXPLAIN | Seq Scan 없이 GIN 사용 |
+
+<br>
+
+---
+
+# **[8] 남은 과제 (Open Items)**
+
+1. **100K 데이터 FTS_MV_RANKED EXPLAIN 재검증** — 10K 기준 벤치마크는 완료. 대규모 데이터에서 `plainto_tsquery` + GIN 인덱스 효율 검증 필요
+2. **location OFF FTS OR 조건 최적화** — FTS 조건 추가 후에도 `OR` 구조로 인해 GIN BitmapOr 미결합 가능. `UNION ALL` 분리 전략 탐색
+3. **캐시 조건 확장** — 현재 첫 페이지만 캐시. pageSize별 캐시 키 확장 검토
+4. **MV 갱신 이벤트 드리븐 전환** — 현재 스케줄 기반. restaurant 변경 이벤트 수신 시 즉시 갱신으로 전환 검토
+
+<br>
+
+---
+
+# **[9] 변경이력**
+
+| 버전 | 일자 | 작성자 | 변경 내역 |
+|---|---|---|---|
+| `v2.1` | 2026.03.13 | Backend Team | native query NULL 커서 파라미터 CAST 수정 (42P18 첫 페이지 500 수정) — 5개 SQL 빌더 전체 적용 |
+| `v2.0` | 2026.03.13 | Backend Team | FTS tsvector 도입, FTS_MV_RANKED 전략 추가, 스코어링 완전성 개선, MV 자동 갱신 스케줄러, 첫 페이지 Caffeine 캐시 |
+| `v1.2` | 2026.01.18 | Backend Team | 템플릿 정합성 반영 (ERD/API/에러/테스트 섹션 정리) |
+| `v1.1` | 2026.01.15 | Backend Team | 검색 중심 스펙 정리 |
