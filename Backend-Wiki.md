@@ -66,6 +66,7 @@
 | [식별번호](링크) | 트러블 슈팅 문서 제목 | 날짜 | 책임자 |
 |---|---|---|---|
 | [SQ-012-01](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EA%B2%80%EC%83%89-500-PostgreSQL-NULL-%EC%BB%A4%EC%84%9C-%ED%8C%8C%EB%9D%BC%EB%AF%B8%ED%84%B0-%ED%83%80%EC%9E%85-%EC%B6%94%EB%A1%A0-%EC%8B%A4%ED%8C%A8) | 검색 500 - PostgreSQL NULL 커서 파라미터 타입 추론 실패 | 2026-03-13 | Devon.woo<br>@ImGdevel |
+| [CH-004-01](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EC%B1%84%ED%8C%85-chat_message-PK-%EC%A4%91%EB%B3%B5-%EC%8B%9C%ED%80%80%EC%8A%A4-%EB%B6%88%EC%9D%BC%EC%B9%98-%EB%B3%B5%EA%B5%AC) | 채팅 chat_message PK 중복 시퀀스 불일치 복구 | 2026-03-14 | Devon.woo<br>@ImGdevel |
 | [CH-001-01](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EC%B1%84%ED%8C%85-%EA%B5%AC%EB%8F%85-%EC%8A%A4%EB%A0%88%EB%93%9C-OOM-%EB%B3%B5%EA%B5%AC) | 채팅 구독 스레드 OOM 복구 | 2026-03-08 | Devon.woo<br>@ImGdevel |
 | [TS-001-01](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EB%B9%84%EB%8F%99%EA%B8%B0-%ED%85%8C%EC%8A%A4%ED%8A%B8-%EB%AF%B8%EC%BB%A4%EB%B0%8B-%EB%8D%B0%EC%9D%B4%ED%84%B0-%EC%A1%B0%ED%9A%8C-%EB%AC%B8%EC%A0%9C) | 비동기 테스트 미커밋 데이터 조회 문제 | 2026-03-08 | Devon.woo<br>@ImGdevel |
 | [SQ-001-01](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EA%B2%80%EC%83%89-API-%EC%B5%9C%EC%A0%81%ED%99%94-%EC%9D%B4%EC%8A%88-%EC%A0%95%EB%A6%AC) | 검색 API 최적화 이슈 정리 | 2026-03-08 | Devon.woo<br>@ImGdevel |
