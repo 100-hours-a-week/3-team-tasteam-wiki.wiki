@@ -5,7 +5,7 @@
 | 책임자 | Devon.woo(@ImGdevel) |
 | 최초 작성일 | 2026.02.10 |
 | 최종 수정일 | 2026.03.14 |
-| 문서 버전 | v1.3 |
+| 문서 버전 | v1.4 |
 
 <br>
 
@@ -14,6 +14,10 @@
 <br>
 
 ## 트러블슈팅 문서 목록
+
+### 메인 섹션 캐시 정교화 및 고도화 Round 3 [링크](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EB%A9%94%EC%9D%B8-%EC%BA%90%EC%8B%9C-%EC%A0%95%EA%B5%90%ED%99%94-%EB%B0%8F-%EA%B3%A0%EB%8F%84%ED%99%94-Round-3)
+- Geo 캐시 키 셀 크기 과대(11km), geo hit 후에도 매 요청 ST_Distance 실행, TTL 5m 동시 만료 문제를 각각 111m 셀 truncation·restaurant-location 좌표 캐시+Haversine·JitterExpiry로 해결한 문서.
+- 책임자: Devon.woo(@ImGdevel) (2026-03-14)
 
 ### 검색 500 - PostgreSQL NULL 커서 파라미터 타입 추론 실패 [링크](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EA%B2%80%EC%83%89-500-PostgreSQL-NULL-%EC%BB%A4%EC%84%9C-%ED%8C%8C%EB%9D%BC%EB%AF%B8%ED%84%B0-%ED%83%80%EC%9E%85-%EC%B6%94%EB%A1%A0-%EC%8B%A4%ED%8C%A8)
 - `cursor`가 없는 첫 페이지 요청에서 PostgreSQL `42P18`로 500이 발생하던 문제를 native SQL `CAST`로 해결한 문서.
@@ -169,5 +173,7 @@
 
 | 버전 | 일자 | 작성자 | 변경 내역 | 비고 |
 |---|---|---|---|---|
+| v1.4 | 2026.03.14 | Devon.woo - BE | 메인 섹션 캐시 정교화 Round 3 문서 추가 | - |
+| v1.3 | 2026.03.14 | Devon.woo - BE | 메인 API 성능 최적화 Round 2 문서 추가 | - |
 | v1.2 | 2026.03.14 | Devon.woo - BE | 검색 500 NULL 커서 파라미터 타입 추론 실패 문서 추가 | - |
 | v1.1 | 2026.02.10 | Devon.woo - BE | 문서 템플릿(헤더/하단) 반영 및 제목 간소화 | - |
