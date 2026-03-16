@@ -136,8 +136,6 @@
 ## 배포 환경 및 CI/CD 파이프라인
 
 - [배포 (Docker, ECR, CodeDeploy, CI-CD)](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%EB%B0%B0%ED%8F%AC-%28Docker%2C-ECR%2C-CodeDeploy%2C-CI-CD%29)
-- [CI (지속적 통합) 파이프라인 구축 설계](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/CI%28%EC%A7%80%EC%86%8D%EC%A0%81-%ED%86%B5%ED%95%A9%29-%ED%8C%8C%EC%9D%B4%ED%94%84%EB%9D%BC%EC%9D%B8-%EA%B5%AC%EC%B6%95-%EC%84%A4%EA%B3%84)
-- [CD (지속적 배포) 파이프라인 구축 설계](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/CD%28%EC%A7%80%EC%86%8D%EC%A0%81-%EB%B0%B0%ED%8F%AC%29-%ED%8C%8C%EC%9D%B4%ED%94%84%EB%9D%BC%EC%9D%B8-%EA%B5%AC%EC%B6%95-%EC%84%A4%EA%B3%84)
 - [현재 상태 기준 배포 운영 런북](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%ED%98%84%EC%9E%AC-%EC%83%81%ED%83%9C-%EA%B8%B0%EC%A4%80-%EB%B0%B0%ED%8F%AC-%EC%9A%B4%EC%98%81-%EB%9F%B0%EB%B6%81)
 
 <br />
@@ -166,30 +164,13 @@
 - `ci-quick-check`: feature/hotfix 브랜치에서 `build -x test` 중심 빠른 검증
 - `ci-cd-full`: PR 기준 테스트 + SpotBugs 보안 분석 + 리포트 아티팩트 업로드
 - `security-daily`: CodeQL 정기 보안 스캔
-
-### 연관 문서
-
-- [Code 스타일 컨벤션](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE%5D-Code-%EC%8A%A4%ED%83%80%EC%9D%BC-%EC%BB%A8%EB%B2%A4%EC%85%98)
-- [도메인 계약 테스트 컨벤션](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE%5D-%EB%8F%84%EB%A9%94%EC%9D%B8-%EA%B3%84%EC%95%BD-%ED%85%8C%EC%8A%A4%ED%8A%B8-%EC%BB%A8%EB%B2%A4%EC%85%98)
-- [Repository 테스트 컨벤션](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE%5D-Repository-%ED%85%8C%EC%8A%A4%ED%8A%B8-%EC%BB%A8%EB%B2%A4%EC%85%98)
-- [테스트 픽스처 컨벤션](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE%5D-%ED%85%8C%EC%8A%A4%ED%8A%B8
 <br />
 
 ## 컨벤션 룰
 
-### 코드 스타일
-
 - [Code 스타일 컨벤션](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE%5D-Code-%EC%8A%A4%ED%83%80%EC%9D%BC-%EC%BB%A8%EB%B2%A4%EC%85%98)
-
-### Git/브랜치
-
 - [Common 커밋 · 브랜치 컨벤션](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BCommon%5D-%EC%BB%A4%EB%B0%8B-%C2%B7-%EB%B8%8C%EB%9E%9C%EC%B9%98-%EC%BB%A8%EB%B2%A4%EC%85%98)
-
-### 테스트 컨벤션
-
-- [도메인 계약 테스트 컨벤션](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE%5D-%EB%8F%84%EB%A9%94%EC%9D%B8-%EA%B3%84%EC%95%BD-%ED%85%8C%EC%8A%A4%ED%8A%B8-%EC%BB%A8%EB%B2%A4%EC%85%98)
-- [Repository 테스트 컨벤션](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE%5D-Repository-%ED%85%8C%EC%8A%A4%ED%8A%B8-%EC%BB%A8%EB%B2%A4%EC%85%98)
-- [테스트 픽스처 컨벤션](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE%5D-%ED%85%8C%EC%8A%A4%ED%8A%B8-%ED%94%BD%EC%8A%A4%EC%B2%98-%EC%BB%A8%EB%B2%A4%EC%85%98)
+- [테스트 컨벤션 맵]([BE]-테스트-컨벤션-맵)
 
 <br />
 
