@@ -207,17 +207,17 @@
 
 ### SQL Init 데이터 유실 트러블 슈팅 [링크]([Troubleshooting]-SQL-Init-데이터-유실-트러블-슈팅)
 - SQL Init 과정에서 초기 데이터가 유실되던 문제 정리
-- 책임자: Devon.woo(@ImGdevel), jian
+- 책임자: jian
 - 작성일: 2026.01.30
 
 ### Swagger UI 로그인 리다이렉트 트러블 슈팅 [링크]([Troubleshooting]-Swagger-UI-로그인-리다이렉트-트러블-슈팅)
 - Swagger UI 로그인 후 리다이렉트가 어긋나던 문제 정리
-- 책임자: Devon.woo(@ImGdevel), jian
+- 책임자: jian
 - 작성일: 2026.01.24
 
 ### BigDecimal 정밀도/스케일 트러블슈팅 [링크]([Troubleshooting]-BigDecimal-정밀도-스케일-트러블-슈팅)
 - BigDecimal 정밀도와 스케일 불일치 문제 정리
-- 책임자: Devon.woo(@ImGdevel), jian
+- 책임자: jian
 - 작성일: 2026.01.22
 
 ### PostGIS 확장 + 검색 테이블 세팅 [링크]([Troubleshooting]-PostGIS-확장-검색-테이블-세팅)
