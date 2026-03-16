@@ -222,7 +222,7 @@
 
 ### PostGIS 확장 + 검색 테이블 세팅 [링크]([Troubleshooting]-PostGIS-확장-검색-테이블-세팅)
 - PostGIS 확장과 검색 테이블 초기 세팅 정리
-- 책임자: Devon.woo(@ImGdevel), jian
+- 책임자: jian
 - 작성일: 2026.01.22
 
 ### OAuth2 인증 요청 쿠키 역직렬화 실패 [링크]([Troubleshooting]-OAuth2-인증-요청-쿠키-역직렬화-실패)
