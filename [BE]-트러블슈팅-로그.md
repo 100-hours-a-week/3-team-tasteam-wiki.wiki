@@ -5,7 +5,7 @@
 | 책임자 | Devon.woo(@ImGdevel) |
 | 최초 작성일 | 2026.02.10 |
 | 최종 수정일 | 2026.03.16 |
-| 문서 버전 | v1.12 |
+| 문서 버전 | v1.13 |
 
 <br>
 
@@ -27,6 +27,11 @@
 
 ### 메인 API 성능 최적화 로그 Round 2 [링크](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EB%A9%94%EC%9D%B8-API-%EC%84%B1%EB%8A%A5-%EC%B5%9C%EC%A0%81%ED%99%94-Round-2)
 - idle 커넥션, AI 섹션 동기 실행, `group_member` 인덱스, 반경 확장 쿼리까지 묶어서 2차 구조 개선 정리
+- 책임자: Devon.woo(@ImGdevel)
+- 작성일: 2026.03.14
+
+### 채팅 chat_message PK 중복 시퀀스 불일치 복구 [링크](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EC%B1%84%ED%8C%85-chat_message-PK-%EC%A4%91%EB%B3%B5-%EC%8B%9C%ED%80%80%EC%8A%A4-%EB%B6%88%EC%9D%BC%EC%B9%98-%EB%B3%B5%EA%B5%AC)
+- `chat_message.id` 기본 시퀀스와 JPA 시퀀스가 갈라져 duplicate key가 나던 문제를 복구 절차와 함께 정리
 - 책임자: Devon.woo(@ImGdevel)
 - 작성일: 2026.03.14
 
@@ -124,6 +129,21 @@
 - 좋아요 동시성 처리와 타임스탬프 정합성 이슈 해결
 - 책임자: Devon.woo(@ImGdevel)
 - 작성일: 2026.03.02
+
+### Spring 테스트 컨텍스트 최적화 [링크](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-Spring-%ED%85%8C%EC%8A%A4%ED%8A%B8-%EC%BB%A8%ED%85%8D%EC%8A%A4%ED%8A%B8-%EC%B5%9C%EC%A0%81%ED%99%94)
+- 테스트 전체 실행 시간을 줄이기 위해 로깅 설정, `@MockBean` 범위, Testcontainers 재사용을 정리한 최적화 기록
+- 책임자: Devon.woo(@ImGdevel)
+- 작성일: 2026.03.01
+
+### Instant to PostgreSQL TIMESTAMPTZ 타입 캐스팅 오류 [링크](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-Instant-to-PostgreSQL-TIMESTAMPTZ-%ED%83%80%EC%9E%85-%EC%BA%90%EC%8A%A4%ED%8C%85-%EC%98%A4%EB%A5%98)
+- 사용자 활동 이벤트 저장 시 `Instant` 파라미터가 `TIMESTAMPTZ`로 캐스팅되지 않던 JDBC 바인딩 문제 정리
+- 책임자: Devon.woo(@ImGdevel)
+- 작성일: 2026.02.28
+
+### Presigned GET URL 캐싱 불가 문제 분석 및 서버 측 캐싱 개선 [링크](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-Presigned-GET-URL-%EC%BA%90%EC%8B%B1-%EB%B6%88%EA%B0%80-%EB%AC%B8%EC%A0%9C-%EB%B6%84%EC%84%9D-%EB%B0%8F-%EC%84%9C%EB%B2%84-%EC%B8%A1-%EC%BA%90%EC%8B%B1-%EA%B0%9C%EC%84%A0)
+- presigned URL이 매 요청마다 새로 발급돼 브라우저와 CDN 캐시가 무력화되던 문제를 서버 캐시로 완화한 기록
+- 책임자: Devon.woo(@ImGdevel)
+- 작성일: 2026.02.28
 
 ### 채팅 프로필 이미지/이미지 메시지 URL 만료 이슈 [링크](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EC%B1%84%ED%8C%85-%ED%94%84%EB%A1%9C%ED%95%84-%EC%9D%B4%EB%AF%B8%EC%A7%80-%EC%9D%B4%EB%AF%B8%EC%A7%80-%EB%A9%94%EC%8B%9C%EC%A7%80-URL-%EB%A7%8C%EB%A3%8C-%EC%9D%B4%EC%8A%88)
 - 채팅 재진입 시 프로필 이미지와 이미지 메시지 URL이 만료되어 깨지던 문제 정리
@@ -278,6 +298,7 @@
 
 | 버전 | 일자 | 작성자 | 변경 내역 | 비고 |
 |---|---|---|---|---|
+| v1.13 | 2026.03.16 | Devon.woo - BE | 로그 인덱스에 누락돼 있던 기존 BE 트러블슈팅 4건 링크 보강 | - |
 | v1.12 | 2026.03.16 | Devon.woo - BE | 알림 아웃박스 / Spring 테스트 컨텍스트 문서 추가 및 핵심 4건 본문 확장 반영 | - |
 | v1.11 | 2026.03.16 | Devon.woo - BE | docs 기준 최신 트러블슈팅 6건 위키 반영(검색/캐시/Redis 종료/ES 모듈 이슈) | - |
 | v1.10 | 2026.03.16 | Devon.woo - BE | 문서 헤더/목록 정리와 v1.10 표기 정합성 반영 | - |
