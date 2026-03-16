@@ -5,7 +5,7 @@
 | 책임자 | Devon.woo(@ImGdevel) |
 | 최초 작성일 | 2026.02.10 |
 | 최종 수정일 | 2026.03.16 |
-| 문서 버전 | v1.9 |
+| 문서 버전 | v1.11 |
 
 <br>
 
@@ -20,15 +20,45 @@
 - 책임자: Devon.woo(@ImGdevel)
 - 작성일: 2026.03.14
 
+### 메인 API 성능 최적화 로그 Round 2 [링크](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EB%A9%94%EC%9D%B8-API-%EC%84%B1%EB%8A%A5-%EC%B5%9C%EC%A0%81%ED%99%94-Round-2)
+- 1차 최적화 이후 남아 있던 홈·AI 추천 지연 원인을 추가로 추적하고 커넥션, 인덱스, 반경 확장 쿼리를 개선
+- 책임자: Devon.woo(@ImGdevel)
+- 작성일: 2026.03.14
+
+### LettuceConnectionFactory is STOPPING 오류 [링크]([Troubleshooting]-LettuceConnectionFactory-is-STOPPING-오류)
+- Redis 스트림 listener 컨테이너 종료 순서 미지정으로 `STOPPING` 예외가 발생한 케이스 정리
+- 책임자: Devon.woo(@ImGdevel)
+- 작성일: 2026.03.14
+
 ### 검색 500 - PostgreSQL NULL 커서 파라미터 타입 추론 실패 [링크](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EA%B2%80%EC%83%89-500-PostgreSQL-NULL-%EC%BB%A4%EC%84%9C-%ED%8C%8C%EB%9D%BC%EB%AF%B8%ED%84%B0-%ED%83%80%EC%9E%85-%EC%B6%94%EB%A1%A0-%EC%8B%A4%ED%8C%A8)
 - 첫 페이지 요청에서 PostgreSQL `42P18` 500이 나던 문제를 native SQL `CAST`로 수정
 - 책임자: Devon.woo(@ImGdevel)
 - 작성일: 2026.03.13
 
-### 메인 API 성능 최적화 로그 Round 2 [링크](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EB%A9%94%EC%9D%B8-API-%EC%84%B1%EB%8A%A5-%EC%B5%9C%EC%A0%81%ED%99%94-Round-2)
-- 1차 최적화 이후 남아 있던 홈·AI 추천 지연 원인을 추가로 추적하고 커넥션, 인덱스, 반경 확장 쿼리를 개선
+### 검색 전략 EXPLAIN 분석 및 MV_SINGLE_PASS 설계 [링크]([Troubleshooting]-검색-전략-EXPLAIN-분석-MV-SINGLE-PASS-설계)
+- 검색 전략별 EXPLAIN 비교 후 `MV_SINGLE_PASS`의 구조적 장단점과 적용 조건 정리
 - 책임자: Devon.woo(@ImGdevel)
-- 작성일: 2026.03.14
+- 작성일: 2026.03.10
+
+### 검색 쿼리 구현본 EXPLAIN 검증 [링크]([Troubleshooting]-검색-쿼리-구현본-EXPLAIN-검증)
+- SearchQueryRepositoryImpl 기반 3개 전략(ONE_STEP/TWO_STEP/JOIN_AGGREGATE) 실행 계획 비교 정리
+- 책임자: Devon.woo(@ImGdevel)
+- 작성일: 2026.03.10
+
+### Hibernate 파생 삭제와 INSERT 순서 역전 문제 [링크]([Troubleshooting]-Hibernate-파생-삭제와-INSERT-순서-역전-문제)
+- 파생 삭제와 INSERT가 같은 flush에서 충돌해 duplicate key가 발생한 액션 큐 순서 이슈 정리
+- 책임자: Devon.woo(@ImGdevel)
+- 작성일: 2026.03.10
+
+### 어드민 SPA ES 모듈 격리로 인한 크로스 파일 참조 오류 [링크]([Troubleshooting]-어드민-SPA-ES-모듈-격리로-인한-크로스-파일-참조-오류)
+- 모듈 스코프에 따른 전역 참조 오류를 `window` 노출/호출 패턴 정리로 해결
+- 책임자: Devon.woo(@ImGdevel)
+- 작성일: 2026.03.10
+
+### Reverse Geocode 엔드포인트 성능 개선 [링크]([Troubleshooting]-Reverse-Geocode-엔드포인트-성능-개선)
+- Nominatim 동기 호출 중복과 스레드 점유를 캐시 + Virtual Thread로 개선한 내용 정리
+- 책임자: Devon.woo(@ImGdevel)
+- 작성일: 2026.03.09
 
 ### 메인 API 성능 최적화 로그 [링크](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EB%A9%94%EC%9D%B8-API-%EC%84%B1%EB%8A%A5-%EC%B5%9C%EC%A0%81%ED%99%94-%EB%A1%9C%EA%B7%B8)
 - 메인 홈·AI 추천 API 병목을 위치 해석, 리뷰 집계, 병렬화, 캐시 적용으로 줄인 과정 정리
@@ -238,6 +268,8 @@
 
 | 버전 | 일자 | 작성자 | 변경 내역 | 비고 |
 |---|---|---|---|---|
+| v1.11 | 2026.03.16 | Devon.woo - BE | docs 기준 최신 트러블슈팅 6건 위키 반영(검색/캐시/Redis 종료/ES 모듈 이슈) | - |
+| v1.10 | 2026.03.16 | Devon.woo - BE | 문서 헤더/목록 정리와 v1.10 표기 정합성 반영 | - |
 | v1.9 | 2026.03.16 | Devon.woo - BE | 아카이브 경계를 제거하고 전체 목록이 시간순으로 자연스럽게 이어지도록 정리 | - |
 | v1.8 | 2026.03.16 | Devon.woo - BE | 트러블슈팅 로그 목록 설명을 간결하게 정리하고 메타 정보를 책임자/작성일로 분리 | - |
 | v1.7 | 2026.03.16 | Devon.woo - BE | 구 버전 트러블 슈팅 기록 페이지 제거 및 참조 링크 정리 | - |
