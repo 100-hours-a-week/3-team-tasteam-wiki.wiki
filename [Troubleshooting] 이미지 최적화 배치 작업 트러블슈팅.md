@@ -248,3 +248,6 @@ S3 버전닝이 활성화되어 있으면 원본 이미지 복구 가능:
 aws s3api list-object-versions --bucket {bucket} --prefix {key}
 aws s3api get-object --bucket {bucket} --key {key} --version-id {version-id} restored.webp
 ```
+### 상위/연관 문서
+- [BE 트러블슈팅 로그]([BE]-트러블슈팅-로그)
+- [BE 트러블 슈팅 기록]([BE]-트러블-슈팅-기록)

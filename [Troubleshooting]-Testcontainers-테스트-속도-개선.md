@@ -158,3 +158,6 @@ docker rm -f $(docker ps -aq --filter "label=org.testcontainers.reused=true")
 2. 재사용 설정으로 2회차부터 크게 개선
 3. 단순 JPA 테스트는 H2로 충분
 4. 테스트 성격에 맞는 DB 전략 선택 필요
+### 상위/연관 문서
+- [BE 트러블슈팅 로그]([BE]-트러블슈팅-로그)
+- [BE 트러블 슈팅 기록]([BE]-트러블-슈팅-기록)

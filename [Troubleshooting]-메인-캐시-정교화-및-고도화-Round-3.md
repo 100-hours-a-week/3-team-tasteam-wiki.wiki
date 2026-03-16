@@ -278,3 +278,6 @@ curl "http://localhost:8080/actuator/metrics/tasteam.cache.requests?tag=cache:re
 
 # 두 번 연속 동일 위치 호출 후 Hibernate SQL 로그에서 두 번째 호출 쿼리 수 확인
 ```
+### 상위/연관 문서
+- [BE 트러블슈팅 로그]([BE]-트러블슈팅-로그)
+- [BE 트러블 슈팅 기록]([BE]-트러블-슈팅-기록)

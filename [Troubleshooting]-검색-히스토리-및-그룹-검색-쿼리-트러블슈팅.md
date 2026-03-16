@@ -596,3 +596,6 @@ public SearchResponse search(Long memberId, SearchRequest request) {
 
 - Spring Transaction Propagation: https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/tx-propagation.html
 - PostgreSQL Transaction States: https://www.postgresql.org/docs/current/tutorial-transactions.html
+### 상위/연관 문서
+- [BE 트러블슈팅 로그]([BE]-트러블슈팅-로그)
+- [BE 트러블 슈팅 기록]([BE]-트러블-슈팅-기록)

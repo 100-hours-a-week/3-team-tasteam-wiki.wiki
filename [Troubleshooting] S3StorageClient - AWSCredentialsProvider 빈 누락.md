@@ -48,3 +48,6 @@ public AmazonS3 amazonS3(StorageProperties properties, AWSCredentialsProvider cr
 
 추가로 `application.dev.yml`, `application.prod.yml`에 `tasteam.storage.type: s3`를 명시하여
 환경변수 없이도 S3 모드가 활성화되도록 수정.
+### 상위/연관 문서
+- [BE 트러블슈팅 로그]([BE]-트러블슈팅-로그)
+- [BE 트러블 슈팅 기록]([BE]-트러블-슈팅-기록)

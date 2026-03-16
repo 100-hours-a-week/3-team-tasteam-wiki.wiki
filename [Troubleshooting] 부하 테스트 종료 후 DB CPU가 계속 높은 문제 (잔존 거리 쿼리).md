@@ -68,6 +68,9 @@ WHERE datname = 'tasteam'
 - 부하 테스트 스위트 사이에 서버 종료만 보지 말고 DB active query 정리까지 체크한다.
 
 ## 관련 문서
-- [[Troubleshooting] 검색 API 병목 포인트 정리]([Troubleshooting]-검색-API-병목-포인트-정리)
-- [[Troubleshooting] 검색 API 커넥션 풀 고갈 (REQUIRES_NEW로 2배 커넥션 점유)]([Troubleshooting] 검색 API 커넥션 풀 고갈 (REQUIRES_NEW로 2배 커넥션 점유))
+- [[Troubleshooting] 검색 API 병목 포인트 정리]
+- [[Troubleshooting] 검색 API 커넥션 풀 고갈 (REQUIRES_NEW로 2배 커넥션 점유)]
 - [RDS-PostgreSQL-모니터링-장애-대응-가이드-DevOps](RDS-PostgreSQL-모니터링-장애-대응-가이드-DevOps)
+### 상위/연관 문서
+- [BE 트러블슈팅 로그]([BE]-트러블슈팅-로그)
+- [BE 트러블 슈팅 기록]([BE]-트러블-슈팅-기록)

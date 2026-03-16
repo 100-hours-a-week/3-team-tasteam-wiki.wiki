@@ -115,3 +115,6 @@ void activateById(@Param("id") Long id);
 1. `@Modifying(clearAutomatically = true)` 사용 시 영속성 컨텍스트 클리어 인지
 2. 클리어 후 기존 엔티티는 Detached 상태 - Dirty Checking 불가
 3. Detached 엔티티 수정 시 명시적 `save()` 또는 `merge()` 필요
+### 상위/연관 문서
+- [BE 트러블슈팅 로그]([BE]-트러블슈팅-로그)
+- [BE 트러블 슈팅 기록]([BE]-트러블-슈팅-기록)

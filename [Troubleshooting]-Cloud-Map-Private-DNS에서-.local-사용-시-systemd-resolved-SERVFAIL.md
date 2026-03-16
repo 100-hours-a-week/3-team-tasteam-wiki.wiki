@@ -193,3 +193,6 @@ aws --profile tasteam-v2 servicediscovery list-instances \
 - Cloud Map 자체가 고장 난 것이 아니었다
 - 앞으로는 `.local`을 피하고 `internal.tasteam` 같은 namespace를 사용한다
 - 운영 안정성은 stale IP 정리와 DNS 해석 정상 여부에 달려 있다
+### 상위/연관 문서
+- [BE 트러블슈팅 로그]([BE]-트러블슈팅-로그)
+- [BE 트러블 슈팅 기록]([BE]-트러블-슈팅-기록)

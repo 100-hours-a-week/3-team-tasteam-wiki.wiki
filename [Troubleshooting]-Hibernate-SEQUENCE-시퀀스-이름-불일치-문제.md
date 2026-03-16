@@ -220,3 +220,6 @@ ALTER DEFAULT PRIVILEGES FOR ROLE flyway_admin
 2. **Application은 DML만**: 런타임에 DDL 실행 불필요 (`ddl-auto: validate` 또는 `none`)
 3. **DEFAULT PRIVILEGES 활용**: 새로 생성되는 객체에 자동으로 권한 부여
 4. **시퀀스 USAGE 권한 필수**: `nextval()` 호출을 위해 Application 계정에 시퀀스 사용 권한 필요
+### 상위/연관 문서
+- [BE 트러블슈팅 로그]([BE]-트러블슈팅-로그)
+- [BE 트러블 슈팅 기록]([BE]-트러블-슈팅-기록)

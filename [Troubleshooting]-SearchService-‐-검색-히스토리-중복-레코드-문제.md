@@ -103,3 +103,6 @@ private void recordSearchHistory(Long memberId, String keyword) {
 
 - PostgreSQL partial index: https://www.postgresql.org/docs/current/indexes-partial.html
 - PostgreSQL UPSERT (INSERT ... ON CONFLICT): https://www.postgresql.org/docs/current/sql-insert.html
+### 상위/연관 문서
+- [BE 트러블슈팅 로그]([BE]-트러블슈팅-로그)
+- [BE 트러블 슈팅 기록]([BE]-트러블-슈팅-기록)

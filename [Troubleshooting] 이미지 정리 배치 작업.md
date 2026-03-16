@@ -186,3 +186,6 @@ WHERE status = 'PENDING' AND deleted_at IS NOT NULL;
 - [File 모듈 테크 스펙](../spec/tech/file/README.md)
 - [이미지 최적화 배치 작업](./image-optimization-batch.md)
 - [이미지 정책](../policy/image-policy.md)
+### 상위/연관 문서
+- [BE 트러블슈팅 로그]([BE]-트러블슈팅-로그)
+- [BE 트러블 슈팅 기록]([BE]-트러블-슈팅-기록)

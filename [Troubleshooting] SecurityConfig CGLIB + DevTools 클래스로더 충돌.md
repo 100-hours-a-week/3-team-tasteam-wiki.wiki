@@ -26,3 +26,6 @@ DevTools의 `RestartClassLoader`와 CGLIB의 클래스로더가 달라 필드 �
 ```
 
 `SecurityConfig`에 `@Bean` 간 상호 참조가 없으므로 CGLIB 프록시가 불필요하다.
+### 상위/연관 문서
+- [BE 트러블슈팅 로그]([BE]-트러블슈팅-로그)
+- [BE 트러블 슈팅 기록]([BE]-트러블-슈팅-기록)

@@ -295,3 +295,6 @@ spring:
 - [PostgreSQL JDBC Types](https://jdbc.postgresql.org/documentation/head/java8-date-time.html)
 - [Java Time API Best Practices](https://docs.oracle.com/javase/tutorial/datetime/)
 - Spring Data JDBC Reference Documentation
+### 상위/연관 문서
+- [BE 트러블슈팅 로그]([BE]-트러블슈팅-로그)
+- [BE 트러블 슈팅 기록]([BE]-트러블-슈팅-기록)

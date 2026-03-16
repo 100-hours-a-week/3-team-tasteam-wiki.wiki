@@ -23,3 +23,6 @@
 - FE는 `injectManifest` 기반 SW를 쓴다.
 - 앱 셸과 업데이트 정책은 [[FE]-PWA-설정과-캐시-정책]([FE]-PWA-설정과-캐시-정책)을 같이 본다.
 - 서버는 `index.html`, `sw.js`, `manifest.webmanifest`를 `no-store` 기준으로 관리해야 한다.
+### 상위/연관 문서
+- [BE 트러블슈팅 로그]([BE]-트러블슈팅-로그)
+- [BE 트러블 슈팅 기록]([BE]-트러블-슈팅-기록)

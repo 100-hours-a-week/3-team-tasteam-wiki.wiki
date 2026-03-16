@@ -38,7 +38,7 @@ ERROR 42P18: could not determine data type of parameter $24
 
 ### Java 코드 흐름
 
-`cursor == null`일 때 `executeFtsNativeStrategy()` 또는 `executeNativeStrategy()`에서 아래 파라미터가 모두 null로 바인딩됐다.
+`cursor == null`일 때 `NativeSearchExecutorSupport`의 네이티브 실행 루틴에서 아래 파라미터가 모두 null로 바인딩됐다.
 
 ```java
 Double cursorScore = cursor == null ? null : cursorScoreFts(cursor, radiusMeters);
@@ -73,15 +73,15 @@ PostgreSQL은 named parameter(`:name` -> JDBC `$N`)의 타입을 실행 계획 �
 
 ## 영향 범위
 
-`SearchQueryRepositoryImpl.java`의 native SQL 빌더 5곳이 영향 범위였다.
+`native strategy executor` SQL 텍스트(총 5곳)가 영향 범위였다.
 
 | SQL 빌더 메서드 | 사용 전략 |
 |---|---|
-| `buildFtsMvRankedSql` | `FTS_MV_RANKED` |
-| `buildHybridSplitSql` | `HYBRID_SPLIT_CANDIDATES` |
-| `buildGeoFirstSql` | `GEO_FIRST_HYBRID` |
-| `buildReadModelSql` | `READ_MODEL_TWO_STEP` |
-| `buildMvSinglePassSql` | `MV_SINGLE_PASS` |
+| `FtsMvRankedExecutor#buildSql` | `FTS_MV_RANKED` |
+| `HybridSplitExecutor#buildSql` | `HYBRID_SPLIT_CANDIDATES` |
+| `GeoFirstHybridExecutor#buildSql` | `GEO_FIRST_HYBRID` |
+| `ReadModelTwoStepExecutor#buildSql` | `READ_MODEL_TWO_STEP` |
+| `MvSinglePassExecutor#buildSql` | `MV_SINGLE_PASS` |
 
 QueryDSL 기반 전략(`ONE_STEP`, `TWO_STEP`, `JOIN_AGGREGATE`)은 `BooleanExpression`을 사용해 영향이 없었다.
 
@@ -113,7 +113,13 @@ WHERE (
 
 `CAST(null AS double precision)`처럼 명시 타입을 주면 값이 null이어도 PostgreSQL이 파라미터 타입을 결정할 수 있다.
 
-- 수정 파일: `app-api/src/main/java/com/tasteam/domain/search/repository/impl/SearchQueryRepositoryImpl.java`
+- 수정 파일:
+  - `app-api/src/main/java/com/tasteam/domain/search/repository/executor/NativeSearchExecutorSupport.java`
+  - `app-api/src/main/java/com/tasteam/domain/search/repository/executor/nativesql/FtsMvRankedExecutor.java`
+  - `app-api/src/main/java/com/tasteam/domain/search/repository/executor/nativesql/HybridSplitExecutor.java`
+  - `app-api/src/main/java/com/tasteam/domain/search/repository/executor/nativesql/GeoFirstHybridExecutor.java`
+  - `app-api/src/main/java/com/tasteam/domain/search/repository/executor/nativesql/ReadModelTwoStepExecutor.java`
+  - `app-api/src/main/java/com/tasteam/domain/search/repository/executor/nativesql/MvSinglePassExecutor.java`
 
 ## 검증
 
@@ -151,6 +157,10 @@ OR column < CAST(:some_param AS <type>)
 ---
 
 <br>
+
+### 상위/연관 문서
+- [BE 트러블슈팅 로그]([BE]-트러블슈팅-로그)
+- [BE 트러블 슈팅 기록]([BE]-트러블-슈팅-기록)
 
 ## 변경이력
 

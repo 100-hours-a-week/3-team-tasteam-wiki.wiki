@@ -83,6 +83,10 @@ Get "http://host.docker.internal:18081/actuator/prometheus": EOF
 
 <br>
 
+### 상위/연관 문서
+- [BE 트러블슈팅 로그]([BE]-트러블슈팅-로그)
+- [BE 트러블 슈팅 기록]([BE]-트러블-슈팅-기록)
+
 ## 변경이력
 
 | 버전 | 일자 | 작성자 | 변경 내역 | 비고 |

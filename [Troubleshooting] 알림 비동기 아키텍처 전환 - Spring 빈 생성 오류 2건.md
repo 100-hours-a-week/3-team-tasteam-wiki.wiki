@@ -102,3 +102,6 @@ public EmailCircuitBreaker(
 1. `@TransactionalEventListener(AFTER_COMMIT)` 메서드에 `@Transactional`을 붙이면 **컴파일은 되지만 동작하지 않는다.** TX 격리가 필요하면 호출되는 서비스 메서드에 적용할 것.
 2. Spring Boot 3.x(Spring Framework 6)에서 `@Component` 클래스에 생성자가 2개 이상이면 **반드시 주입용 생성자에 `@Autowired`를 명시**해야 한다.
 3. `ApplicationContext failure threshold (1) exceeded`는 단순 런타임 오류가 아니라 **컨텍스트 로딩 자체 실패**일 수 있으므로, `--info` 플래그로 실제 원인을 확인해야 한다.
+### 상위/연관 문서
+- [BE 트러블슈팅 로그]([BE]-트러블슈팅-로그)
+- [BE 트러블 슈팅 기록]([BE]-트러블-슈팅-기록)

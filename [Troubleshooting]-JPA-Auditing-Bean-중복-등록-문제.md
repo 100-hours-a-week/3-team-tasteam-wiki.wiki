@@ -134,3 +134,6 @@ class JpaAuditingConflictTest {
 2. `@SpringBootTest`는 메인 설정을 모두 로드함
 3. 테스트 설정 추가 시 메인 설정과 중복 여부 확인 필요
 4. 테스트용 DateTimeProvider가 필요하면 별도 빈으로 등록하고 메인 설정에서 참조
+### 상위/연관 문서
+- [BE 트러블슈팅 로그]([BE]-트러블슈팅-로그)
+- [BE 트러블 슈팅 기록]([BE]-트러블-슈팅-기록)
