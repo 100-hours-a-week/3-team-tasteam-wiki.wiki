@@ -171,27 +171,27 @@
 
 ## 아카이브: 2026.02.15 이전 트러블슈팅
 
-### [BE] 개발계 리뷰 AI 분석 미실행 [링크](./[Troubleshooting]-개발계-리뷰-AI-분석-미실행.md)
+### 개발계 리뷰 AI 분석 미실행 [링크](./[Troubleshooting]-개발계-리뷰-AI-분석-미실행.md)
 - 2026.02.11: 개발계 리뷰 AI 분석 미실행
 - 책임자: devon
 
-### [BE] SQL Init 데이터 유실 트러블 슈팅 [링크](./[Troubleshooting]-SQL-Init-데이터-유실-트러블-슈팅.md)
+### SQL Init 데이터 유실 트러블 슈팅 [링크](./[Troubleshooting]-SQL-Init-데이터-유실-트러블-슈팅.md)
 - 2026.01.30: SQL Init 데이터 유실 트러블슈팅
 - 책임자: jian
 
-### [BE] Swagger UI 로그인 리다이렉트 트러블 슈팅 [링크](./[Troubleshooting]-Swagger-UI-로그인-리다이렉트-트러블-슈팅.md)
+### Swagger UI 로그인 리다이렉트 트러블 슈팅 [링크](./[Troubleshooting]-Swagger-UI-로그인-리다이렉트-트러블-슈팅.md)
 - 2026.01.24: Swagger UI 로그인 리다이렉트 트러블슈팅
 - 책임자: jian
 
-### [BE] BigDecimal 정밀도/스케일 트러블슈팅 [링크](./[Troubleshooting]-BigDecimal-정밀도-스케일-트러블-슈팅.md)
+### BigDecimal 정밀도/스케일 트러블슈팅 [링크](./[Troubleshooting]-BigDecimal-정밀도-스케일-트러블-슈팅.md)
 - 2026.01.22: BigDecimal 정밀도/스케일 트러블슈팅
 - 책임자: jian
 
-### [BE] PostGIS 확장 + 검색 테이블 세팅 [링크](./[Troubleshooting]-PostGIS-확장-검색-테이블-세팅.md)
+### PostGIS 확장 + 검색 테이블 세팅 [링크](./[Troubleshooting]-PostGIS-확장-검색-테이블-세팅.md)
 - 2026.01.22: PostGIS 확장 + 검색 테이블 세팅
 - 책임자: devon
 
-### [BE] OAuth2 인증 요청 쿠키 역직렬화 실패 [링크](./[Troubleshooting]-OAuth2-인증-요청-쿠키-역직렬화-실패.md)
+### OAuth2 인증 요청 쿠키 역직렬화 실패 [링크](./[Troubleshooting]-OAuth2-인증-요청-쿠키-역직렬화-실패.md)
 - 2026.01.22: OAuth2 인증 요청 쿠키 역직렬화 실패
 - 책임자: devon
 
