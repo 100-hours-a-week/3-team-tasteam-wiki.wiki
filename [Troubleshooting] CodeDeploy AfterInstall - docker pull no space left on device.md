@@ -1,7 +1,7 @@
 | 항목 | 내용 |
 |---|---|
 | 문서 제목 | CodeDeploy AfterInstall - docker pull no space left on device |
-| 문서 식별자 | - |
+| 문서 식별자 | CL-001-01 |
 | 문서 목적 | 해당 트러블슈팅 이슈의 원인과 해결 과정을 기록한다. |
 | 책임자 | Clay.Kim(@kimseonj) |
 | 최초 작성일 | 2026.03.01 |
