@@ -1,3 +1,20 @@
+| 항목 | 내용 |
+|---|---|
+| 문서 제목 | application.local.yml |
+| 문서 식별자 | - |
+| 문서 목적 | 해당 트러블슈팅 이슈의 원인과 해결 과정을 기록한다. |
+| 책임자 | Devon.woo(@ImGdevel) |
+| 최초 작성일 | 2026.02.28 |
+| 최종 수정일 | 2026.02.28 |
+| 문서 버전 | v1.0 |
+
+<br>
+
+---
+
+<br>
+
+# application.local.yml
 
 ## 증상
 
@@ -278,7 +295,6 @@ POST /api/v1/analytics/events
 ### 4. 로컬 개발 환경 설정
 
 ```yaml
-# application.local.yml
 spring:
   jpa:
     hibernate:
@@ -295,5 +311,12 @@ spring:
 - [PostgreSQL JDBC Types](https://jdbc.postgresql.org/documentation/head/java8-date-time.html)
 - [Java Time API Best Practices](https://docs.oracle.com/javase/tutorial/datetime/)
 - Spring Data JDBC Reference Documentation
+
 ### 상위/연관 문서
 - [BE 트러블슈팅 로그]([BE]-트러블슈팅-로그)
+
+## 변경이력
+
+| 버전 | 일자 | 작성자 | 변경 내역 | 비고 |
+|---|---|---|---|---|
+| v1.0 | 2026.02.28 | Devon.woo - BE | 트러블슈팅 문서 작성 | - |

@@ -1,6 +1,20 @@
+| 항목 | 내용 |
+|---|---|
+| 문서 제목 | application.yml |
+| 문서 식별자 | DB-003-01 |
+| 문서 목적 | 해당 트러블슈팅 이슈의 원인과 해결 과정을 기록한다. |
+| 책임자 | Devon.woo(@ImGdevel) |
+| 최초 작성일 | 2026.02.15 |
+| 최종 수정일 | 2026.02.15 |
+| 문서 버전 | v1.0 |
 
-문서 식별자: DB-003-01
+<br>
 
+---
+
+<br>
+
+# application.yml
 
 ## 증상
 
@@ -184,7 +198,6 @@ GRANT app_admin TO flyway_user;
 ### 권장 설정
 
 ```yaml
-# application.yml
 spring:
   datasource:
     username: app_user  # DML만 가능
@@ -220,5 +233,12 @@ ALTER DEFAULT PRIVILEGES FOR ROLE flyway_admin
 2. **Application은 DML만**: 런타임에 DDL 실행 불필요 (`ddl-auto: validate` 또는 `none`)
 3. **DEFAULT PRIVILEGES 활용**: 새로 생성되는 객체에 자동으로 권한 부여
 4. **시퀀스 USAGE 권한 필수**: `nextval()` 호출을 위해 Application 계정에 시퀀스 사용 권한 필요
+
 ### 상위/연관 문서
 - [BE 트러블슈팅 로그]([BE]-트러블슈팅-로그)
+
+## 변경이력
+
+| 버전 | 일자 | 작성자 | 변경 내역 | 비고 |
+|---|---|---|---|---|
+| v1.0 | 2026.02.15 | Devon.woo - BE | 트러블슈팅 문서 작성 | - |

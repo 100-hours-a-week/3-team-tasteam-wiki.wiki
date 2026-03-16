@@ -1,6 +1,20 @@
+| 항목 | 내용 |
+|---|---|
+| 문서 제목 | 배치 시작/완료 로그 |
+| 문서 식별자 | IM-001-01 |
+| 문서 목적 | 해당 트러블슈팅 이슈의 원인과 해결 과정을 기록한다. |
+| 책임자 | Devon.woo(@ImGdevel) |
+| 최초 작성일 | 2026.02.15 |
+| 최종 수정일 | 2026.02.15 |
+| 문서 버전 | v1.0 |
 
-문서 식별자: IM-001-01
+<br>
 
+---
+
+<br>
+
+# 배치 시작/완료 로그
 
 ## 개요
 S3에 저장된 기존 이미지를 주기적으로 스캔하여 정책에 맞게 최적화(리사이즈, WebP 변환)하는 배치 작업.
@@ -165,7 +179,6 @@ SELECT storage_key FROM image WHERE status = 'ACTIVE';
 
 ### 로그 확인
 ```bash
-# 배치 시작/완료 로그
 grep "Image optimization" logs/*/info_*.log
 
 # 실패 건 확인
@@ -248,5 +261,12 @@ S3 버전닝이 활성화되어 있으면 원본 이미지 복구 가능:
 aws s3api list-object-versions --bucket {bucket} --prefix {key}
 aws s3api get-object --bucket {bucket} --key {key} --version-id {version-id} restored.webp
 ```
+
 ### 상위/연관 문서
 - [BE 트러블슈팅 로그]([BE]-트러블슈팅-로그)
+
+## 변경이력
+
+| 버전 | 일자 | 작성자 | 변경 내역 | 비고 |
+|---|---|---|---|---|
+| v1.0 | 2026.02.15 | Devon.woo - BE | 트러블슈팅 문서 작성 | - |

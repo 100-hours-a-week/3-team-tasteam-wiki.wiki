@@ -1,6 +1,20 @@
+| 항목 | 내용 |
+|---|---|
+| 문서 제목 | application-test.yml |
+| 문서 식별자 | TS-003-01 |
+| 문서 목적 | 해당 트러블슈팅 이슈의 원인과 해결 과정을 기록한다. |
+| 책임자 | Devon.woo(@ImGdevel) |
+| 최초 작성일 | 2026.02.13 |
+| 최종 수정일 | 2026.02.13 |
+| 문서 버전 | v1.0 |
 
-문서 식별자: TS-003-01
+<br>
 
+---
+
+<br>
+
+# application-test.yml
 
 ## 문제 상황
 
@@ -115,7 +129,6 @@ new PostgreSQLContainer<>("postgres:15-alpine")  // 150MB vs 500MB
 PostGIS가 필요한 테스트만 Testcontainers 사용, 나머지는 H2:
 
 ```yaml
-# application-test.yml
 spring:
   datasource:
     url: jdbc:h2:mem:testdb
@@ -158,5 +171,12 @@ docker rm -f $(docker ps -aq --filter "label=org.testcontainers.reused=true")
 2. 재사용 설정으로 2회차부터 크게 개선
 3. 단순 JPA 테스트는 H2로 충분
 4. 테스트 성격에 맞는 DB 전략 선택 필요
+
 ### 상위/연관 문서
 - [BE 트러블슈팅 로그]([BE]-트러블슈팅-로그)
+
+## 변경이력
+
+| 버전 | 일자 | 작성자 | 변경 내역 | 비고 |
+|---|---|---|---|---|
+| v1.0 | 2026.02.13 | Devon.woo - BE | 트러블슈팅 문서 작성 | - |

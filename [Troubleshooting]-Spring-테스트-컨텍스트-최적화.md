@@ -1,3 +1,20 @@
+| 항목 | 내용 |
+|---|---|
+| 문서 제목 | application-test.yml |
+| 문서 식별자 | - |
+| 문서 목적 | 해당 트러블슈팅 이슈의 원인과 해결 과정을 기록한다. |
+| 책임자 | Devon.woo(@ImGdevel) |
+| 최초 작성일 | 2026.03.01 |
+| 최종 수정일 | 2026.03.01 |
+| 문서 버전 | v1.0 |
+
+<br>
+
+---
+
+<br>
+
+# application-test.yml
 
 > **작성일**: 2026-03-01
 > **대상 브랜치**: `perf/test-code-optimization`
@@ -67,7 +84,6 @@ class ReviewControllerTest { ... }
 ### 1. Hibernate 로깅 오버헤드 제거
 
 ```yaml
-# application-test.yml
 spring:
   jpa:
     properties:
@@ -164,5 +180,12 @@ class GroupControllerTest extends BaseControllerWebMvcTest {
 | `app-api/src/test/java/com/tasteam/domain/*/controller/*ControllerTest.java` | BaseControllerWebMvcTest 상속으로 전환 (13개) |
 | `app-api/src/test/java/com/tasteam/ApiApplicationTests.java` | 삭제 |
 | `app-api/src/test/java/com/tasteam/domain/group/controller/GroupSubgroupApiSmokeIntegrationTest.java` | 삭제 |
+
 ### 상위/연관 문서
 - [BE 트러블슈팅 로그]([BE]-트러블슈팅-로그)
+
+## 변경이력
+
+| 버전 | 일자 | 작성자 | 변경 내역 | 비고 |
+|---|---|---|---|---|
+| v1.0 | 2026.03.01 | Devon.woo - BE | 트러블슈팅 문서 작성 | - |

@@ -1,3 +1,20 @@
+| 항목 | 내용 |
+|---|---|
+| 문서 제목 | application.prod.yml |
+| 문서 식별자 | - |
+| 문서 목적 | 해당 트러블슈팅 이슈의 원인과 해결 과정을 기록한다. |
+| 책임자 | Devon.woo(@ImGdevel) |
+| 최초 작성일 | 2026.02.28 |
+| 최종 수정일 | 2026.02.28 |
+| 문서 버전 | v1.0 |
+
+<br>
+
+---
+
+<br>
+
+# application.prod.yml
 
 > 작성일: 2026-02-26
 > 작성자: devon
@@ -20,7 +37,6 @@
 ### 운영 환경 설정
 
 ```yaml
-# application.prod.yml
 tasteam:
   storage:
     access-mode: ${STORAGE_ACCESS_MODE:presigned}
@@ -220,5 +236,12 @@ public SuccessResponse<ImageUrlResponse> getImageUrl(
 | `domain/file/service/FileService.java` | 수정 (캐시 서비스 위임) |
 | `domain/file/controller/FileController.java` | 수정 (Cache-Control 헤더) |
 | `resources/application.yml` | 수정 (presigned-url TTL 설정 추가) |
+
 ### 상위/연관 문서
 - [BE 트러블슈팅 로그]([BE]-트러블슈팅-로그)
+
+## 변경이력
+
+| 버전 | 일자 | 작성자 | 변경 내역 | 비고 |
+|---|---|---|---|---|
+| v1.0 | 2026.02.28 | Devon.woo - BE | 트러블슈팅 문서 작성 | - |

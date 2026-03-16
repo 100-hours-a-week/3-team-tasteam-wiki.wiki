@@ -1,3 +1,21 @@
+| 항목 | 내용 |
+|---|---|
+| 문서 제목 | 검색 히스토리 및 그룹 검색 쿼리 트러블슈팅 |
+| 문서 식별자 | - |
+| 문서 목적 | 해당 트러블슈팅 이슈의 원인과 해결 과정을 기록한다. |
+| 책임자 | Devon.woo(@ImGdevel) |
+| 최초 작성일 | 2026.02.15 |
+| 최종 수정일 | 2026.02.15 |
+| 문서 버전 | v1.0 |
+
+<br>
+
+---
+
+<br>
+
+# 검색 히스토리 및 그룹 검색 쿼리 트러블슈팅
+
 ## 개요
 
 검색 기능 구현 중 발생한 세 가지 주요 문제:
@@ -596,5 +614,12 @@ public SearchResponse search(Long memberId, SearchRequest request) {
 
 - Spring Transaction Propagation: https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/tx-propagation.html
 - PostgreSQL Transaction States: https://www.postgresql.org/docs/current/tutorial-transactions.html
+
 ### 상위/연관 문서
 - [BE 트러블슈팅 로그]([BE]-트러블슈팅-로그)
+
+## 변경이력
+
+| 버전 | 일자 | 작성자 | 변경 내역 | 비고 |
+|---|---|---|---|---|
+| v1.0 | 2026.02.15 | Devon.woo - BE | 트러블슈팅 문서 작성 | - |

@@ -1,6 +1,20 @@
+| 항목 | 내용 |
+|---|---|
+| 문서 제목 | 정리 시작/완료 |
+| 문서 식별자 | IM-002-01 |
+| 문서 목적 | 해당 트러블슈팅 이슈의 원인과 해결 과정을 기록한다. |
+| 책임자 | Devon.woo(@ImGdevel) |
+| 최초 작성일 | 2026.02.15 |
+| 최종 수정일 | 2026.02.15 |
+| 문서 버전 | v1.0 |
 
-문서 식별자: IM-002-01
+<br>
 
+---
+
+<br>
+
+# 정리 시작/완료
 
 ## 개요
 PENDING 상태로 만료된 이미지와 삭제 예정 이미지를 S3에서 삭제하는 배치 작업.
@@ -123,7 +137,6 @@ POST /api/v1/admin/jobs/image-cleanup
 
 ### 로그 확인
 ```bash
-# 정리 시작/완료
 grep "Image cleanup" logs/*/info_*.log
 
 # 삭제된 이미지
@@ -186,5 +199,12 @@ WHERE status = 'PENDING' AND deleted_at IS NOT NULL;
 - [File 모듈 테크 스펙](../spec/tech/file/README.md)
 - [이미지 최적화 배치 작업](./image-optimization-batch.md)
 - [이미지 정책](../policy/image-policy.md)
+
 ### 상위/연관 문서
 - [BE 트러블슈팅 로그]([BE]-트러블슈팅-로그)
+
+## 변경이력
+
+| 버전 | 일자 | 작성자 | 변경 내역 | 비고 |
+|---|---|---|---|---|
+| v1.0 | 2026.02.15 | Devon.woo - BE | 트러블슈팅 문서 작성 | - |

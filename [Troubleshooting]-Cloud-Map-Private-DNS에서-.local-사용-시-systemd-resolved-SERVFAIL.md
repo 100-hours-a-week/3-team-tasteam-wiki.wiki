@@ -1,3 +1,20 @@
+| 항목 | 내용 |
+|---|---|
+| 문서 제목 | Cloud Map Private DNS에서 .local 사용 시 systemd resolved SERVFAIL |
+| 문서 식별자 | - |
+| 문서 목적 | 해당 트러블슈팅 이슈의 원인과 해결 과정을 기록한다. |
+| 책임자 | Clay.Kim(@kimseonj) |
+| 최초 작성일 | 2026.03.03 |
+| 최종 수정일 | 2026.03.03 |
+| 문서 버전 | v1.0 |
+
+<br>
+
+---
+
+<br>
+
+# Cloud Map Private DNS에서 .local 사용 시 systemd resolved SERVFAIL
 
 작성일: 2026-03-03 (KST)
 
@@ -193,5 +210,12 @@ aws --profile tasteam-v2 servicediscovery list-instances \
 - Cloud Map 자체가 고장 난 것이 아니었다
 - 앞으로는 `.local`을 피하고 `internal.tasteam` 같은 namespace를 사용한다
 - 운영 안정성은 stale IP 정리와 DNS 해석 정상 여부에 달려 있다
+
 ### 상위/연관 문서
 - [BE 트러블슈팅 로그]([BE]-트러블슈팅-로그)
+
+## 변경이력
+
+| 버전 | 일자 | 작성자 | 변경 내역 | 비고 |
+|---|---|---|---|---|
+| v1.0 | 2026.03.03 | Clay.Kim - CLOUD | 트러블슈팅 문서 작성 | - |

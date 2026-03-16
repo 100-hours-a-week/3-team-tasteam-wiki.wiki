@@ -1,3 +1,20 @@
+| 항목 | 내용 |
+|---|---|
+| 문서 제목 | 알림 비동기 아키텍처 전환 - Spring 빈 생성 오류 2건 |
+| 문서 식별자 | - |
+| 문서 목적 | 해당 트러블슈팅 이슈의 원인과 해결 과정을 기록한다. |
+| 책임자 | Devon.woo(@ImGdevel) |
+| 최초 작성일 | 2026.02.28 |
+| 최종 수정일 | 2026.02.28 |
+| 문서 버전 | v1.0 |
+
+<br>
+
+---
+
+<br>
+
+# 알림 비동기 아키텍처 전환 - Spring 빈 생성 오류 2건
 
 - **발생일**: 2026-02-27
 - **관련 브랜치**: `feat/notification-outbox-event-driven`
@@ -102,5 +119,12 @@ public EmailCircuitBreaker(
 1. `@TransactionalEventListener(AFTER_COMMIT)` 메서드에 `@Transactional`을 붙이면 **컴파일은 되지만 동작하지 않는다.** TX 격리가 필요하면 호출되는 서비스 메서드에 적용할 것.
 2. Spring Boot 3.x(Spring Framework 6)에서 `@Component` 클래스에 생성자가 2개 이상이면 **반드시 주입용 생성자에 `@Autowired`를 명시**해야 한다.
 3. `ApplicationContext failure threshold (1) exceeded`는 단순 런타임 오류가 아니라 **컨텍스트 로딩 자체 실패**일 수 있으므로, `--info` 플래그로 실제 원인을 확인해야 한다.
+
 ### 상위/연관 문서
 - [BE 트러블슈팅 로그]([BE]-트러블슈팅-로그)
+
+## 변경이력
+
+| 버전 | 일자 | 작성자 | 변경 내역 | 비고 |
+|---|---|---|---|---|
+| v1.0 | 2026.02.28 | Devon.woo - BE | 트러블슈팅 문서 작성 | - |
