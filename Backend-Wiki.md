@@ -74,9 +74,11 @@
 
 | [식별번호](링크) | 트러블 슈팅 문서 제목 | 날짜 | 책임자 |
 |---|---|---|---|
-| [AP-010-01](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EB%A9%94%EC%9D%B8-%EC%BA%90%EC%8B%9C-%EC%A0%95%EA%B5%90%ED%99%94-%EB%B0%8F-%EA%B3%A0%EB%8F%84%ED%99%94-Round-3) | 메인 섹션 캐시 정교화 및 고도화 Round 3 | 2026.03.14 | Devon |
-| [SQ-012-01](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EA%B2%80%EC%83%89-500-PostgreSQL-NULL-%EC%BB%A4%EC%84%9C-%ED%8C%8C%EB%9D%BC%EB%AF%B8%ED%84%B0-%ED%83%80%EC%9E%85-%EC%B6%94%EB%A1%A0-%EC%8B%A4%ED%8C%A8) | 검색 500 - PostgreSQL NULL 커서 파라미터 타입 추론 실패 | 2026.03.13 | Devon |
+| [AP-011-01](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-알림-아웃박스-원자성-결함-수정-및-알림-중복-경로-제거) | 알림 아웃박스 원자성 결함 수정 및 알림 중복 경로 제거 | 2026.03.15 | Devon |
+| [AP-010-01](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EB%A9%94%EC%9D%B8-%EC%BA%90%EC%8B%9C-%EC%A0%95%EA%B5%90%ED%99%94-%EB%B0%8F-%EA%B3%A0%EB%8F%84%ED%99%94-Round-3) | 메인 섹션 캐시 정교화 트러블슈팅 로그 (Round 3) | 2026.03.14 | Devon |
 | [AP-009-01](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EB%A9%94%EC%9D%B8-API-%EC%84%B1%EB%8A%A5-%EC%B5%9C%EC%A0%81%ED%99%94-Round-2) | 메인 API 성능 최적화 로그 Round 2 | 2026.03.14 | Devon |
+| [SQ-012-01](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EA%B2%80%EC%83%89-500-PostgreSQL-NULL-%EC%BB%A4%EC%84%9C-%ED%8C%8C%EB%9D%BC%EB%AF%B8%ED%84%B0-%ED%83%80%EC%9E%85-%EC%B6%94%EB%A1%A0-%EC%8B%A4%ED%8C%A8) | 검색 500 - PostgreSQL NULL 커서 파라미터 타입 추론 실패 | 2026.03.13 | Devon |
+| [TS-004-01](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-Spring-테스트-컨텍스트-분리-MockitoBean-과다-선언) | Spring 테스트 컨텍스트 분리 - @MockitoBean 과다 선언 | 2026.03.13 | Devon |
 | [AP-008-01](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EB%A9%94%EC%9D%B8-API-%EC%84%B1%EB%8A%A5-%EC%B5%9C%EC%A0%81%ED%99%94-%EB%A1%9C%EA%B7%B8) | 메인 API 성능 최적화 로그 | 2026.03.09 | Devon |
 | [SQ-001-01](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EA%B2%80%EC%83%89-API-%EC%B5%9C%EC%A0%81%ED%99%94-%EC%9D%B4%EC%8A%88-%EC%A0%95%EB%A6%AC) | 검색 API 최적화 이슈 정리 | 2026.03.08 | Devon |
 | [DB-001-01](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-Hibernate-6-ST_DWithin-%EC%A1%B0%EA%B1%B4%EC%8B%9D-%EC%B2%98%EB%A6%AC-%EB%AC%B8%EC%A0%9C) | Hibernate 6 ST_DWithin 조건식 처리 문제 | 2026.03.08 | Devon |

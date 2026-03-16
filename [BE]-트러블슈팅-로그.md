@@ -5,7 +5,7 @@
 | 책임자 | Devon.woo(@ImGdevel) |
 | 최초 작성일 | 2026.02.10 |
 | 최종 수정일 | 2026.03.16 |
-| 문서 버전 | v1.11 |
+| 문서 버전 | v1.12 |
 
 <br>
 
@@ -15,13 +15,18 @@
 
 ## 트러블슈팅 문서 목록
 
-### 메인 섹션 캐시 정교화 및 고도화 Round 3 [링크](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EB%A9%94%EC%9D%B8-%EC%BA%90%EC%8B%9C-%EC%A0%95%EA%B5%90%ED%99%94-%EB%B0%8F-%EA%B3%A0%EB%8F%84%ED%99%94-Round-3)
-- Geo 캐시 셀 크기 과대, 매 요청 거리 계산, TTL 동시 만료 문제를 111m 셀·좌표 캐시·JitterExpiry로 개선
+### 알림 아웃박스 원자성 결함 수정 및 알림 중복 경로 제거 [링크](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-알림-아웃박스-원자성-결함-수정-및-알림-중복-경로-제거)
+- 알림 중복 경로 제거와 `BEFORE_COMMIT + MANDATORY` 전환으로 outbox 원자성 결함을 수정하고 현재 보장 수준을 정리
+- 책임자: Devon.woo(@ImGdevel)
+- 작성일: 2026.03.15
+
+### 메인 섹션 캐시 정교화 트러블슈팅 로그 (Round 3) [링크](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EB%A9%94%EC%9D%B8-%EC%BA%90%EC%8B%9C-%EC%A0%95%EA%B5%90%ED%99%94-%EB%B0%8F-%EA%B3%A0%EB%8F%84%ED%99%94-Round-3)
+- Geo 셀 크기, 좌표 캐시, TTL / Jitter 정책을 같이 재설계하고 Actuator / SQL 기준 검증 포인트까지 정리
 - 책임자: Devon.woo(@ImGdevel)
 - 작성일: 2026.03.14
 
 ### 메인 API 성능 최적화 로그 Round 2 [링크](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EB%A9%94%EC%9D%B8-API-%EC%84%B1%EB%8A%A5-%EC%B5%9C%EC%A0%81%ED%99%94-Round-2)
-- 1차 최적화 이후 남아 있던 홈·AI 추천 지연 원인을 추가로 추적하고 커넥션, 인덱스, 반경 확장 쿼리를 개선
+- idle 커넥션, AI 섹션 동기 실행, `group_member` 인덱스, 반경 확장 쿼리까지 묶어서 2차 구조 개선 정리
 - 책임자: Devon.woo(@ImGdevel)
 - 작성일: 2026.03.14
 
@@ -35,8 +40,13 @@
 - 책임자: Devon.woo(@ImGdevel)
 - 작성일: 2026.03.13
 
+### Spring 테스트 컨텍스트 분리 - @MockitoBean 과다 선언 [링크](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-Spring-테스트-컨텍스트-분리-MockitoBean-과다-선언)
+- 불필요한 `@MockitoBean StorageClient` 때문에 ServiceIntegrationTest 컨텍스트가 분리되던 원인과 정리 기준을 기록
+- 책임자: Devon.woo(@ImGdevel)
+- 작성일: 2026.03.13
+
 ### 검색 전략 EXPLAIN 분석 및 MV_SINGLE_PASS 설계 [링크]([Troubleshooting]-검색-전략-EXPLAIN-분석-MV-SINGLE-PASS-설계)
-- 검색 전략별 EXPLAIN 비교 후 `MV_SINGLE_PASS`의 구조적 장단점과 적용 조건 정리
+- 현재 검색 전략의 병목 표, EXPLAIN 상세, SQL 예시, 트레이드오프, 후속 작업까지 한 번에 정리
 - 책임자: Devon.woo(@ImGdevel)
 - 작성일: 2026.03.10
 
@@ -56,7 +66,7 @@
 - 작성일: 2026.03.10
 
 ### Reverse Geocode 엔드포인트 성능 개선 [링크]([Troubleshooting]-Reverse-Geocode-엔드포인트-성능-개선)
-- Nominatim 동기 호출 중복과 스레드 점유를 캐시 + Virtual Thread로 개선한 내용 정리
+- 캐시 키 설계 근거, 대안 비교, 후속 모니터링 포인트까지 포함해 reverse geocode 병목 정리
 - 책임자: Devon.woo(@ImGdevel)
 - 작성일: 2026.03.09
 
@@ -268,6 +278,7 @@
 
 | 버전 | 일자 | 작성자 | 변경 내역 | 비고 |
 |---|---|---|---|---|
+| v1.12 | 2026.03.16 | Devon.woo - BE | 알림 아웃박스 / Spring 테스트 컨텍스트 문서 추가 및 핵심 4건 본문 확장 반영 | - |
 | v1.11 | 2026.03.16 | Devon.woo - BE | docs 기준 최신 트러블슈팅 6건 위키 반영(검색/캐시/Redis 종료/ES 모듈 이슈) | - |
 | v1.10 | 2026.03.16 | Devon.woo - BE | 문서 헤더/목록 정리와 v1.10 표기 정합성 반영 | - |
 | v1.9 | 2026.03.16 | Devon.woo - BE | 아카이브 경계를 제거하고 전체 목록이 시간순으로 자연스럽게 이어지도록 정리 | - |
