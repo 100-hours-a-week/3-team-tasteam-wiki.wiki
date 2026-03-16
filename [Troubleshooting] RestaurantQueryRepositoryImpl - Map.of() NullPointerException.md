@@ -45,4 +45,3 @@ params.put("pageSize", pageSize);
 동일 클래스 내 두 개의 오버로드된 `findRestaurantsWithDistance` 메서드 모두 동일하게 수정.
 ### 상위/연관 문서
 - [BE 트러블슈팅 로그]([BE]-트러블슈팅-로그)
-- [BE 트러블 슈팅 기록]([BE]-트러블-슈팅-기록)

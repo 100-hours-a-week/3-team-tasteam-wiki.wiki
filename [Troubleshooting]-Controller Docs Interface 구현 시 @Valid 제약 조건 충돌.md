@@ -46,4 +46,3 @@ public SuccessResponse<MainPageResponse> getMain(
 Validation은 interface의 `@Valid`가 상속되어 정상 동작한다.
 ### 상위/연관 문서
 - [BE 트러블슈팅 로그]([BE]-트러블슈팅-로그)
-- [BE 트러블 슈팅 기록]([BE]-트러블-슈팅-기록)

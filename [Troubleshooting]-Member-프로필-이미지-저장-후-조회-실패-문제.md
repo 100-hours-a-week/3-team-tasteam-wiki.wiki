@@ -117,4 +117,3 @@ void activateById(@Param("id") Long id);
 3. Detached 엔티티 수정 시 명시적 `save()` 또는 `merge()` 필요
 ### 상위/연관 문서
 - [BE 트러블슈팅 로그]([BE]-트러블슈팅-로그)
-- [BE 트러블 슈팅 기록]([BE]-트러블-슈팅-기록)

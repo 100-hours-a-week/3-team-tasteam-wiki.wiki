@@ -222,4 +222,3 @@ public SuccessResponse<ImageUrlResponse> getImageUrl(
 | `resources/application.yml` | 수정 (presigned-url TTL 설정 추가) |
 ### 상위/연관 문서
 - [BE 트러블슈팅 로그]([BE]-트러블슈팅-로그)
-- [BE 트러블 슈팅 기록]([BE]-트러블-슈팅-기록)

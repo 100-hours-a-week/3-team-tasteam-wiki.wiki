@@ -73,4 +73,3 @@ WHERE datname = 'tasteam'
 - [RDS-PostgreSQL-모니터링-장애-대응-가이드-DevOps](RDS-PostgreSQL-모니터링-장애-대응-가이드-DevOps)
 ### 상위/연관 문서
 - [BE 트러블슈팅 로그]([BE]-트러블슈팅-로그)
-- [BE 트러블 슈팅 기록]([BE]-트러블-슈팅-기록)

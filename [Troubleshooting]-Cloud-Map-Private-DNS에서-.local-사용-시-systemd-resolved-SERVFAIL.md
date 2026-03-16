@@ -195,4 +195,3 @@ aws --profile tasteam-v2 servicediscovery list-instances \
 - 운영 안정성은 stale IP 정리와 DNS 해석 정상 여부에 달려 있다
 ### 상위/연관 문서
 - [BE 트러블슈팅 로그]([BE]-트러블슈팅-로그)
-- [BE 트러블 슈팅 기록]([BE]-트러블-슈팅-기록)

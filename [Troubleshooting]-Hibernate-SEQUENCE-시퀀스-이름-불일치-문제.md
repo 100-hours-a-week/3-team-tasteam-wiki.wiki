@@ -222,4 +222,3 @@ ALTER DEFAULT PRIVILEGES FOR ROLE flyway_admin
 4. **시퀀스 USAGE 권한 필수**: `nextval()` 호출을 위해 Application 계정에 시퀀스 사용 권한 필요
 ### 상위/연관 문서
 - [BE 트러블슈팅 로그]([BE]-트러블슈팅-로그)
-- [BE 트러블 슈팅 기록]([BE]-트러블-슈팅-기록)

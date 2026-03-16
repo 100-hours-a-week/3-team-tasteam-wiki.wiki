@@ -280,4 +280,3 @@ curl "http://localhost:8080/actuator/metrics/tasteam.cache.requests?tag=cache:re
 ```
 ### 상위/연관 문서
 - [BE 트러블슈팅 로그]([BE]-트러블슈팅-로그)
-- [BE 트러블 슈팅 기록]([BE]-트러블-슈팅-기록)

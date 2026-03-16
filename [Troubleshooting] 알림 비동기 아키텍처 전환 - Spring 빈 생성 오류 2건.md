@@ -104,4 +104,3 @@ public EmailCircuitBreaker(
 3. `ApplicationContext failure threshold (1) exceeded`는 단순 런타임 오류가 아니라 **컨텍스트 로딩 자체 실패**일 수 있으므로, `--info` 플래그로 실제 원인을 확인해야 한다.
 ### 상위/연관 문서
 - [BE 트러블슈팅 로그]([BE]-트러블슈팅-로그)
-- [BE 트러블 슈팅 기록]([BE]-트러블-슈팅-기록)

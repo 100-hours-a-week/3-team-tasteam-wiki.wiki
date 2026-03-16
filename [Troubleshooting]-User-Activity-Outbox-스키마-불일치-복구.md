@@ -77,7 +77,6 @@ column "dispatch_target" does not exist
 
 ### 상위/연관 문서
 - [BE 트러블슈팅 로그]([BE]-트러블슈팅-로그)
-- [BE 트러블 슈팅 기록]([BE]-트러블-슈팅-기록)
 
 ## 변경이력
 

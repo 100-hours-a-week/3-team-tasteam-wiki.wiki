@@ -160,4 +160,3 @@ docker rm -f $(docker ps -aq --filter "label=org.testcontainers.reused=true")
 4. 테스트 성격에 맞는 DB 전략 선택 필요
 ### 상위/연관 문서
 - [BE 트러블슈팅 로그]([BE]-트러블슈팅-로그)
-- [BE 트러블 슈팅 기록]([BE]-트러블-슈팅-기록)

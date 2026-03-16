@@ -602,4 +602,3 @@ public SearchResponse search(Long memberId, SearchRequest request) {
 - PostgreSQL Transaction States: https://www.postgresql.org/docs/current/tutorial-transactions.html
 ### 상위/연관 문서
 - [BE 트러블슈팅 로그]([BE]-트러블슈팅-로그)
-- [BE 트러블 슈팅 기록]([BE]-트러블-슈팅-기록)

@@ -136,4 +136,3 @@ class JpaAuditingConflictTest {
 4. 테스트용 DateTimeProvider가 필요하면 별도 빈으로 등록하고 메인 설정에서 참조
 ### 상위/연관 문서
 - [BE 트러블슈팅 로그]([BE]-트러블슈팅-로그)
-- [BE 트러블 슈팅 기록]([BE]-트러블-슈팅-기록)

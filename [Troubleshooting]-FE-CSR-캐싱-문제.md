@@ -25,4 +25,3 @@
 - 서버는 `index.html`, `sw.js`, `manifest.webmanifest`를 `no-store` 기준으로 관리해야 한다.
 ### 상위/연관 문서
 - [BE 트러블슈팅 로그]([BE]-트러블슈팅-로그)
-- [BE 트러블 슈팅 기록]([BE]-트러블-슈팅-기록)
