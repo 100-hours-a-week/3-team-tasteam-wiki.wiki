@@ -5,7 +5,7 @@
 | 책임자 | Devon.woo(@ImGdevel) |
 | 최초 작성일 | 2026.02.10 |
 | 최종 수정일 | 2026.03.16 |
-| 문서 버전 | v1.8 |
+| 문서 버전 | v1.9 |
 
 <br>
 
@@ -195,23 +195,15 @@
 - 책임자: Devon.woo(@ImGdevel)
 - 작성일: 2026.02.13
 
-### 이미지 업로드 500 에러 및 상세 조회 시 URL Null 반환 이슈 해결 [링크](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EC%9D%B4%EB%AF%B8%EC%A7%80-%EC%97%85%EB%A1%9C%EB%93%9C-500-%EC%97%90%EB%9F%AC-%EB%B0%8F-%EC%83%81%EC%84%B8-%EC%A1%B0%ED%9A%8C-%EC%8B%9C-URL-Null-%EB%B0%98%ED%99%98-%EC%9D%B4%EC%8A%88-%ED%95%B4%EA%B2%B0)
-- 이미지 업로드 API 연동 중 발생한 DB 제약 조건 오류와 상세 조회 URL 누락 문제 해결
-- 책임자: Sei.Jang(@Y0unse0)
-- 작성일: 2026.02.10
-
-<br>
-
----
-
-<br>
-
-## 아카이브: 2026.02.15 이전 트러블슈팅
-
 ### 개발계 리뷰 AI 분석 미실행 [링크]([Troubleshooting]-개발계-리뷰-AI-분석-미실행)
 - 개발계 리뷰에서 AI 분석이 실행되지 않던 문제 정리
 - 책임자: Devon.woo(@ImGdevel)
 - 작성일: 2026.02.11
+
+### 이미지 업로드 500 에러 및 상세 조회 시 URL Null 반환 이슈 해결 [링크](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EC%9D%B4%EB%AF%B8%EC%A7%80-%EC%97%85%EB%A1%9C%EB%93%9C-500-%EC%97%90%EB%9F%AC-%EB%B0%8F-%EC%83%81%EC%84%B8-%EC%A1%B0%ED%9A%8C-%EC%8B%9C-URL-Null-%EB%B0%98%ED%99%98-%EC%9D%B4%EC%8A%88-%ED%95%B4%EA%B2%B0)
+- 이미지 업로드 API 연동 중 발생한 DB 제약 조건 오류와 상세 조회 URL 누락 문제 해결
+- 책임자: Sei.Jang(@Y0unse0)
+- 작성일: 2026.02.10
 
 ### SQL Init 데이터 유실 트러블 슈팅 [링크]([Troubleshooting]-SQL-Init-데이터-유실-트러블-슈팅)
 - SQL Init 과정에서 초기 데이터가 유실되던 문제 정리
@@ -246,6 +238,7 @@
 
 | 버전 | 일자 | 작성자 | 변경 내역 | 비고 |
 |---|---|---|---|---|
+| v1.9 | 2026.03.16 | Devon.woo - BE | 아카이브 경계를 제거하고 전체 목록이 시간순으로 자연스럽게 이어지도록 정리 | - |
 | v1.8 | 2026.03.16 | Devon.woo - BE | 트러블슈팅 로그 목록 설명을 간결하게 정리하고 메타 정보를 책임자/작성일로 분리 | - |
 | v1.7 | 2026.03.16 | Devon.woo - BE | 구 버전 트러블 슈팅 기록 페이지 제거 및 참조 링크 정리 | - |
 | v1.6 | 2026.03.16 | Devon.woo - BE | 2026-02-15 이전 기록 아카이브를 개별 문서로 분리하고 링크 정리 | - |
