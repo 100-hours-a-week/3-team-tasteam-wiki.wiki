@@ -91,44 +91,10 @@
 
 ## **[3-1] 아키텍처 개요**
 
-```mermaid
-%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '14px', 'fontFamily': 'trebuchet ms, sans-serif', 'edgeLabelBackground': '#ffffff'}}}%%
-flowchart LR
-    classDef triggerNode fill:#DCFCE7,stroke:#16A34A,stroke-width:2px,color:#14532D,font-weight:bold
-    classDef serviceNode fill:#DBEAFE,stroke:#2563EB,stroke-width:2px,color:#1E3A5F
-    classDef storageNode fill:#EDE9FE,stroke:#7C3AED,stroke-width:2px,color:#2E1065
-    classDef hookNode    fill:#FFF7ED,stroke:#EA580C,stroke-width:2px,color:#7C2D12
-    classDef mqNode      fill:#E0F2FE,stroke:#0284C7,stroke-width:2px,color:#0C4A6E,font-weight:bold
-    classDef extNode     fill:#FEF3C7,stroke:#D97706,stroke-width:2px,color:#78350F,font-weight:bold
-    classDef dlqNode     fill:#FCE7F3,stroke:#BE185D,stroke-width:2px,color:#500724,font-weight:bold
+<img width="1298" height="460" alt="이벤트 드라이븐 아키택처 요약본 drawio (1)" src="https://github.com/user-attachments/assets/339a7167-0923-4421-acd6-46953d89d46b" />
 
-    DE(["도메인 이벤트<br />(GroupMemberJoinedEvent 등)"]):::triggerNode
-    LISTENER["NotificationDomainEventListener<br />@TransactionalEventListener AFTER_COMMIT"]:::triggerNode
-    PUBLISHER["NotificationEventPublisher<br />(Outbox / Direct 전략)"]:::hookNode
-    OUTBOX[("notification_outbox<br />PENDING")]:::storageNode
-    SCANNER["NotificationOutboxScanner<br />fixedDelay = 30s"]:::serviceNode
-    REDIS[("Redis Stream<br />evt.notification.v1")]:::mqNode
-    CONSUMER["NotificationMessageQueueConsumer<br />cg.notification.processor.v1"]:::serviceNode
-    INBOX[("consumed_notification_event<br />멱등성 Inbox")]:::storageNode
-    DISPATCHER["NotificationDispatcher<br />선호도 · 채널 분기"]:::serviceNode
-    DB[("notification DB<br />· notification<br />· member_notification_preference")]:::storageNode
-    FCM["FCM<br />(FcmPushService)"]:::extNode
-    EMAIL["EmailSender<br />(Thymeleaf 템플릿)"]:::extNode
-    DLQ[("evt.notification.v1.dlq<br />3회 실패 격리")]:::dlqNode
 
-    DE         --> LISTENER
-    LISTENER   --> PUBLISHER
-    PUBLISHER  --> OUTBOX
-    OUTBOX     --> SCANNER
-    SCANNER    -->|"evt.notification.v1"| REDIS
-    REDIS      --> CONSUMER
-    CONSUMER   --> INBOX
-    INBOX      --> DISPATCHER
-    DISPATCHER --> DB
-    DISPATCHER --> FCM
-    DISPATCHER --> EMAIL
-    CONSUMER   -.->|"3회 실패"| DLQ
-```
+
 
 ### 의존성 관계
 
