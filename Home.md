@@ -76,17 +76,6 @@
 
 <br>
 
-## 최근 백엔드 트러블슈팅
-- [트러블슈팅 로그](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE%5D-%ED%8A%B8%EB%9F%AC%EB%B8%94%EC%8A%88%ED%8C%85-%EB%A1%9C%EA%B7%B8)
-- [LettuceConnectionFactory is STOPPING 오류](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-LettuceConnectionFactory-is-STOPPING-%EC%98%A4%EB%A5%98)
-- [검색 전략 EXPLAIN 분석 및 MV_SINGLE_PASS 설계](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EA%B2%80%EC%83%89-%EC%A0%84%EB%9E%B5-EXPLAIN-%EB%B6%84%EC%84%9D-MV-SINGLE-PASS-%EC%84%A4%EA%B3%84)
-- [검색 쿼리 구현본 EXPLAIN 검증](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EA%B2%80%EC%83%89-%EC%BF%BC%EB%A6%AC-%EA%B5%AC%ED%98%84%EB%B3%B8-EXPLAIN-%EA%B2%80%EC%A6%9D)
-- [Hibernate 파생 삭제와 INSERT 순서 역전 문제](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-Hibernate-%ED%8C%8C%EC%83%9D-%EC%82%AD%EC%A0%9C%EC%99%80-INSERT-%EC%88%9C%EC%84%9C-%EC%97%AD%EC%A0%84-%EB%AC%B8%EC%A0%9C)
-- [어드민 SPA ES 모듈 격리로 인한 크로스 파일 참조 오류](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EC%96%B4%EB%93%9C%EB%AF%BC-SPA-ES-%EB%AA%A8%EB%93%88-%EA%B2%A9%EB%A6%AC%EB%A1%9C-%EC%9D%B8%ED%95%9C-%ED%81%AC%EB%A1%9C%EC%8A%A4-%ED%8C%8C%EC%9D%BC-%EC%B0%B8%EC%A1%B0-%EC%98%A4%EB%A5%98)
-- [Reverse Geocode 엔드포인트 성능 개선](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-Reverse-Geocode-%EC%97%94%EB%93%9C%ED%8F%AC%EC%9D%B8%ED%8A%B8-%EC%84%B1%EB%8A%A5-%EA%B0%9C%EC%84%A0)
-
-<br>
-
 ## 저장소(GitHub)
 - [Frontend Repository](https://github.com/100-hours-a-week/3-team-Tasteam-fe)
 - [Backend Repository](https://github.com/100-hours-a-week/3-team-tasteam-be)
