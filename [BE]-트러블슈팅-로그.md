@@ -80,7 +80,7 @@
 - 책임자: Devon.woo(@ImGdevel)
 - 작성일: 2026.03.06
 
-### PR #453 - 좋아요 동시성, 타임스탬프 이슈 처리 [링크](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-PR-%23453---%EC%A2%8B%EC%95%84%EC%9A%94-%EB%8F%99%EC%8B%9C%EC%84%B1%2C-%ED%83%80%EC%9E%84%EC%8A%A4%ED%83%AC%ED%94%84-%EC%9D%B4%EC%8A%88-%EC%B2%98%EB%A6%AC)
+### 좋아요 동시성 및 타임스탬프 정합성 이슈 처리 [링크]([Troubleshooting]-좋아요-동시성-및-타임스탬프-정합성-이슈-처리)
 - 좋아요 동시성 처리와 타임스탬프 정합성 이슈 해결
 - 책임자: Devon.woo(@ImGdevel)
 - 작성일: 2026.03.02
