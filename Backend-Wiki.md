@@ -74,6 +74,7 @@
 
 | [식별번호](링크) | 트러블 슈팅 문서 제목 | 날짜 | 책임자 |
 |---|---|---|---|
+| [SQ-013-01](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-fetchGroups-%EB%B3%91%EB%AA%A9-%EB%B6%84%EC%84%9D-%EB%B0%8F-%EC%B5%9C%EC%A0%81%ED%99%94) | fetchGroups 병목 분석 및 최적화 | 2026.03.18 | Devon |
 | [AP-011-01](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-알림-아웃박스-원자성-결함-수정-및-알림-중복-경로-제거) | 알림 아웃박스 원자성 결함 수정 및 알림 중복 경로 제거 | 2026.03.15 | Devon |
 | [AP-010-01](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EB%A9%94%EC%9D%B8-%EC%BA%90%EC%8B%9C-%EC%A0%95%EA%B5%90%ED%99%94-%EB%B0%8F-%EA%B3%A0%EB%8F%84%ED%99%94-Round-3) | 메인 섹션 캐시 정교화 트러블슈팅 로그 (Round 3) | 2026.03.14 | Devon |
 | [AP-009-01](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BTroubleshooting%5D-%EB%A9%94%EC%9D%B8-API-%EC%84%B1%EB%8A%A5-%EC%B5%9C%EC%A0%81%ED%99%94-Round-2) | 메인 API 성능 최적화 로그 Round 2 | 2026.03.14 | Devon |
