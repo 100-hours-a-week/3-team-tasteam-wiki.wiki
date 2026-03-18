@@ -503,6 +503,16 @@ OR total_score < CAST(:cursor_score AS double precision)
 
 ---
 
+# **[8-1] 참고 자료**
+
+- [[Troubleshooting] 검색 FTS_MV_RANKED 전략 설계 및 EXPLAIN 검증]([Troubleshooting]-검색-FTS-MV-RANKED-전략-설계-및-EXPLAIN-검증) — 11.2K 데이터 실측 EXPLAIN 결과, FTS_MV_RANKED vs MV_SINGLE_PASS 비교
+- [[Troubleshooting] 검색 전략 EXPLAIN 분석 — MV_SINGLE_PASS 설계]([Troubleshooting]-검색-전략-EXPLAIN-분석-MV‐SINGLE‐PASS-설계) — v1 전략 10K EXPLAIN 비교
+- [[Troubleshooting] 검색 쿼리 구현본 EXPLAIN 검증]([Troubleshooting]-검색-쿼리-구현본-EXPLAIN-검증) — QueryDSL 전략 EXPLAIN
+
+<br>
+
+---
+
 # **[9] 변경이력**
 
 | 버전 | 일자 | 작성자 | 변경 내역 |
