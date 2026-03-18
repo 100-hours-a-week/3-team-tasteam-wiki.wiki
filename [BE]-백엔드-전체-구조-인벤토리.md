@@ -5,7 +5,7 @@
 ## 1. 목적과 집계 기준
 
 - 대상 저장소: `3-team-Tasteam-be`
-- 작성 방식: 현재 워크트리 스냅샷을 기준으로 정리한 정적 구조 인벤토리
+- 생성 방식: `python3 scripts/docs/generate_backend_structure.py --output docs/spec/tech/backend-structure/README.md`
 - 스캔 범위: `app-api/src/main/java`, `app-api/src/test/java`, `app-api/src/testFixtures/java`, `app-api/src/main/resources`, `app-api/src/test/resources`
 - 타입 수는 선언 기준이다. 같은 파일 안의 중첩 `class`, `record`, `enum`, `interface`, `@interface`도 각각 집계한다.
 - 사용자가 요청한 전체 클래스 수는 `class + record + enum` 합계로 먼저 제시하고, `interface + @interface`는 별도 참고 수치로 분리한다.
@@ -14,20 +14,20 @@
 
 | 구분 | Java 파일 수 | class/record/enum | 전체 타입 선언 |
 | --- | --- | --- | --- |
-| main | 970 | 936 | 1085 |
-| test | 210 | 418 | 429 |
-| fixture | 16 | 16 | 16 |
-| 합계 | 1196 | 1370 | 1530 |
+| main | 1012 | 972 | 1130 |
+| test | 225 | 469 | 480 |
+| fixture | 17 | 17 | 17 |
+| 합계 | 1254 | 1458 | 1627 |
 
 ### 1-2. 선언 종류별 집계
 
 | 선언 종류 | 개수 |
 | --- | --- |
-| class | 915 |
-| record | 378 |
+| class | 998 |
+| record | 383 |
 | enum | 77 |
-| interface | 138 |
-| @interface | 22 |
+| interface | 146 |
+| @interface | 23 |
 
 ### 1-3. 설정 계약 범위
 
@@ -53,23 +53,35 @@
 │   └── codedeploy/
 ├── docker/
 │   ├── grafana/
+│   ├── jmx-exporter/
 │   ├── kafka-connect/
 │   ├── postgis/
 │   ├── prometheus/
 │   └── tempo/
 ├── docs/
 │   ├── convention/
+│   ├── monitoring/
 │   ├── policy/
 │   ├── spec/
 │   ├── test/
 │   ├── troubleshooting/
 │   ├── grafana-dashboard-spec.md
 │   ├── issue-automation.md
+│   ├── local-integration-test.md
 │   ├── metrics-tech-spec.md
 │   └── README.md
 ├── gradle/
 │   ├── flyway/
 │   └── wrapper/
+├── loadtest/
+│   ├── result/
+│   ├── results/
+│   ├── seed/
+│   ├── shared/
+│   ├── suites/
+│   ├── README.md
+│   ├── run-smoke-realistic.sh
+│   └── setup.sh
 ├── monitoring/
 │   ├── alloy/
 │   ├── grafana/
@@ -79,9 +91,11 @@
 │   └── README.md
 ├── scripts/
 │   ├── bootstrap/
+│   ├── docs/
 │   └── troubleshooting/
 ├── build.gradle
 ├── CLAUDE.md
+├── docker-compose.kafka-monitoring.yml
 ├── docker-compose.kafka.yml
 ├── docker-compose.local-monitoring.yml
 ├── docker-compose.local.yml
@@ -96,42 +110,104 @@
 
 ```mermaid
 flowchart LR
-    Api["ApiApplication"] --> Batch["batch/*"]
-    Api --> Domain["domain/*"]
-    Api --> Global["global/*"]
-    Api --> Infra["infra/*"]
-    Domain --> Controller["controller/docs"]
-    Domain --> Service["service/policy/validator"]
-    Domain --> Persistence["entity/repository"]
-    Infra --> Resources["resources/static/db/templates"]
-    Test["src/test/java"] --> Domain
-    Fixture["src/testFixtures/java"] --> Test
+    classDef primary fill:#f8fafc,stroke:#334155,color:#0f172a,stroke-width:1px
+    classDef accent fill:#dbeafe,stroke:#1d4ed8,color:#1e3a8a,stroke-width:1px
+    classDef note fill:#eff6ff,stroke:#60a5fa,color:#1e3a8a,stroke-dasharray:3 2
+
+    Client["Client <br /> Web / App"]:::accent
+    Admin["Admin SPA"]:::accent
+    Trigger["Scheduler / Admin Trigger"]:::accent
+
+    subgraph App["app-api 실행 모듈"]
+        Api["ApiApplication"]:::accent
+
+        subgraph Inbound["입력 계층"]
+            Http["HTTP Controller <br /> public / admin"]:::primary
+            Ws["WebSocket / STOMP"]:::primary
+            BatchEntry["Batch Runner / Scheduler <br /> ai / analytics / dummy <br /> image / recommendation"]:::primary
+        end
+
+        subgraph Domain["도메인 계층"]
+            DomainCore["도메인 패키지 <br /> admin / analytics / announcement / auth <br /> batch / chat / common / favorite <br /> file / group / location / main <br /> member / notification / promotion / recommendation <br /> report / restaurant / review / search <br /> subgroup / test"]:::primary
+            AsyncDomain["비동기 축 <br /> analytics / chat / file / group <br /> member / notification / recommendation / restaurant <br /> review / search / subgroup"]:::primary
+        end
+
+        subgraph Global["공통 계층"]
+            Cross["global 패키지 <br /> aop / config / diagnostics / dto <br /> exception / filter / health / metrics <br /> ratelimit / security / swagger / utils <br /> validation"]:::note
+        end
+
+        subgraph Infra["인프라 계층"]
+            Data["Persistence <br /> PostgreSQL / JPA / Flyway"]:::primary
+            Cache["Redis <br /> cache / lua"]:::primary
+            Queue["Message Queue <br /> Redis Stream / Kafka"]:::primary
+            External["infra 패키지 <br /> ai / analytics / email / firebase <br /> flyway / geocode / messagequeue / messaging <br /> redis / storage / webhook"]:::primary
+        end
+    end
+
+    Client --> Http
+    Admin --> Http
+    Client --> Ws
+    Trigger --> BatchEntry
+
+    Api --> Http
+    Api --> Ws
+    Api --> BatchEntry
+
+    Http --> DomainCore
+    Ws --> DomainCore
+    BatchEntry --> DomainCore
+
+    DomainCore --> Data
+    DomainCore --> Cache
+    DomainCore --> External
+    DomainCore --> AsyncDomain
+
+    AsyncDomain --> Queue
+    Queue --> AsyncDomain
+    AsyncDomain --> Data
+    AsyncDomain --> External
+
+    Cross -.-> Http
+    Cross -.-> Ws
+    Cross -.-> BatchEntry
+    Cross -.-> DomainCore
 ```
 
 ### 2-3. 요청 흐름
 
 ```mermaid
 sequenceDiagram
-    participant Client as Client
-    participant Controller as controller
-    participant Service as service
-    participant Repository as repository
-    participant Infra as infra/global
-    participant Resource as db/resources
+    participant Client as Client / Admin / Scheduler
+    participant Entry as HTTP Controller / WS / Batch
+    participant Global as Global Layer
+    participant Domain as Domain Service
+    participant Store as JPA Repository / Redis / Resources
+    participant Outbox as Event / Outbox
+    participant MQ as Redis Stream / Kafka
+    participant Worker as Consumer / Dispatcher
+    participant External as Storage / Email / Push / Webhook / AI / Geocode
 
-    Client->>Controller: HTTP/WS request
-    Controller->>Service: Request DTO 전달
-    Service->>Repository: Entity 조회/저장
-    Service->>Infra: Redis/S3/MQ/Webhook/AI 호출
-    Repository->>Resource: SQL/Flyway/Static 설정 반영
-    Infra-->>Service: 외부 연동 결과 반환
-    Service-->>Controller: Response DTO 조립
-    Controller-->>Client: 응답 반환
+    Client->>Entry: 요청 또는 작업 트리거
+    Entry->>Global: 인증, 필터, 검증, 공통 처리
+    Global->>Domain: 도메인 요청 전달
+    Domain->>Store: 조회, 저장, 캐시, 리소스 접근
+    Store-->>Domain: 상태 반환
+    Domain-->>Entry: 동기 응답 모델
+    Entry-->>Client: HTTP / WS 응답 또는 배치 결과
+
+    opt 비동기 후속 처리
+        Domain->>Outbox: 이벤트 기록 또는 아웃박스 적재
+        Outbox->>MQ: 메시지 발행
+        MQ->>Worker: 큐 소비
+        Worker->>Store: 상태 갱신, 재시도 기록
+        Worker->>External: 푸시, 이메일, 웹훅, 저장소, AI 호출
+    end
 ```
 
 ## 3. `app-api/src/main/java` 전체 패키지 트리
 
 - 표기 규칙: 파일명 뒤 설명은 선언 종류가 아니라 파일 책임과 용도를 적었다.
+
 ```text
 java/
 ├── com/
@@ -468,7 +544,10 @@ java/
 │       │   │   │   ├── ChatStreamKeyResolver.java - 채팅 스트림 Key 리졸버
 │       │   │   │   ├── ChatStreamPayload.java - 채팅 스트림 메시지 payload
 │       │   │   │   ├── ChatStreamPublisher.java - 채팅 스트림 발행/전송
-│       │   │   │   └── ChatStreamSubscriber.java - 채팅 스트림 소비/구독
+│       │   │   │   ├── ChatStreamSubscriber.java - 채팅 스트림 소비/구독
+│       │   │   │   ├── ChatWsBroadcastEvent.java - 이벤트 모델
+│       │   │   │   ├── ChatWsBroadcastPublisher.java - 이벤트 발행
+│       │   │   │   └── ChatWsBroadcastSubscriber.java - 이벤트 구독
 │       │   │   ├── type/
 │       │   │   │   ├── ChatMessageFileType.java - 채팅 메시지 파일 값 정의
 │       │   │   │   ├── ChatMessageListMode.java - 채팅 메시지 목록 값 정의
@@ -589,6 +668,8 @@ java/
 │       │   │   ├── event/
 │       │   │   │   ├── GroupEventPublisher.java - 그룹 이벤트 발행
 │       │   │   │   ├── GroupMemberJoinedEvent.java - 그룹 회원 참여 데이터 모델
+│       │   │   │   ├── GroupMemberJoinedMessagePayload.java - 이벤트 모델
+│       │   │   │   ├── GroupMemberJoinedMqPublisher.java - 이벤트 발행
 │       │   │   │   ├── GroupRequestReviewedEvent.java - 그룹 요청 검토 데이터 모델
 │       │   │   │   └── GroupRequestSubmittedEvent.java - 그룹 요청 제출 데이터 모델
 │       │   │   ├── repository/
@@ -633,10 +714,19 @@ java/
 │       │   │   │   └── response/
 │       │   │   │       ├── AiRecommendResponse.java - AI Recommend 응답 DTO
 │       │   │   │       ├── HomePageResponse.java - Home 페이지 응답 DTO
-│       │   │   │       └── MainPageResponse.java - 메인 페이지 응답 DTO
+│       │   │   │       ├── MainPageResponse.java - 메인 페이지 응답 DTO
+│       │   │   │       └── MainSectionItem.java - DTO
+│       │   │   ├── repository/
+│       │   │   │   ├── impl/
+│       │   │   │   │   └── MainMetadataRepositoryImpl.java - 저장소 구현
+│       │   │   │   ├── MainGroupRepository.java - 저장소 계약
+│       │   │   │   ├── MainMetadataRepository.java - 저장소 계약
+│       │   │   │   └── MainRestaurantRepository.java - 저장소 계약
 │       │   │   └── service/
 │       │   │       ├── LocationContext.java - 위치 Context 데이터 모델
 │       │   │       ├── MainDataService.java - 메인 데이터 업무 로직
+│       │   │       ├── MainMetadataLoader.java - 업무 로직
+│       │   │       ├── MainSectionCacheService.java - 업무 로직
 │       │   │       └── MainService.java - 메인 업무 로직
 │       │   ├── member/
 │       │   │   ├── controller/
@@ -694,11 +784,13 @@ java/
 │       │   │   │   │   ├── AdminBroadcastAllRequest.java - 관리자 브로드캐스트 All 요청 DTO
 │       │   │   │   │   ├── AdminBroadcastEmailRequest.java - 관리자 브로드캐스트 이메일 요청 DTO
 │       │   │   │   │   ├── AdminBroadcastPushRequest.java - 관리자 브로드캐스트 푸시 요청 DTO
+│       │   │   │   │   ├── AdminMqTestNotificationRequest.java - 요청 DTO
 │       │   │   │   │   ├── AdminPushNotificationRequest.java - 관리자 푸시 알림 요청 DTO
 │       │   │   │   │   ├── NotificationPreferenceUpdateRequest.java - 알림 환경설정 수정 요청 DTO
 │       │   │   │   │   └── PushNotificationTargetRegisterRequest.java - 푸시 알림 대상 Register 요청 DTO
 │       │   │   │   └── response/
 │       │   │   │       ├── AdminBroadcastResultResponse.java - 관리자 브로드캐스트 결과 응답 DTO
+│       │   │   │       ├── AdminMqTestNotificationResponse.java - 응답 DTO
 │       │   │   │       ├── AdminPushNotificationResponse.java - 관리자 푸시 알림 응답 DTO
 │       │   │   │       ├── NotificationPreferenceResponse.java - 알림 환경설정 응답 DTO
 │       │   │   │       ├── NotificationResponse.java - 알림 응답 DTO
@@ -903,7 +995,8 @@ java/
 │       │   │   │   │   └── RestaurantQueryRepositoryImpl.java - 음식점 조회 저장소 구현
 │       │   │   │   ├── projection/
 │       │   │   │   │   ├── MainRestaurantDistanceProjection.java - 메인 음식점 Distance 조회 projection
-│       │   │   │   │   └── RestaurantCategoryProjection.java - 음식점 카테고리 조회 projection
+│       │   │   │   │   ├── RestaurantCategoryProjection.java - 음식점 카테고리 조회 projection
+│       │   │   │   │   └── RestaurantLocationProjection.java - 저장소 구현
 │       │   │   │   ├── FoodCategoryRepository.java - 음식 카테고리 저장소 계약
 │       │   │   │   ├── MenuCategoryRepository.java - 메뉴 카테고리 저장소 계약
 │       │   │   │   ├── MenuRepository.java - 메뉴 저장소 계약
@@ -932,7 +1025,7 @@ java/
 │       │   │   │   ├── CursorQueryResult.java - 커서 조회 결과 모델
 │       │   │   │   ├── FoodCategoryService.java - 음식 카테고리 업무 로직
 │       │   │   │   ├── MenuService.java - 메뉴 업무 로직
-│       │   │   │   ├── RestaurantAiSummaryJsonSupport.java - 음식점 AI 요약 JSON 지원 유틸리티
+│       │   │   │   ├── RestaurantAiJsonParser.java - 업무 로직
 │       │   │   │   ├── RestaurantAiSummaryService.java - 음식점 AI 요약 업무 로직
 │       │   │   │   ├── RestaurantDetailAssembler.java - 음식점 상세 응답 조립기
 │       │   │   │   ├── RestaurantImageService.java - 음식점 이미지 업무 로직
@@ -1011,16 +1104,39 @@ java/
 │       │   │   │   ├── SearchEventPublisher.java - 검색 이벤트 발행
 │       │   │   │   └── SearchHistoryEventListener.java - 검색 이력 리스너
 │       │   │   ├── repository/
+│       │   │   │   ├── executor/
+│       │   │   │   │   ├── nativesql/
+│       │   │   │   │   │   ├── FtsMvRankedExecutor.java - 저장소 구현
+│       │   │   │   │   │   ├── GeoFirstHybridExecutor.java - 저장소 구현
+│       │   │   │   │   │   ├── HybridSplitExecutor.java - 저장소 구현
+│       │   │   │   │   │   ├── MvSinglePassExecutor.java - 저장소 구현
+│       │   │   │   │   │   └── ReadModelTwoStepExecutor.java - 저장소 구현
+│       │   │   │   │   ├── querydsl/
+│       │   │   │   │   │   ├── JoinAggregateQueryExecutor.java - 저장소 구현
+│       │   │   │   │   │   ├── OneStepQueryExecutor.java - 저장소 구현
+│       │   │   │   │   │   └── TwoStepQueryExecutor.java - 저장소 구현
+│       │   │   │   │   ├── NativeSearchExecutorSupport.java - 저장소 구현
+│       │   │   │   │   ├── NativeSqlFragments.java - 저장소 구현
+│       │   │   │   │   ├── SearchQueryExecutor.java - 저장소 구현
+│       │   │   │   │   └── SearchScoreCalculator.java - 저장소 구현
 │       │   │   │   ├── impl/
 │       │   │   │   │   ├── MemberSearchHistoryQueryRepositoryImpl.java - 회원 검색 이력 조회 저장소 구현
-│       │   │   │   │   └── SearchQueryRepositoryImpl.java - 검색 조회 저장소 구현
+│       │   │   │   │   ├── SearchGroupRepositoryImpl.java - 저장소 구현
+│       │   │   │   │   ├── SearchQueryExpressions.java - 저장소 구현
+│       │   │   │   │   ├── SearchQueryRepositoryImpl.java - 검색 조회 저장소 구현
+│       │   │   │   │   └── SearchRestaurantRepositoryImpl.java - 저장소 구현
 │       │   │   │   ├── MemberSearchHistoryQueryRepository.java - 회원 검색 이력 조회 저장소 계약
 │       │   │   │   ├── MemberSearchHistoryRepository.java - 회원 검색 이력 저장소 계약
+│       │   │   │   ├── SearchGroupRepository.java - 저장소 계약
 │       │   │   │   ├── SearchQueryProperties.java - 검색 조회 설정 프로퍼티
 │       │   │   │   ├── SearchQueryRepository.java - 검색 조회 저장소 계약
-│       │   │   │   └── SearchQueryStrategy.java - 검색 조회 Strategy 값 정의
+│       │   │   │   ├── SearchQueryStrategy.java - 검색 조회 Strategy 값 정의
+│       │   │   │   └── SearchRestaurantRepository.java - 저장소 계약
+│       │   │   ├── scheduler/
+│       │   │   │   └── SearchMvRefreshScheduler.java - 스케줄 실행
 │       │   │   └── service/
 │       │   │       ├── SearchDataService.java - 검색 데이터 업무 로직
+│       │   │       ├── SearchResultAssembler.java - 업무 로직
 │       │   │       └── SearchService.java - 검색 업무 로직
 │       │   ├── subgroup/
 │       │   │   ├── controller/
@@ -1061,8 +1177,10 @@ java/
 │       │       ├── controller/
 │       │       │   ├── docs/
 │       │       │   │   ├── TestAuthControllerDocs.java - Test 인증 API 문서 계약
+│       │       │   │   ├── TestNotificationControllerDocs.java - API 문서 계약
 │       │       │   │   └── WebhookTestControllerDocs.java - 웹훅 Test API 문서 계약
 │       │       │   ├── TestAuthController.java - Test 인증 API 엔드포인트
+│       │       │   ├── TestNotificationController.java - API 엔드포인트
 │       │       │   └── WebhookTestController.java - 웹훅 Test API 엔드포인트
 │       │       └── dto/
 │       │           └── DevMemberResponse.java - Dev 회원 응답 DTO
@@ -1072,9 +1190,12 @@ java/
 │       │   │   ├── ApiLoggingAspect.java - API Logging AOP 관측/횡단 처리
 │       │   │   ├── ApiMetricsAspect.java - API 메트릭 AOP 관측/횡단 처리
 │       │   │   ├── AsyncPipelineMetricsAspect.java - Async Pipeline 메트릭 AOP 관측/횡단 처리
+│       │   │   ├── DbQueryCountAspect.java - 역할 설명 보강 필요
 │       │   │   ├── ExceptionLoggingAspect.java - 예외 Logging AOP 관측/횡단 처리
 │       │   │   ├── MessageQueueMetricsAspect.java - 메시지 큐 메트릭 AOP 관측/횡단 처리
+│       │   │   ├── NotificationProcessingMetricsAspect.java - 역할 설명 보강 필요
 │       │   │   ├── ObservedAsyncPipeline.java - Observed Async Pipeline 규칙 애너테이션
+│       │   │   ├── ObservedDbQueryCount.java - 역할 설명 보강 필요
 │       │   │   ├── ObservedExecutor.java - Observed Executor 규칙 애너테이션
 │       │   │   ├── ObservedMqDlq.java - Observed Mq Dlq 규칙 애너테이션
 │       │   │   ├── ObservedMqProcess.java - Observed Mq Process 규칙 애너테이션
@@ -1090,6 +1211,7 @@ java/
 │       │   │   ├── DatabaseConfig.java - Database 설정
 │       │   │   ├── DomainProperties.java - 도메인 설정 프로퍼티
 │       │   │   ├── EnvPresenceLogger.java - Env 접속 상태 로거 구현
+│       │   │   ├── JitterExpiry.java - 설정
 │       │   │   ├── JpaAuditingConfig.java - Jpa Auditing 설정
 │       │   │   ├── LocalCacheConfig.java - 로컬 캐시 설정
 │       │   │   ├── LocalCacheProperties.java - 로컬 캐시 설정 프로퍼티
@@ -1137,7 +1259,7 @@ java/
 │       │   │   ├── handler/
 │       │   │   │   └── GlobalExceptionHandler.java - 전역 예외 핸들러
 │       │   │   ├── ErrorCode.java - 오류 코드 오류 코드
-│       │   │   └── README.md - 패키지 설명 문서
+│       │   │   └── README.md
 │       │   ├── filter/
 │       │   │   └── TraceIdFilter.java - 추적 Id 필터
 │       │   ├── health/
@@ -1324,7 +1446,8 @@ java/
 │       │   │   │   └── AiServerException.java - AI Server 예외
 │       │   │   ├── AiClient.java - AI 외부 연동 클라이언트
 │       │   │   ├── AiClientConfig.java - AI 클라이언트 설정
-│       │   │   └── AiClientProperties.java - AI 클라이언트 설정 프로퍼티
+│       │   │   ├── AiClientProperties.java - AI 클라이언트 설정 프로퍼티
+│       │   │   └── FakeAiClient.java - 역할 설명 보강 필요
 │       │   ├── analytics/
 │       │   │   ├── posthog/
 │       │   │   │   ├── PosthogCaptureRequest.java - PostHog Capture 요청 DTO
@@ -1377,9 +1500,10 @@ java/
 │       │   │   ├── DefaultQueueEventPublisher.java - 기본 큐 이벤트 발행
 │       │   │   ├── DefaultQueueEventSubscriber.java - 기본 큐 이벤트 소비/구독
 │       │   │   ├── DefaultTopicNamingPolicy.java - 기본 토픽 이름 지정 정책
-│       │   │   ├── GroupMemberJoinedMessagePayload.java - 그룹 회원 참여 메시지 메시지 payload
-│       │   │   ├── GroupMemberJoinedMessageQueuePublisher.java - 그룹 회원 참여 메시지 큐 발행/전송
+│       │   │   ├── KafkaConnectConnectorRegistrar.java - 역할 설명 보강 필요
 │       │   │   ├── KafkaMessageQueueConfig.java - Kafka 메시지 큐 설정
+│       │   │   ├── KafkaMessageQueueConsumer.java - 이벤트 소비
+│       │   │   ├── KafkaMessageQueueProducer.java - 작업 발행/전송
 │       │   │   ├── KafkaMessageQueueProperties.java - Kafka 메시지 큐 설정 프로퍼티
 │       │   │   ├── KafkaPublishSupport.java - Kafka 배포 지원 유틸리티
 │       │   │   ├── MessageBrokerReceiver.java - 메시지 중개 소비/구독
@@ -1393,7 +1517,6 @@ java/
 │       │   │   ├── MessageQueueSubscription.java - 메시지 큐 Subscription 데이터 모델
 │       │   │   ├── NoOpMessageQueueConsumer.java - 비활성 메시지 큐 소비/구독
 │       │   │   ├── NoOpMessageQueueProducer.java - 비활성 메시지 큐 발행/전송
-│       │   │   ├── NotificationMessageQueueConsumerRegistrar.java - 알림 메시지 큐 소비 등록기
 │       │   │   ├── QueueEventHeaders.java - 큐 이벤트 헤더 데이터 모델
 │       │   │   ├── QueueEventPublisher.java - 큐 이벤트 발행
 │       │   │   ├── QueueEventSubscriber.java - 큐 이벤트 소비/구독
@@ -1417,11 +1540,12 @@ java/
 │       │   │   ├── UserActivityReplayScheduler.java - 사용자 활동 재처리 스케줄 실행
 │       │   │   ├── UserActivityS3Event.java - 사용자 활동 S3 데이터 모델
 │       │   │   ├── UserActivityS3SinkPublisher.java - 사용자 활동 S3 싱크 발행/전송
+│       │   │   ├── UserActivityS3SinkPublishHook.java - 역할 설명 보강 필요
 │       │   │   └── UserActivitySourceOutboxSink.java - 사용자 활동 소스 아웃박스 싱크 구현
 │       │   ├── messaging/
 │       │   │   └── ChatEventPublisher.java - 채팅 이벤트 발행
 │       │   ├── redis/
-│       │   │   ├── README.md - 패키지 설명 문서
+│       │   │   ├── README.md
 │       │   │   ├── RedisClient.java - Redis 외부 연동 클라이언트
 │       │   │   └── RedisClientImpl.java - Redis 클라이언트 구현 구현
 │       │   ├── storage/
@@ -1467,6 +1591,7 @@ java/
 ## 4. `app-api/src/test/java` 전체 테스트 패키지 트리
 
 - 표기 규칙: 파일명 뒤 설명은 선언 종류가 아니라 파일 책임과 용도를 적었다.
+
 ```text
 java/
 └── com/
@@ -1587,9 +1712,15 @@ java/
         │   ├── chat/
         │   │   ├── controller/
         │   │   │   └── ChatControllerTest.java - 채팅 컨트롤러 테스트
+        │   │   ├── repository/
+        │   │   │   └── ChatSequenceAlignmentRepositoryTest.java - 저장소 테스트
         │   │   └── stream/
         │   │       ├── ChatStreamKeyResolverTest.java - 채팅 스트림 Key 리졸버 테스트
-        │   │       └── ChatStreamPublisherTest.java - 채팅 스트림 발행 테스트
+        │   │       ├── ChatStreamPublisherTest.java - 채팅 스트림 발행 테스트
+        │   │       ├── ChatStreamSubscriberPubSubTest.java - 테스트
+        │   │       ├── ChatWsBroadcastEventTest.java - 테스트
+        │   │       ├── ChatWsBroadcastPublisherTest.java - 테스트
+        │   │       └── ChatWsBroadcastSubscriberTest.java - 테스트
         │   ├── favorite/
         │   │   ├── entity/
         │   │   │   ├── MemberFavoriteRestaurantTest.java - 회원 찜 음식점 테스트
@@ -1619,6 +1750,8 @@ java/
         │   │   │   └── GroupSubgroupApiSmokeIntegrationTest.java - 그룹 서브그룹 API Smoke 통합 테스트
         │   │   ├── entity/
         │   │   │   └── GroupMemberTest.java - 그룹 회원 테스트
+        │   │   ├── event/
+        │   │   │   └── GroupMemberJoinedMqPublisherTest.java - 테스트
         │   │   ├── repository/
         │   │   │   ├── GroupMemberRepositoryTest.java - 그룹 회원 저장소 테스트
         │   │   │   └── GroupQueryRepositoryTest.java - 그룹 조회 저장소 테스트
@@ -1635,7 +1768,8 @@ java/
         │   │   ├── controller/
         │   │   │   └── MainControllerTest.java - 메인 컨트롤러 테스트
         │   │   └── service/
-        │   │       └── MainServiceIntegrationTest.java - 메인 서비스 통합 테스트
+        │   │       ├── MainServiceIntegrationTest.java - 메인 서비스 통합 테스트
+        │   │       └── MainServiceTest.java - 서비스 테스트
         │   ├── member/
         │   │   ├── controller/
         │   │   │   └── MemberControllerTest.java - 회원 컨트롤러 테스트
@@ -1648,14 +1782,23 @@ java/
         │   │       └── MemberProfileImageIntegrationTest.java - 회원 Profile 이미지 통합 테스트
         │   ├── notification/
         │   │   ├── consumer/
+        │   │   │   ├── ConsumedNotificationEventRepositoryTest.java - 저장소 테스트
         │   │   │   └── NotificationMessageQueueConsumerTest.java - 알림 메시지 큐 소비 테스트
         │   │   ├── controller/
         │   │   │   ├── AdminNotificationControllerTest.java - 관리자 알림 컨트롤러 테스트
         │   │   │   └── NotificationControllerTest.java - 알림 컨트롤러 테스트
+        │   │   ├── dispatch/
+        │   │   │   └── NotificationDispatcherAtomicityTest.java - 테스트
         │   │   ├── event/
+        │   │   │   ├── AdminBroadcastNotificationEventListenerTest.java - 테스트
+        │   │   │   ├── ChatNotificationEventListenerTest.java - 테스트
+        │   │   │   ├── NotificationDomainEventListenerTest.java - 테스트
         │   │   │   └── NotificationEventListenerTest.java - 알림 이벤트 리스너 테스트
         │   │   ├── outbox/
-        │   │   │   └── NotificationOutboxMetricsCollectorTest.java - 알림 아웃박스 메트릭 Collector 테스트
+        │   │   │   ├── NotificationOutboxAtomicityIntegrationTest.java - 통합 테스트
+        │   │   │   ├── NotificationOutboxMetricsCollectorTest.java - 알림 아웃박스 메트릭 Collector 테스트
+        │   │   │   ├── NotificationOutboxScannerTest.java - 테스트
+        │   │   │   └── NotificationOutboxServiceTest.java - 서비스 테스트
         │   │   └── service/
         │   │       └── NotificationServiceIntegrationTest.java - 알림 서비스 통합 테스트
         │   ├── promotion/
@@ -1698,6 +1841,7 @@ java/
         │   │       │   ├── ReviewCreatedAiAnalysisEventListenerTest.java - 리뷰 생성 AI 분석 이벤트 리스너 테스트
         │   │       │   └── SummarySentimentAnalysisTriggerPolicyTest.java - 요약 감성 분석 트리거 정책 테스트
         │   │       ├── MenuServiceIntegrationTest.java - 메뉴 서비스 통합 테스트
+        │   │       ├── RestaurantAiJsonParserTest.java - 테스트
         │   │       ├── RestaurantAiSummaryServiceTest.java - 음식점 AI 요약 서비스 테스트
         │   │       ├── RestaurantScheduleServiceIntegrationTest.java - 음식점 일정 서비스 통합 테스트
         │   │       └── RestaurantServiceIntegrationTest.java - 음식점 서비스 통합 테스트
@@ -1727,7 +1871,8 @@ java/
         │   │   ├── repository/
         │   │   │   ├── MemberSearchHistoryQueryRepositoryTest.java - 회원 검색 이력 조회 저장소 테스트
         │   │   │   ├── MemberSearchHistoryRepositoryTest.java - 회원 검색 이력 저장소 테스트
-        │   │   │   └── SearchQueryRepositoryTest.java - 검색 조회 저장소 테스트
+        │   │   │   ├── SearchQueryRepositoryTest.java - 검색 조회 저장소 테스트
+        │   │   │   └── SearchStrategyBenchmarkTest.java - 테스트
         │   │   └── service/
         │   │       ├── SearchServiceConcurrencyIntegrationTest.java - 검색 서비스 동시성 통합 테스트
         │   │       └── SearchServiceIntegrationTest.java - 검색 서비스 통합 테스트
@@ -1778,13 +1923,11 @@ java/
         │   │   ├── DefaultQueueEventPublisherTest.java - 기본 큐 이벤트 발행 테스트
         │   │   ├── DefaultQueueEventSubscriberTest.java - 기본 큐 이벤트 구독 테스트
         │   │   ├── DefaultTopicNamingPolicyTest.java - 기본 토픽 이름 지정 정책 테스트
-        │   │   ├── GroupMemberJoinedMessageQueuePublisherTest.java - 그룹 회원 참여 메시지 큐 발행 테스트
         │   │   ├── KafkaMessageQueueConfigTest.java - Kafka 메시지 큐 설정 테스트
         │   │   ├── KafkaMessageQueuePropertiesBindingTest.java - Kafka 메시지 큐 프로퍼티 바인딩 테스트
         │   │   ├── KafkaPublishSupportTest.java - Kafka 배포 지원 테스트
         │   │   ├── MessageQueueConfigTest.java - 메시지 큐 설정 테스트
         │   │   ├── MessageQueueProviderTypeTest.java - 메시지 큐 프로바이더 유형 테스트
-        │   │   ├── NotificationMessageQueueConsumerRegistrarTest.java - 알림 메시지 큐 소비 등록기 테스트
         │   │   ├── NotificationMessageQueueFlowIntegrationTest.java - 알림 메시지 큐 플로우 통합 테스트
         │   │   ├── QueueMessageTest.java - 큐 메시지 테스트
         │   │   ├── RedisStreamMessageQueueConsumerTest.java - Redis 스트림 메시지 큐 소비 테스트
@@ -1808,6 +1951,7 @@ java/
 ## 5. `app-api/src/testFixtures/java` 전체 fixture 트리
 
 - 표기 규칙: 파일명 뒤 설명은 선언 종류가 아니라 파일 책임과 용도를 적었다.
+
 ```text
 java/
 └── com/
@@ -1820,6 +1964,7 @@ java/
             ├── GroupRequestFixture.java - 그룹 요청 테스트 픽스처
             ├── ImageFixture.java - 이미지 테스트 픽스처
             ├── MainPageRequestFixture.java - 메인 페이지 요청 테스트 픽스처
+            ├── MainPageResponseFixture.java - 테스트 픽스처
             ├── MemberFixture.java - 회원 테스트 픽스처
             ├── MemberRequestFixture.java - 회원 요청 테스트 픽스처
             ├── MemberSearchHistoryFixture.java - 회원 검색 이력 테스트 픽스처
@@ -1885,7 +2030,10 @@ resources/
 │       ├── V202603081000__add_gin_trgm_index_group.sql
 │       ├── V202603081200__create_recommendation_import_checkpoint_table.sql
 │       ├── V202603091000__add_index_review_restaurant_id.sql
-│       └── V202603101100__add_search_experiment_read_model.sql
+│       ├── V202603101100__add_search_experiment_read_model.sql
+│       ├── V202603131200__add_fts_tsvector_to_restaurant_search_mv.sql
+│       ├── V202603141000__add_index_group_member_member_id.sql
+│       └── V202603141730__align_chat_sequence_defaults.sql
 ├── META-INF/
 │   └── services/
 │       └── org.hibernate.boot.model.FunctionContributor
@@ -1948,7 +2096,8 @@ resources/
 ```text
 resources/
 ├── db/
-│   └── init-extensions.sql
+│   ├── init-extensions.sql
+│   └── notification-outbox-schema.sql
 └── application-test.yml
 ```
 
@@ -1956,11 +2105,11 @@ resources/
 
 | 영역 | 파일 수 | 패키지/디렉터리 수 | class/record/enum | 전체 타입 선언 |
 | --- | --- | --- | --- | --- |
-| main java | 970 | 299 | 936 | 1085 |
-| test java | 210 | 88 | 418 | 429 |
-| fixture java | 16 | 1 | 16 | 16 |
-| main resources | 91 | 9 | - | - |
-| test resources | 2 | 2 | - | - |
+| main java | 1012 | 305 | 972 | 1130 |
+| test java | 225 | 91 | 469 | 480 |
+| fixture java | 17 | 1 | 17 | 17 |
+| main resources | 94 | 9 | - | - |
+| test resources | 3 | 2 | - | - |
 
 ## 8. 자동 분석
 
@@ -1968,16 +2117,16 @@ resources/
 
 | 패키지 | 파일 수 |
 | --- | --- |
-| com.tasteam.infra.messagequeue | 46 |
+| com.tasteam.infra.messagequeue | 47 |
 | com.tasteam.infra.ai.dto | 28 |
 | com.tasteam.domain.admin.dto.response | 20 |
 | com.tasteam.domain.restaurant.dto.response | 19 |
+| com.tasteam.global.aop | 19 |
 | com.tasteam.domain.admin.controller | 16 |
-| com.tasteam.global.aop | 16 |
+| com.tasteam.global.config | 16 |
 | com.tasteam.global.exception.code | 16 |
 | com.tasteam.domain.admin.controller.docs | 15 |
 | com.tasteam.domain.recommendation.importer | 15 |
-| com.tasteam.global.config | 15 |
 | com.tasteam.domain.admin.dto.request | 14 |
 | com.tasteam.domain.analytics.dispatch | 14 |
 | com.tasteam.domain.restaurant.dto | 14 |
@@ -1993,14 +2142,14 @@ resources/
 | member | 14 | 1 | 13 |
 | favorite | 13 | 1 | 6 |
 | file | 13 | 4 | 9 |
+| notification | 13 | 7 | 6 |
 | chat | 12 | 4 | 5 |
 | group | 12 | 0 | 0 |
 | subgroup | 12 | 0 | 0 |
-| notification | 11 | 6 | 5 |
 | review | 10 | 1 | 3 |
 | promotion | 7 | 1 | 3 |
 | search | 7 | 1 | 4 |
-| main | 4 | 1 | 3 |
+| main | 5 | 1 | 4 |
 | auth | 3 | 1 | 2 |
 | report | 3 | 1 | 2 |
 | announcement | 2 | 0 | 2 |
@@ -2014,9 +2163,9 @@ resources/
 | --- | --- | --- |
 | com.tasteam.domain.admin.controller | 16 | 15 |
 | com.tasteam.domain.restaurant.controller | 3 | 3 |
+| com.tasteam.domain.test.controller | 3 | 3 |
 | com.tasteam.domain.notification.controller | 2 | 2 |
 | com.tasteam.domain.search.controller | 2 | 2 |
-| com.tasteam.domain.test.controller | 2 | 2 |
 | com.tasteam.domain.announcement.controller | 1 | 1 |
 | com.tasteam.domain.auth.controller | 1 | 1 |
 | com.tasteam.domain.chat.controller | 1 | 1 |
@@ -2035,11 +2184,11 @@ resources/
 
 | 패키지 | 파일 수 |
 | --- | --- |
-| com.tasteam.infra.messagequeue | 46 |
+| com.tasteam.infra.messagequeue | 47 |
 | com.tasteam.infra.ai.dto | 28 |
-| com.tasteam.global.aop | 16 |
+| com.tasteam.global.aop | 19 |
+| com.tasteam.global.config | 16 |
 | com.tasteam.global.exception.code | 16 |
-| com.tasteam.global.config | 15 |
 
 ### 8-5. 메인 대비 테스트 밀도
 
@@ -2047,30 +2196,30 @@ resources/
 | --- | --- | --- | --- |
 | domain.batch | 10 | 0 | 0.00 |
 | domain.common | 4 | 0 | 0.00 |
-| global | 148 | 10 | 0.07 |
-| domain.chat | 45 | 3 | 0.07 |
+| global | 152 | 10 | 0.07 |
 | domain.report | 10 | 1 | 0.10 |
-| domain.restaurant | 113 | 13 | 0.12 |
-| domain.notification | 48 | 6 | 0.12 |
+| domain.restaurant | 114 | 14 | 0.12 |
 | batch | 45 | 6 | 0.13 |
 | domain.announcement | 7 | 1 | 0.14 |
+| domain.test | 7 | 1 | 0.14 |
+| domain.chat | 48 | 8 | 0.17 |
 | domain.subgroup | 26 | 5 | 0.19 |
-| domain.test | 5 | 1 | 0.20 |
-| infra | 140 | 30 | 0.21 |
+| domain.main | 16 | 3 | 0.19 |
+| infra | 142 | 28 | 0.20 |
 | domain.member | 24 | 5 | 0.21 |
 | domain.file | 32 | 7 | 0.22 |
 | domain.promotion | 23 | 5 | 0.22 |
-| domain.main | 9 | 2 | 0.22 |
-| domain.group | 37 | 9 | 0.24 |
+| domain.search | 43 | 10 | 0.23 |
 | domain.admin | 72 | 18 | 0.25 |
 | domain.location | 4 | 1 | 0.25 |
-| domain.favorite | 25 | 7 | 0.28 |
+| domain.group | 39 | 10 | 0.26 |
+| domain.notification | 50 | 14 | 0.28 |
 
 ### 8-6. 리소스 hotspot
 
 | 디렉터리 | 파일 수 |
 | --- | --- |
-| db/migration | 47 |
+| db/migration | 50 |
 | static/admin/js/views | 18 |
 | static/admin/js | 9 |
 | . | 7 |
@@ -2082,16 +2231,16 @@ resources/
 
 ## 9. 리팩토링 후보 목록
 
-- `infra.messagequeue` 분리 우선순위 높음: 현재 46개 파일이 producer/consumer/config/admin/trace/serialization 책임을 함께 가진다.
+- `infra.messagequeue` 분리 우선순위 높음: 현재 47개 파일이 producer/consumer/config/admin/trace/serialization 책임을 함께 가진다.
 - `domain.admin.dto`와 `domain.restaurant.dto` 재조정 필요: `admin` DTO 34개, `restaurant` DTO 43개로 응답/요청 모델이 집중돼 있다.
-- `controller`와 `controller.docs` 이중 관리 통합 검토: 현재 docs 병행 패키지 예시는 `com.tasteam.domain.admin.controller, com.tasteam.domain.restaurant.controller, com.tasteam.domain.notification.controller, com.tasteam.domain.search.controller, com.tasteam.domain.test.controller` 이다.
+- `controller`와 `controller.docs` 이중 관리 통합 검토: 현재 docs 병행 패키지 예시는 `com.tasteam.domain.admin.controller, com.tasteam.domain.restaurant.controller, com.tasteam.domain.test.controller, com.tasteam.domain.notification.controller, com.tasteam.domain.search.controller` 이다.
 - `src/main/resources/static/admin` 분리 검토: 정적 어드민 자산이 29개 파일로 누적돼 애플리케이션 코드와 배포 관심사가 섞여 있다.
-- 메인 대비 테스트 밀도가 낮은 영역 보강 필요: domain.batch(0/10, ratio=0.0), domain.common(0/4, ratio=0.0), global(10/148, ratio=0.07), domain.chat(3/45, ratio=0.07), domain.report(1/10, ratio=0.1).
+- 메인 대비 테스트 밀도가 낮은 영역 보강 필요: domain.batch(0/10, ratio=0.0), domain.common(0/4, ratio=0.0), global(10/152, ratio=0.07), domain.report(1/10, ratio=0.1), domain.restaurant(14/114, ratio=0.12).
 - `global` 횡단 관심사 재배치 검토: 예외 코드와 AOP가 별도 하위 패키지로 나뉘어 있지만 규모가 커져 공통 모듈화 기준이 필요하다.
 
 ### 9-1. 리뷰 체크리스트
 
-- 새 패키지나 파일이 추가되면 이 문서를 현재 구조 기준으로 갱신했는가
+- 새 패키지나 파일이 추가되면 이 문서를 스크립트로 재생성했는가
 - `main/test/testFixtures/resources` 네 축 중 누락된 루트가 없는가
 - `controller`와 `controller.docs` 이중 관리 영역을 줄일 수 있는지 검토했는가
 - `infra.messagequeue`, `domain.admin.dto`, `domain.restaurant.dto`의 책임 분리를 검토했는가
