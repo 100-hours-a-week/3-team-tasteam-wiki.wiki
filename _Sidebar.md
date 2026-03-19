@@ -7,14 +7,16 @@
 
 ## ⚙️ Backend
 
-### [🔗 Wiki 바로가기](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/Backend-Wiki)
+### [🔗 Wiki 바로가기](https://github.com/100-hours-a-week/3-team-Tasteam-be/wiki)
 ### [📦 Repo 바로가기](https://github.com/100-hours-a-week/3-team-tasteam-be)
 
-- [컨벤션](%5BBE%5D-Code-%EC%8A%A4%ED%83%80%EC%9D%BC-%EC%BB%A8%EB%B2%A4%EC%85%98)
-- [ERD 설계](%5BERD%5D-ERD-%EC%84%A4%EA%B3%84%EC%84%9C)
-- [API 명세서](%5BBE-%E2%80%90-API%5D-API-%EB%AA%85%EC%84%B8%EC%84%9C)
-- [스킬 스택](%5BSkill-Stack%5D-BE-%EA%B8%B0%EC%88%A0-%EC%84%A0%EC%A0%95)
-- [트러블슈팅](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BBE%5D-%ED%8A%B8%EB%9F%AC%EB%B8%94%EC%8A%88%ED%8C%85-%EB%A1%9C%EA%B7%B8)
+- [홈](https://github.com/100-hours-a-week/3-team-Tasteam-be/wiki)
+- [Backend Workspace](https://github.com/100-hours-a-week/3-team-Tasteam-be/wiki/Backend-Workspace)
+- [검색 섹션](https://github.com/100-hours-a-week/3-team-Tasteam-be/wiki/검색-섹션-허브)
+- [멀티 모듈 섹션](https://github.com/100-hours-a-week/3-team-Tasteam-be/wiki/멀티-모듈-섹션-허브)
+- [비동기 아키텍처](https://github.com/100-hours-a-week/3-team-Tasteam-be/wiki/비동기-아키텍처-섹션-허브)
+- [모니터링](https://github.com/100-hours-a-week/3-team-Tasteam-be/wiki/모니터링-섹션-허브)
+- [트러블슈팅 로그](https://github.com/100-hours-a-week/3-team-Tasteam-be/wiki/%5BBE%5D-%ED%8A%B8%EB%9F%AC%EB%B8%94%EC%8A%88%ED%8C%85-%EB%A1%9C%EA%B7%B8)
 
 ## ☁️ Cloud
 
@@ -40,7 +42,7 @@
 - [2단계 - 다른 인스턴스 실험](2단계---다른-인스턴스-실험)
 
 **장애 대응**
-- [HikariCP 커넥션 풀 고갈 장애](hikaricp-connection-pool-exhaustion)
+- [HikariCP 커넥션 풀 고갈 장애](https://github.com/100-hours-a-week/3-team-Tasteam-be/wiki/hikaricp-connection-pool-exhaustion)
 - [prod-ec2-caddy 인스턴스 상태 검사 실패 (snapd hang 연쇄 장애)](%5BTroubleshooting%5D-prod-ec2-caddy-%EC%9D%B8%EC%8A%A4%ED%84%B4%EC%8A%A4-%EC%83%81%ED%83%9C-%EA%B2%80%EC%82%AC-%EC%8B%A4%ED%8C%A8-(snapd-hang-%EC%97%B0%EC%87%84-%EC%9E%A5%EC%95%A0))
 
 ## 🤖 AI

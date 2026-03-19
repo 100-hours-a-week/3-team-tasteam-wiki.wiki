@@ -144,7 +144,7 @@ curl -s -H "X-aws-ec2-metadata-token: $TOKEN" \
 - 따라서 에러 메시지가 S3 관련으로 보이더라도, 먼저 **호스트/컨테이너별 IMDS 접근 여부**를 분리해서 확인하는 것이 빠름
 
 ### 상위/연관 문서
-- [BE 트러블슈팅 로그]([BE]-트러블슈팅-로그)
+- [BE 트러블슈팅 로그](https://github.com/100-hours-a-week/3-team-Tasteam-be/wiki/%5BBE%5D-%ED%8A%B8%EB%9F%AC%EB%B8%94%EC%8A%88%ED%8C%85-%EB%A1%9C%EA%B7%B8)
 
 ## 변경이력
 

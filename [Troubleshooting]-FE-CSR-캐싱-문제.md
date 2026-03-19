@@ -42,7 +42,7 @@
 - 서버는 `index.html`, `sw.js`, `manifest.webmanifest`를 `no-store` 기준으로 관리해야 한다.
 
 ### 상위/연관 문서
-- [BE 트러블슈팅 로그]([BE]-트러블슈팅-로그)
+- [BE 트러블슈팅 로그](https://github.com/100-hours-a-week/3-team-Tasteam-be/wiki/%5BBE%5D-%ED%8A%B8%EB%9F%AC%EB%B8%94%EC%8A%88%ED%8C%85-%EB%A1%9C%EA%B7%B8)
 
 ## 변경이력
 

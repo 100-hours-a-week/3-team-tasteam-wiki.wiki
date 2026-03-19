@@ -20,7 +20,7 @@
 
 | 구분 | Frontend | Backend | Cloud | AI |
 |------|----------|---------|-------|----|
-| Wiki | [바로가기](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/Frontend-Wiki) | [바로가기](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/Backend-Wiki) | [바로가기](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/Cloud-Wiki) | [바로가기](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/AI-Wiki) |
+| Wiki | [바로가기](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/Frontend-Wiki) | [바로가기](https://github.com/100-hours-a-week/3-team-Tasteam-be/wiki) | [바로가기](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/Cloud-Wiki) | [바로가기](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/AI-Wiki) |
 | Repo | [바로가기](https://github.com/100-hours-a-week/3-team-Tasteam-fe) | [바로가기](https://github.com/100-hours-a-week/3-team-tasteam-be) | [바로가기](https://github.com/100-hours-a-week/3-team-Tasteam-cloud) | [바로가기](https://github.com/100-hours-a-week/3-team-tasteam-ai) |
 
 <br>
@@ -71,7 +71,7 @@
 
 ## 하위 위키 보기
 - [Frontend Wiki 바로가기](#)
-- [Backend Wiki 바로가기](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/Backend-Wiki)
+- [Backend Wiki 바로가기](https://github.com/100-hours-a-week/3-team-Tasteam-be/wiki)
 - [[Cloud Wiki 바로가기|Cloud Wiki]]
 
 <br>
