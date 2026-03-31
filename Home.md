@@ -1,19 +1,16 @@
 # 🍽️ Tasteam
 
-### 프로젝트 기간: 2025.12.22 ~ <br>
-### [서비스 바로가기](https://tasteam.kr)
 
-> ### “If it’s not documented, it doesn’t exist.”
->
->“문서화되지 않았다면, 존재하지 않는 것이다.”
+### [-> 서비스 바로가기](https://tasteam.kr)
+
+![e72dbfc338ae3ec526611af0b5e03403abd5c5d5c2ef162542e789804ed2f34b](https://github.com/user-attachments/assets/96e26d4e-07c1-42b6-88f3-c8e4febacd07)
 
 <br>
 
 ## 프로젝트 소개
 - **이름**: 테이스팀
 - **목표**: 팀·조직 단위로 축적된 음식점 리뷰 데이터를 바탕으로 현실적이고 신뢰할 수 있는 음식점 선택지를 제공해 매일 반복되는 메뉴 결정의 피로도를 줄입니다.
-- **소개 장표**: 추후 삽입 예정
-
+- **프로젝트 기간**: 2025.12.22 ~ 2026.03.26 <br>
 <br>
 
 ## 과정별 Wiki / Repo
