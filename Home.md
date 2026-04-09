@@ -41,7 +41,7 @@
 | Frontend | React 19, TypeScript 5.9, Vite 7, Tailwind CSS 3.4, Emotion 11, TanStack Query 5, Firebase Messaging, Sentry, vite-plugin-pwa |
 | Backend | Spring Boot, Hibernate 6, Redis, WebSocket/STOMP, Testcontainers |
 | DevOps | AWS, Docker, Amazon ECR, AWS CodeDeploy, Terraform, GitHub Actions |
-| AI | 문서 보강 예정 |
+| AI | LLM fine-tunning (QLoRA, Knowledge Distillation(SFT)), LLM Aplication (RAG) |
 
 <br>
 
