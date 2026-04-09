@@ -25,3 +25,7 @@
 개발 문서  
   
 [[AI] API 기반 파이프라인 동작 문서](https://github.com/100-hours-a-week/3-team-tasteam-wiki/wiki/%5BAI%5D-API-%EA%B8%B0%EB%B0%98-%ED%8C%8C%EC%9D%B4%ED%94%84%EB%9D%BC%EC%9D%B8-%EB%8F%99%EC%9E%91-%EB%AC%B8%EC%84%9C)
+
+-개발 문서 저장을 AI 레포 위키로 변경--
+
+[[AI] AI 레포 위키](https://github.com/100-hours-a-week/3-team-Tasteam-ai/wiki)
